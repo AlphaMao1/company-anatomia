@@ -55,8 +55,9 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
   selectedPeerId,
   onSelectPeer,
 }) => {
-  // 1 world unit = 10 meters -> Starship 124.4m = 12.44u, Falcon 9 70m = 7.0u, Neutron 43m = 4.3u
-  const METERS_PER_UNIT = 10.0;
+  // 1 world unit = 11.6 meters -> Starship 124.4m = 10.72u, Falcon 9 70m = 6.03u, Neutron 43m = 3.71u
+  // Frames the tallest rocket nosecone cleanly beneath top KPI buoys while maintaining strict 1:1 physical ratios
+  const METERS_PER_UNIT = 11.6;
   const peers = spec.peers;
   const spacingX = 2.65;
   const totalWidth = (peers.length - 1) * spacingX;

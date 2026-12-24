@@ -146,8 +146,8 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     ctx.clearRect(0, 0, boxSize.w, boxSize.h);
 
     // Reserve left 180px lane for safe-side leader-line callouts so artwork stays unobstructed
-    const leftSafeLane = Math.min(185, Math.floor(boxSize.w * 0.3));
-    const availW = Math.max(180, boxSize.w - leftSafeLane - 12);
+    const leftSafeLane = Math.max(198, Math.min(220, Math.floor(boxSize.w * 0.35)));
+    const availW = Math.max(180, boxSize.w - leftSafeLane - 16);
     const availH = Math.max(180, boxSize.h - 24);
     const fitScale = Math.min(availW / SHEET_W, availH / SHEET_H);
     const offsetX = leftSafeLane + (availW - SHEET_W * fitScale) * 0.5;
@@ -215,8 +215,8 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
 
   // Compute safe-side (left) leader-line callout items tracking live part translation!
   const calloutItems = useMemo((): LeaderCalloutItem[] => {
-    const leftSafeLane = Math.min(185, Math.floor(boxSize.w * 0.3));
-    const availW = Math.max(180, boxSize.w - leftSafeLane - 12);
+    const leftSafeLane = Math.max(198, Math.min(220, Math.floor(boxSize.w * 0.35)));
+    const availW = Math.max(180, boxSize.w - leftSafeLane - 16);
     const availH = Math.max(180, boxSize.h - 24);
     const fitScale = Math.min(availW / SHEET_W, availH / SHEET_H);
     const offsetX = leftSafeLane + (availW - SHEET_W * fitScale) * 0.5;
@@ -251,8 +251,8 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
 
-    const leftSafeLane = Math.min(185, Math.floor(boxSize.w * 0.3));
-    const availW = Math.max(180, boxSize.w - leftSafeLane - 12);
+    const leftSafeLane = Math.max(198, Math.min(220, Math.floor(boxSize.w * 0.35)));
+    const availW = Math.max(180, boxSize.w - leftSafeLane - 16);
     const availH = Math.max(180, boxSize.h - 24);
     const fitScale = Math.min(availW / SHEET_W, availH / SHEET_H);
     const offsetX = leftSafeLane + (availW - SHEET_W * fitScale) * 0.5;

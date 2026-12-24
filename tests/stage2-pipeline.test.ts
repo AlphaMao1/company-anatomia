@@ -326,8 +326,22 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
         evaluatedCount++;
       };
 
+      const funnelUnitHint = pack.meta.reporting_currency === 'CNY' ? '亿元' : '$B';
       for (const lv of pack.scene.s1_market_space.funnel_stages) {
-        checkExpr(lv.dsl_expression);
+        checkExpr(lv.dsl_expression, funnelUnitHint);
+        if (slug === 'mixue-02097' && lv.tier === 'SAM') {
+          const samRes = evaluateSceneDslExpression(
+            lv.dsl_expression,
+            evaluated.modelEval,
+            pack.meta.calendar,
+            periodId,
+            { unitDisplay: '亿', packMonetaryScale: 1e8 },
+          );
+          assert.ok(
+            samRes.value !== null && samRes.value > 300 && samRes.value < 900,
+            `Mixue S1 SAM in 亿元 must be ~507.70 (got ${samRes.value})`,
+          );
+        }
       }
       for (const b of pack.scene.s1_market_space.visual_bindings) {
         checkExpr(b.dsl_expression, b.unit_display);

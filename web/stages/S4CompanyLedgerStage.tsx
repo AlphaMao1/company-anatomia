@@ -496,9 +496,9 @@ function prettySankeyNodeName(
   }
   const map: Record<string, string> = {
     undisclosed_segments_source: '未披露分部口径',
-    gross_balance_hub: '毛利平衡节点',
-    operating_balance_hub: '营业利润平衡',
-    net_income_balance_hub: '净利润平衡',
+    gross_balance_hub: '总营收汇流',
+    operating_balance_hub: '毛利分配节点',
+    net_income_balance_hub: '营业利润/税前',
     gross_deficit_injector: '毛亏缺口注入',
     operating_deficit_injector: '营业亏损缺口',
     net_loss_deficit_injector: '净亏损缺口',
@@ -531,33 +531,33 @@ const DeterministicBalancedSankeySvg: React.FC<{
   readonly carveoutHighlight: boolean;
   readonly compiledPack: ReturnType<typeof useWorkbenchStore.getState>['compiledPack'];
 }> = ({ layout, scale, currency, carveoutHighlight, compiledPack }) => {
-  const W = 980;
-  const H = 370;
+  const W = 1120;
+  const H = 395;
 
-  // Compute compressed visual px scale so extreme 2030E flows still fit cleanly inside 370px SVG while preserving exact hub proportions!
+  // Compute compressed visual px scale so extreme 2030E flows still fit cleanly inside 395px SVG while preserving exact hub proportions!
   const maxHubTotal = Math.max(
     1,
     ...layout.hubs.map((h) => Math.max(h.totalInflow, h.totalOutflow)),
   );
-  const renderPxPerUnit = Math.min(layout.pxPerCurrencyUnit, 195 / maxHubTotal);
+  const renderPxPerUnit = Math.min(layout.pxPerCurrencyUnit, 180 / maxHubTotal);
 
   const activeLinks = layout.links.filter((l) => l.amount > 1e-9);
 
-  // Fixed X columns for zero topology jump across profit <-> loss flips!
+  // Fixed X columns with generous right margin (>= 270px) so right-edge labels never clip!
   const hubPos: Record<string, { x: number; yTop: number; totalH: number }> = {
     gross_balance_hub: {
-      x: 248,
-      yTop: 84,
+      x: 245,
+      yTop: 88,
       totalH: Math.max(8, layout.hubs[0]!.totalInflow * renderPxPerUnit),
     },
     operating_balance_hub: {
-      x: 492,
-      yTop: 102,
+      x: 495,
+      yTop: 112,
       totalH: Math.max(8, layout.hubs[1]!.totalInflow * renderPxPerUnit),
     },
     net_income_balance_hub: {
-      x: 734,
-      yTop: 118,
+      x: 745,
+      yTop: 132,
       totalH: Math.max(8, layout.hubs[2]!.totalInflow * renderPxPerUnit),
     },
   };
@@ -574,15 +574,34 @@ const DeterministicBalancedSankeySvg: React.FC<{
     net_income_balance_hub: hubPos.net_income_balance_hub!.yTop,
   };
 
-  let leftSourceY = 52;
-  let midSinkCol2Y = 26;
+  let leftSourceY = 56;
+  let midSinkCol2Y = 28;
   let midSinkCol3Y = 24;
   let rightSinkCol4Y = 44;
+  const subInflowCursor: Record<string, number> = {
+    gross_balance_hub: hubPos.gross_balance_hub!.yTop + hubPos.gross_balance_hub!.totalH + 28,
+    operating_balance_hub: hubPos.operating_balance_hub!.yTop + hubPos.operating_balance_hub!.totalH + 28,
+    net_income_balance_hub: hubPos.net_income_balance_hub!.yTop + hubPos.net_income_balance_hub!.totalH + 28,
+  };
 
   const nodeBoxes = new Map<
     string,
-    { x: number; y: number; h: number; label: string; amount: number; encoding: BalancedSankeyLink['encoding'] }
+    {
+      x: number;
+      y: number;
+      h: number;
+      label: string;
+      amount: number;
+      encoding: BalancedSankeyLink['encoding'];
+      colGroup: 'left' | 'hub' | 'col2' | 'col3' | 'col4' | 'below';
+    }
   >();
+
+  const hubDisplayLabel: Record<string, string> = {
+    gross_balance_hub: '总营收汇流',
+    operating_balance_hub: '毛利分配',
+    net_income_balance_hub: '营业利润 / 税前',
+  };
 
   for (const h of layout.hubs) {
     const hp = hubPos[h.hubId]!;
@@ -590,17 +609,18 @@ const DeterministicBalancedSankeySvg: React.FC<{
       x: hp.x,
       y: hp.yTop,
       h: hp.totalH,
-      label: h.label,
+      label: hubDisplayLabel[h.hubId] ?? h.label,
       amount: h.totalInflow,
       encoding: 'revenue_cobalt',
+      colGroup: 'hub',
     });
   }
 
   const ribbons = activeLinks.map((lnk) => {
     const h = Math.max(2, lnk.amount * renderPxPerUnit);
-    let x0 = 36;
+    let x0 = 30;
     let y0 = 60;
-    let x1 = 910;
+    let x1 = 865;
     let y1 = 60;
 
     // Source endpoint
@@ -610,40 +630,45 @@ const DeterministicBalancedSankeySvg: React.FC<{
       outCursor[lnk.source]! += h;
     } else if (lnk.secondEncoding.position === 'bottom_inject') {
       const targetHub = hubPos[lnk.target]!;
-      x0 = targetHub.x - 118;
-      y0 = Math.min(H - h - 18, targetHub.yTop + targetHub.totalH + 34);
+      x0 = targetHub.x - 132;
+      y0 = Math.min(H - h - 18, subInflowCursor[lnk.target] ?? (targetHub.yTop + targetHub.totalH + 28));
+      subInflowCursor[lnk.target] = y0 + Math.max(h, 14) + 14;
       nodeBoxes.set(lnk.source, {
-        x: x0 - 12,
+        x: x0 - 11,
         y: y0,
         h,
         label: prettySankeyNodeName(lnk.source, compiledPack),
         amount: lnk.amount,
         encoding: lnk.encoding,
+        colGroup: 'below',
       });
     } else if (lnk.target === 'gross_balance_hub') {
-      x0 = 38;
+      x0 = 30;
       y0 = leftSourceY;
-      leftSourceY += h + 16;
+      leftSourceY += Math.max(h, 14) + 16;
       nodeBoxes.set(lnk.source, {
-        x: x0 - 12,
+        x: x0 - 11,
         y: y0,
         h,
         label: prettySankeyNodeName(lnk.source, compiledPack),
         amount: lnk.amount,
         encoding: lnk.encoding,
+        colGroup: 'left',
       });
     } else {
-      // Non-op or other operating income source feeding hub 2 or hub 3
+      // Non-op or other operating income source placed cleanly BELOW target hub (zero overlap with upper cost ribbons!)
       const targetHub = hubPos[lnk.target]!;
-      x0 = targetHub.x - 128;
-      y0 = Math.max(18, targetHub.yTop - h - 18);
+      x0 = targetHub.x - 132;
+      y0 = Math.min(H - h - 18, subInflowCursor[lnk.target] ?? (targetHub.yTop + targetHub.totalH + 28));
+      subInflowCursor[lnk.target] = y0 + Math.max(h, 14) + 14;
       nodeBoxes.set(lnk.source, {
-        x: x0 - 12,
+        x: x0 - 11,
         y: y0,
         h,
         label: prettySankeyNodeName(lnk.source, compiledPack),
         amount: lnk.amount,
         encoding: lnk.encoding,
+        colGroup: 'below',
       });
     }
 
@@ -653,9 +678,9 @@ const DeterministicBalancedSankeySvg: React.FC<{
       y1 = inCursor[lnk.target]!;
       inCursor[lnk.target]! += h;
     } else if (lnk.source === 'gross_balance_hub') {
-      x1 = 382;
+      x1 = 370;
       y1 = midSinkCol2Y;
-      midSinkCol2Y += h + 14;
+      midSinkCol2Y += Math.max(h, 14) + 14;
       nodeBoxes.set(lnk.target, {
         x: x1,
         y: y1,
@@ -663,11 +688,12 @@ const DeterministicBalancedSankeySvg: React.FC<{
         label: prettySankeyNodeName(lnk.target, compiledPack),
         amount: lnk.amount,
         encoding: lnk.encoding,
+        colGroup: 'col2',
       });
     } else if (lnk.source === 'operating_balance_hub') {
-      x1 = 626;
+      x1 = 612;
       y1 = midSinkCol3Y;
-      midSinkCol3Y += h + 13;
+      midSinkCol3Y += Math.max(h, 14) + 15;
       nodeBoxes.set(lnk.target, {
         x: x1,
         y: y1,
@@ -675,11 +701,12 @@ const DeterministicBalancedSankeySvg: React.FC<{
         label: prettySankeyNodeName(lnk.target, compiledPack),
         amount: lnk.amount,
         encoding: lnk.encoding,
+        colGroup: 'col3',
       });
     } else {
-      x1 = 876;
+      x1 = 855;
       y1 = rightSinkCol4Y;
-      rightSinkCol4Y += h + 16;
+      rightSinkCol4Y += Math.max(h, 14) + 18;
       nodeBoxes.set(lnk.target, {
         x: x1,
         y: y1,
@@ -687,6 +714,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
         label: prettySankeyNodeName(lnk.target, compiledPack),
         amount: lnk.amount,
         encoding: lnk.encoding,
+        colGroup: 'col4',
       });
     }
 
@@ -962,13 +990,24 @@ export const BridgeWaterfallSvg: React.FC<{
             </text>
             <text
               x={cx}
-              y={padTop + plotH + 17}
+              y={padTop + plotH + 15}
               textAnchor="middle"
-              fontSize={10}
+              fontSize={9.5}
               fill="var(--ink-secondary)"
               fontWeight={600}
             >
-              {b.label.slice(0, 6)}
+              {b.label.length > 7 ? (
+                <>
+                  <tspan x={cx} dy={0}>
+                    {b.label.slice(0, 6)}
+                  </tspan>
+                  <tspan x={cx} dy={12}>
+                    {b.label.slice(6, 12)}
+                  </tspan>
+                </>
+              ) : (
+                b.label
+              )}
             </text>
           </g>
         );

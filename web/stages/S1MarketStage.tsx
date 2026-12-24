@@ -24,7 +24,7 @@ export const S1MarketStage: React.FC = () => {
         evaluation.modelEval,
         meta.calendar,
         activePeriodId,
-        { packMonetaryScale: monetaryScale },
+        { unitDisplay: unitText, packMonetaryScale: monetaryScale },
       );
       return {
         stage: st,
@@ -32,7 +32,7 @@ export const S1MarketStage: React.FC = () => {
         cell: res.cell,
       };
     });
-  }, [s1.funnel_stages, evaluation.modelEval, meta.calendar, activePeriodId, monetaryScale]);
+  }, [s1.funnel_stages, evaluation.modelEval, meta.calendar, activePeriodId, unitText, monetaryScale]);
 
   const funnelRows: PlateLedgerRow[] = useMemo(() => {
     const topVal = Math.max(1e-6, funnelEvaluated[0]?.value ?? 1);

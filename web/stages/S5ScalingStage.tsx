@@ -81,17 +81,21 @@ export const S5ScalingStage: React.FC = () => {
       {/* Above-the-fold 520px Mechanical Loop + Vintage Pools 3D Stage */}
       <div className="hero-stage-shell" style={{ background: 'transparent' }}>
         <div className="hero-kpis-overlay">
-          {evaluatedBindings.slice(0, 4).map((item) => (
-            <div key={item.binding.visual_prop} className="hero-kpi-buoy">
-              <div className="hero-kpi-label">{item.binding.dsl_expression}</div>
-              <div className="hero-kpi-value tabular-nums-mono">
-                {formatFiniteNumber(item.value, item.value >= 200 ? 0 : 2)}{' '}
-                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--ink-secondary)' }}>
-                  {item.binding.unit_display ?? ''}
-                </span>
+          {evaluatedBindings.slice(0, 4).map((item) => {
+            const nodeMeta = compiledPack.pack.allNodes.get(item.binding.dsl_expression);
+            const cleanLabel = nodeMeta?.label ?? item.binding.visual_prop;
+            return (
+              <div key={item.binding.visual_prop} className="hero-kpi-buoy">
+                <div className="hero-kpi-label">{cleanLabel}</div>
+                <div className="hero-kpi-value tabular-nums-mono">
+                  {formatFiniteNumber(item.value, item.value >= 200 ? 0 : 2)}{' '}
+                  <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--ink-secondary)' }}>
+                    {item.binding.unit_display ?? ''}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

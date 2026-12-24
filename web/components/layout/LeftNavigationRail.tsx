@@ -432,17 +432,21 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
                 display: 'flex',
                 alignItems: 'baseline',
                 justifyContent: 'space-between',
+                gap: 6,
                 marginTop: 3,
               }}
             >
-              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--prussian)' }}>
+              <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--prussian)', whiteSpace: 'nowrap' }}>
                 {tradeSym}
                 {formatFiniteNumber(joint.expectedFairValuePerShare, 2)}
               </span>
-              <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+              <span style={{ fontSize: 10.5, color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
                 现价 {tradeSym}
-                {formatFiniteNumber(sotp.spotPriceTrading, 2)} ({meta.as_of_price_date})
+                {formatFiniteNumber(sotp.spotPriceTrading, 2)}
               </span>
+            </div>
+            <div className="tabular-nums-mono" style={{ fontSize: 10, color: 'var(--ink-muted)', marginTop: 1 }}>
+              锚定基准日 {meta.as_of_price_date}
             </div>
 
             {/* Horizontal Relative Ruler Bar */}

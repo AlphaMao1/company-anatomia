@@ -236,6 +236,10 @@ export const S6UnitModelStage: React.FC = () => {
           >
             {summaryEvaluated.map(({ metric, cell }) => {
               const formatted = formatTaggedCellText(cell, { decimals: 2 });
+              const nodeLabel = compiledPack.pack.allNodes.get(metric.dsl_expression)?.label;
+              const shortTitle = nodeLabel
+                ? `${nodeLabel} (${metric.unit_display ?? ''})`
+                : (metric.unit_display ?? metric.visual_prop);
               return (
                 <div
                   key={metric.visual_prop}
@@ -246,8 +250,17 @@ export const S6UnitModelStage: React.FC = () => {
                     border: '1px solid var(--border)',
                   }}
                 >
-                  <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                    {metric.unit_display ?? metric.visual_prop}
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: 'var(--ink-muted)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                    title={shortTitle}
+                  >
+                    {shortTitle}
                   </div>
                   <div
                     className="tabular-nums-mono"

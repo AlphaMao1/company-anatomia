@@ -74,7 +74,7 @@ export const TopCommandBar: React.FC = () => {
       </div>
 
       {/* Center: Pure Full Fiscal Year Timeline + Isolated Read-Only Snapshots (A-13) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflowX: 'auto' }}>
+      <div className="period-timeline-scroll">
         <div className="period-pill-group" role="tablist" aria-label="完整会计年度时间轴">
           {cal.fiscal_years.map((fy, idx) => {
             const isActive = activeSnapshotId === null && activePeriodId === fy;
