@@ -125,7 +125,8 @@ export function assertAccountingIdentities(
     });
   }
 
-  // R2: Verify sum(asset_classes.anchor_net_book_value) === anchor_balance_sheet.ppe_net
+  // R2 & B2: Verify BOTH declared asset_classes.anchor_net_book_value AND live vintage() anchor_nbv_driver_id
+  // values match each other and sum exactly to anchor_balance_sheet.ppe_net!
   const abPpeNet = ab.ppe_net.value ?? NaN;
   const assetClassNbvSum = accountingShard.asset_classes.reduce(
     (sum, ac) => sum + (ac.anchor_net_book_value.value ?? 0),
@@ -140,6 +141,54 @@ export function assertAccountingIdentities(
       observedDiff: Math.abs(assetClassNbvSum - abPpeNet),
       tolerance: abTol,
     });
+  }
+
+  if (options.modelEval) {
+    const firstForecastPeriod = result.periods.find((p) => p.hasFullBalanceSheetAnchor)?.periodId;
+    let liveDriverNbvSum = 0;
+    let allLiveFound = true;
+    for (const ac of accountingShard.asset_classes) {
+      totalChecks++;
+      const drvNode = options.modelEval.nodeMetaById.get(ac.anchor_nbv_driver_id)?.node;
+      const liveVal =
+        firstForecastPeriod !== undefined
+          ? options.modelEval.getNumberOrNull(ac.anchor_nbv_driver_id, firstForecastPeriod)
+          : drvNode && drvNode.kind === 'driver'
+            ? drvNode.default_value
+            : null;
+      const declaredVal = ac.anchor_net_book_value.value ?? NaN;
+      if (liveVal === null || !Number.isFinite(liveVal)) {
+        allLiveFound = false;
+        violations.push({
+          code: 'asset_class_driver_nbv_mismatch',
+          periodId: ab.anchor_date,
+          message: `资产池 "${ac.id}" 实跑驱动 "${ac.anchor_nbv_driver_id}" 缺失有效数值`,
+          observedDiff: NaN,
+          tolerance: abTol,
+        });
+      } else {
+        liveDriverNbvSum += liveVal;
+        if (Math.abs(liveVal - declaredVal) > abTol) {
+          violations.push({
+            code: 'asset_class_driver_nbv_mismatch',
+            periodId: ab.anchor_date,
+            message: `资产池 "${ac.id}" vintage() 实跑驱动 ${ac.anchor_nbv_driver_id} (${liveVal}) != 声明净值 anchor_net_book_value (${declaredVal})`,
+            observedDiff: Math.abs(liveVal - declaredVal),
+            tolerance: abTol,
+          });
+        }
+      }
+    }
+    totalChecks++;
+    if (allLiveFound && (!Number.isFinite(abPpeNet) || Math.abs(liveDriverNbvSum - abPpeNet) > abTol)) {
+      violations.push({
+        code: 'asset_classes_live_driver_nbv_sum_mismatch',
+        periodId: ab.anchor_date,
+        message: `vintage() 实跑资产池驱动之和 (${liveDriverNbvSum}) != 锚点资产负债表 PP&E 净值 (${abPpeNet})`,
+        observedDiff: Math.abs(liveDriverNbvSum - abPpeNet),
+        tolerance: abTol,
+      });
+    }
   }
 
   // Verify bridge item 3-statement mapping declarations are complete

@@ -269,6 +269,13 @@ export function validateCrossShardIntegrity(
         `资产类别 "${ac.id}" 引用了不存在的统一折旧节点 da_node_id="${ac.da_node_id}"`,
       );
     }
+    const anchorNbvNode = allNodes.get(ac.anchor_nbv_driver_id);
+    if (!anchorNbvNode || anchorNbvNode.kind !== 'driver') {
+      throw new PackLoadError(
+        'unknown_asset_anchor_nbv_driver',
+        `资产类别 "${ac.id}" 引用的 anchor_nbv_driver_id="${ac.anchor_nbv_driver_id}" 不存在或非 driver 节点`,
+      );
+    }
   }
   const anchorPpeVal = model.accounting.anchor_balance_sheet.ppe_net.value ?? 0;
   if (Math.abs(anchorPoolSum - anchorPpeVal) > 1e-4) {

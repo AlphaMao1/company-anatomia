@@ -462,10 +462,14 @@ export function runSegmentSotpValuation(
   let netBridgeAdjustment = 0;
 
   for (const item of valShard.ev_to_equity_bridge) {
-    // L6: Strict currency and monetary unit validation on every EV-to-Equity bridge cell
-    if (item.cell.unit !== 'currency' || item.cell.currency !== meta.reporting_currency) {
+    // L6: Strict currency, unit AND scale validation on every EV-to-Equity bridge cell
+    if (
+      item.cell.unit !== 'currency' ||
+      item.cell.currency !== meta.reporting_currency ||
+      Math.abs(item.cell.scale - monetaryScale) > 1e-6
+    ) {
       throw new Error(
-        `EV->Equity 股权桥项 "${item.id}" 币种/单位不匹配: 期望 currency="${meta.reporting_currency}" (unit="currency")，实际为 unit="${item.cell.unit}", currency="${item.cell.currency}"`,
+        `EV->Equity 股权桥项 "${item.id}" 币种/单位/量纲不匹配: 期望 currency="${meta.reporting_currency}", scale=${monetaryScale} (unit="currency")，实际为 unit="${item.cell.unit}", currency="${item.cell.currency}", scale=${item.cell.scale}`,
       );
     }
     const rawVal = item.cell.value ?? 0;

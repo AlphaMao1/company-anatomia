@@ -20,7 +20,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHONGTAI-2604",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 67,
@@ -30,7 +30,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHONGTAI-2604",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 70,
@@ -40,7 +40,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHONGTAI-2604",
-          "tag": "official"
+          "tag": "industry"
         }
       },
       "mechanism": "决定外部商业与国防发射单发客单价（内部星链发射按成本资本化并抵消，不按此报价计收）。",
@@ -101,7 +101,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHONGTAI-2604",
-          "tag": "official"
+          "tag": "industry"
         }
       },
       "mechanism": "摊薄一级 $30M 与整流罩 $5M 制造硬件成本；当拧至 1 次时触发助推器年产线产能硬约束。",
@@ -234,7 +234,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 45,
@@ -244,7 +244,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 43,
@@ -254,7 +254,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         }
       },
       "mechanism": "约束外部高毛利商业发射上限，剩余机队运力用于内部星链与算力卫星组网。",
@@ -325,7 +325,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 4.6,
@@ -335,7 +335,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 8.9,
@@ -371,7 +371,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 91,
@@ -381,7 +381,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 81,
@@ -493,7 +493,7 @@
       "scale": 1000000000,
       "currency": null,
       "measure_kind": "flow",
-      "default_value": 21.0,
+      "default_value": 21,
       "historical_cells": {},
       "mechanism": "SI 营收三叶子驱动之三（2026Q3 约 1.55GW 均值实现年化 $27.8B 算力收入 ≈ $21B/有效GW）。",
       "source_id": "SRC-SPCX-SEC-26Q3",
@@ -1080,7 +1080,7 @@
       "measure_kind": "stock",
       "default_value": 1.35,
       "historical_cells": {},
-      "mechanism": "Note 5 锚点存量基建成新率 ~85%。",
+      "mechanism": "校准后的 Space 存量基建有效剩余寿命因子 1.35（综合考虑 10-Q Note 5 发射场土建长周期与在建工程结构，与 Q3 2026 实际折旧节奏对齐）。",
       "source_id": "SRC-SPCX-VALUATION-MODEL",
       "tag": "modeled"
     },
@@ -1095,7 +1095,7 @@
       "measure_kind": "stock",
       "default_value": 0.72,
       "historical_cells": {},
-      "mechanism": "Note 5 在轨卫星净值/原值 = 10.188 / 14.738 = 0.691。",
+      "mechanism": "校准后的在轨卫星存量池剩余寿命因子 0.72（参考 Note 5 在轨卫星净值/原值 10.188/14.738 = 0.691 并对齐 Q3 2026 星链实际折旧节奏）。",
       "source_id": "SRC-SPCX-VALUATION-MODEL",
       "tag": "modeled"
     },
@@ -1215,9 +1215,9 @@
       "measure_kind": "flow",
       "default_value": 1,
       "historical_cells": {},
-      "mechanism": "供年退役率 (1 year / 在轨寿命 years) 保持严格无量纲比例运算。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "mechanism": "供年退役率 (1 year / 在轨寿命 years) 保持严格无量纲比例运算的日历模型常数。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_capex_ap_days",
@@ -1270,7 +1270,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 45,
@@ -1280,7 +1280,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 43,
@@ -1290,7 +1290,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         }
       },
       "target_expr": "d_commercial_launch_demand",
@@ -1317,7 +1317,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 4.6,
@@ -1327,7 +1327,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 8.9,
@@ -2204,7 +2204,7 @@
       "currency": null,
       "min": 6,
       "max": 48,
-      "default_value": 21.0,
+      "default_value": 21,
       "step": 0.5,
       "fine_step": 0.1,
       "semantics": {
@@ -2224,7 +2224,7 @@
       },
       "anchors": {
         "logical_floor": 6,
-        "base_anchor": 21.0,
+        "base_anchor": 21,
         "guidance_values": [
           {
             "label": "匹配 26Q3 实绩 (~$21B/有效GW) 及 2026底 $100B 云年化 / Q1-27 $33-37B 指引区间",

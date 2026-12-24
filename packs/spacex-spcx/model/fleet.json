@@ -19,7 +19,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 134,
@@ -29,7 +29,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 165,
@@ -39,7 +39,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         }
       },
       "forecast_expr": "c_booster_mfg_launch_cap",
@@ -64,7 +64,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 89,
@@ -74,7 +74,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "FY25A": {
           "value": 122,
@@ -84,7 +84,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         }
       },
       "forecast_expr": "max(0, total_f9_launches - c_commercial_launches_fulfilled)",
@@ -193,7 +193,7 @@
           "measure_kind": "flow",
           "precision": 0,
           "source_id": "SRC-SPCX-DONGWU-2512",
-          "tag": "official"
+          "tag": "industry"
         }
       },
       "forecast_expr": "internal_starlink_launches * 22 + where(period_year >= d_starship_v3_commercial_year, where(d_booster_max_reuses > 2, min(90, (d_booster_max_reuses - 2) * 2.15) * 60, 0), 0)",
@@ -415,7 +415,7 @@
           "measure_kind": "flow",
           "precision": 2,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official",
+          "tag": "industry",
           "note": "2023 AI CapEx share 10.5% of $4.42B"
         },
         "FY24A": {
@@ -438,7 +438,7 @@
           "measure_kind": "flow",
           "precision": 2,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official",
+          "tag": "industry",
           "note": "2025 AI CapEx share 61.4% of $20.74B = $12.73B (NOT $127B!)"
         }
       },
@@ -476,7 +476,7 @@
           "measure_kind": "flow",
           "precision": 2,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "audited"
+          "tag": "industry"
         },
         "FY24A": {
           "value": 11.16,

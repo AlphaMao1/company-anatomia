@@ -393,34 +393,305 @@ Consolidated Capital Expenditures (in $ millions)
     assert.ok(overSum.jointValuation.constrainedProbabilityFactors.includes('factor_ai_orbital_cloud'));
   });
 
-  it('N11 (L6): EV-to-Equity bridge currency mismatch MUST throw explicit error', () => {
-    const pack = clonePack('spacex-spcx');
-    pack.model.valuation.ev_to_equity_bridge[0]!.cell.currency = 'CNY';
+  it('N11 (L6): EV-to-Equity bridge currency AND scale mismatch MUST throw explicit error & fail A-16', () => {
+    const packCurr = clonePack('spacex-spcx');
+    packCurr.model.valuation.ev_to_equity_bridge[0]!.cell.currency = 'CNY';
     assert.throws(
-      () => compileCompanyPack(pack),
-      /币种\/单位不匹配/,
+      () => compileCompanyPack(packCurr),
+      /币种\/单位\/量纲不匹配/,
       'EV bridge cell with wrong currency MUST throw explicit error',
+    );
+
+    const packScaleSpx = clonePack('spacex-spcx');
+    packScaleSpx.model.valuation.ev_to_equity_bridge[0]!.cell.scale = 1e6;
+    assert.throws(
+      () => compileCompanyPack(packScaleSpx),
+      /币种\/单位\/量纲不匹配/,
+      'SpaceX EV bridge cash scale 1e9 -> 1e6 MUST throw explicit error',
+    );
+
+    const packScaleMx = clonePack('mixue-02097');
+    const nciItem = packScaleMx.model.valuation.ev_to_equity_bridge.find(
+      (b) => b.id === 'bridge_minority_interest_nci',
+    )!;
+    nciItem.cell.scale = 1e9;
+    assert.throws(
+      () => compileCompanyPack(packScaleMx),
+      /币种\/单位\/量纲不匹配/,
+      'Mixue EV bridge NCI scale 1e8 -> 1e9 MUST throw explicit error',
     );
   });
 
-  it('N12 (R4, L2, L4): Stub working capital, cash roll-forward & anchor D&A MUST transition smoothly without cliff distortion', () => {
+  it('N12 (R4, L2, L4, B4): Stub working capital, cash roll-forward, anchor D&A & Mixue ex-interest segment reconciliation MUST hold cleanly', () => {
     const spx = compileCompanyPack(clonePack('spacex-spcx')).evaluateFull();
     const mix = compileCompanyPack(clonePack('mixue-02097')).evaluateFull();
 
-    // R4: No extreme single-quarter / half-year working capital cliffs
+    // R4: No extreme single-quarter / half-year working capital cliffs (consolidated OR segment level!)
     const spxQ4Wc = spx.accounting.byPeriod.FY26E!.postAnchorStep!.cashFlow.workingCapitalCashChange;
     const spxQ4Ocf = spx.accounting.byPeriod.FY26E!.postAnchorStep!.cashFlow.gaapOcf;
     assert.ok(Math.abs(spxQ4Wc) < 5.0, `SpaceX Q4E WC cliff detected: ${spxQ4Wc}`);
     assert.ok(spxQ4Ocf > 0, `SpaceX Q4E OCF must be positive after WC calibration, got ${spxQ4Ocf}`);
+    for (const seg of spx.sotpValuation.segments) {
+      const q4SegWc = seg.explicitRows[0]!.workingCapitalCashChange;
+      assert.ok(
+        Math.abs(q4SegWc) < 3.0,
+        `SpaceX Q4E segment ${seg.segmentId} WC cliff detected: ${q4SegWc}`,
+      );
+    }
 
     const mixH2Wc = mix.accounting.byPeriod.FY26E!.postAnchorStep!.cashFlow.workingCapitalCashChange;
     const mixH2Da = mix.accounting.byPeriod.FY26E!.postAnchorStep!.incomeStatement.daPpe;
     assert.ok(Math.abs(mixH2Wc) < 5.0, `Mixue H2E WC windfall cliff detected: ${mixH2Wc}`);
     assert.ok(mixH2Da > 2.0 && mixH2Da < 3.0, `Mixue H2E PP&E D&A should align with H1 2.414亿, got ${mixH2Da}`);
 
-    // L2: Mixue FY25A Cash & Cash Equivalents bridges cleanly to FY26E opening cash (74.291亿)
+    // L2: Mixue FY25A BS & CF closing cash bridge cleanly to FY26E opening cash (74.291亿)
     assert.equal(cellNumericValue(mix.accounting.byPeriod.FY25A!.balanceSheet.cashAndEquivalents), 74.291);
     assert.equal(cellNumericValue(mix.accounting.byPeriod.FY25A!.balanceSheet.shortTermInvestments), 98.8956);
+    assert.equal(cellNumericValue(mix.accounting.byPeriod.FY25A!.cashFlow.closingCash), 74.291);
     assert.equal(cellNumericValue(mix.accounting.byPeriod.FY26E!.cashFlow.openingCash), 74.291);
+
+    // B4: Mixue 2026H1 segment EBIT sum === consolidated ex-interest EBIT (28.5131) & node matches IS!
+    const mixFy26 = mix.accounting.byPeriod.FY26E!;
+    const nodeOthOp = mix.modelEval.getNumberOrNull('other_operating_income_net_yi', 'FY26E')!;
+    const isOthOp = cellNumericValue(mixFy26.incomeStatement.otherOperatingIncomeNet)!;
+    assert.ok(
+      Math.abs(nodeOthOp - isOthOp) < 1e-6,
+      `Mixue FY26E node other_operating_income_net_yi (${nodeOthOp}) != IS (${isOthOp})`,
+    );
+    assert.ok(
+      Math.abs(
+        mixFy26.corporateUnallocatedEbitAdjustment -
+          mixFy26.postAnchorStep!.corporateUnallocatedEbitAdjustment,
+      ) < 1e-4,
+      `Mixue 2026H1 realized segments must not leak into corporate unallocated EBIT (FY26E=${mixFy26.corporateUnallocatedEbitAdjustment}, H2E=${mixFy26.postAnchorStep!.corporateUnallocatedEbitAdjustment})`,
+    );
+  });
+
+  it('N13 (B3): Generic table auditor MUST catch all 12 diverse real-world table layouts AND produce ZERO false positives on 合约负债 / 股份拆分', () => {
+    const NB = '\u00A0';
+    const attackTables: Record<string, string> = {
+      T1_thousand_RMB: `
+单位：人民币千元
+| 项目 | 2025A | 2026H1 | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 33,559,920 | 15,215,804 | [审计实数] |
+| 其中：商品销售 | 31,000,000 | 142,649,070 | [官方披露] |
+`,
+      T2_header_USbn: `
+| (US$ bn) | FY24A | FY25A | Source |
+| --- | --- | --- | --- |
+| Total revenue | 14.0 | 18.7 | [audited] |
+| ├ Starlink | 7.6 | 95.0 | [official] |
+`,
+      T3_cells_USdollar_prefix: `
+| ($ in billions) | FY24A | FY25A | Source |
+| --- | --- | --- | --- |
+| Total revenue | US$14.0 | US$18.7 | [audited] |
+| ├ Starlink | US$7.6 | US$95.0 | [official] |
+`,
+      T4_nbsp_indent: `
+| Metric ($ in billions) | FY24A | FY25A | Source |
+| --- | --- | --- | --- |
+| Total revenue | 12.0 | 15.0 | [audited] 10-K |
+| ${NB}${NB}${NB}${NB}Orbital segment | 2.0 | 150.0 | [official] 10-K |
+`,
+      T5_ow_prefix: `
+| Metric ($ in billions) | FY24A | FY25A | Source |
+| --- | --- | --- | --- |
+| Total revenue | 12.0 | 15.0 | [audited] |
+| o/w Orbital | 2.0 | 150.0 | [official] |
+`,
+      T6_children_then_total: `
+| 项目 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 人形机器人 | 9.1 | 960.0 | [官方披露] |
+| 工业机械臂 | 70.0 | 80.0 | [官方披露] |
+| 营业收入合计 | 88.0 | 102.0 | [审计实数] |
+`,
+      T7_cn_numbered_children: `
+| 项目 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 88.0 | 102.0 | [审计实数] |
+| （1）人形机器人 | 9.1 | 960.0 | [官方披露] |
+| （2）工业机械臂 | 70.0 | 80.0 | [官方披露] |
+`,
+      T8_approx_zuoyou: `
+| 指标 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 88.0 | 102.0 | [审计实数] |
+| ├─ 海外收入 | 30左右 | 36.0 | [官方披露] |
+`,
+      T9_approx_english_note: `
+| Metric ($ in billions) | FY24A | FY25A | Source |
+| --- | --- | --- | --- |
+| Total revenue | 12.0 | 15.0 | [audited] |
+| ├ Ground segment | 9.0 | 11.0 | [official] roughly, per management commentary |
+| ├ Orbital segment | 2.0 | 3.0 | [official] about $3B derived from total less ground |
+`,
+      T10_unit_100x_jump: `
+| 指标 (亿元) | FY23A | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- | --- |
+| 研发费用 | 5.2 | 520.0 | 6.1 | [审计实数] |
+`,
+      T11_unit_far_above: `
+## 利润表
+单位：亿元
+
+本表依据年报整理。
+数据经过核对。
+口径为合并报表。
+不含已终止经营。
+已剔除汇兑影响。
+| 项目 | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 88.0 | 102.0 | [审计实数] |
+| ├─ 人形机器人 | 9.1 | 960.0 | [官方披露] |
+`,
+      T12_HKD_m: `
+| HK$m | FY24A | FY25A | Note |
+| --- | --- | --- | --- |
+| Revenue | 9,000 | 14,575 | official |
+| ├ Retail | 5,000 | 152,480 | official |
+`,
+    };
+
+    for (const [name, md] of Object.entries(attackTables)) {
+      const findings = auditMagnitudeAndProvenance(md);
+      assert.ok(
+        findings.length > 0,
+        `Table attack ${name} MUST be caught by generic auditMagnitudeAndProvenance`,
+      );
+    }
+
+    const cleanTables: Record<string, string> = {
+      FP1_contract_liab: `
+| 项目 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 合约负债 | 12.0 | 13.0 | [审计实数] 年报附注 合约负债 |
+| 签约门店保证金 | 2.0 | 2.2 | [审计实数] 加盟签约保证金 |
+`,
+      FP2_split_shares: `
+| 项目 | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 期末股本（亿股） | 3.6 | 3.8 | [官方披露] 2025 年 1 拆 10 股份拆分后口径 |
+`,
+    };
+
+    for (const [name, md] of Object.entries(cleanTables)) {
+      const findings = auditMagnitudeAndProvenance(md);
+      assert.equal(
+        findings.length,
+        0,
+        `Clean table ${name} MUST produce ZERO false positives, got: ${JSON.stringify(findings)}`,
+      );
+    }
+  });
+
+  it('N14 (B1): authority_tier enforcement, non-driver benchmarks, and value-checked official driver whitelist MUST catch all red-team bypasses', () => {
+    // 14a. Asset classes reverted to official with clean SEC note (R1a)
+    const pR1a = clonePack('spacex-spcx');
+    for (const ac of pR1a.model.accounting.asset_classes) {
+      ac.anchor_net_book_value = {
+        ...ac.anchor_net_book_value,
+        tag: 'official',
+        source_id: 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY',
+        note: '10-Q Note 5 net book value',
+      };
+    }
+    assert.equal(runGateA16([compileCompanyPack(pR1a)]).passed, false, 'R1a MUST fail A-16');
+
+    // 14b. in_orbit_active_sats stub tampered to 15000 with empty note (R1e)
+    const pR1e = clonePack('spacex-spcx');
+    const inOrbit = pR1e.allNodes.get('in_orbit_active_sats');
+    assert.ok(inOrbit && inOrbit.kind === 'series' && inOrbit.stub_realized_cell);
+    inOrbit.stub_realized_cell = { ...inOrbit.stub_realized_cell, value: 15000, note: '' };
+    assert.equal(runGateA16([compileCompanyPack(pR1e)]).passed, false, 'R1e MUST fail A-16');
+
+    // 14c. Self-declared official history on forecast driver MUST NOT bypass A-16 (R2a)
+    const pR2a = clonePack('spacex-spcx');
+    const taxDrv = pR2a.allNodes.get('d_effective_tax_rate_pct');
+    assert.ok(taxDrv && taxDrv.kind === 'driver');
+    taxDrv.tag = 'official';
+    taxDrv.source_id = 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY';
+    taxDrv.historical_cells = {
+      FY25A: {
+        value: 21,
+        unit: '%',
+        scale: 1,
+        currency: null,
+        measure_kind: 'stock',
+        precision: 1,
+        source_id: 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY',
+        tag: 'official',
+      },
+    };
+    assert.equal(runGateA16([compileCompanyPack(pR2a)]).passed, false, 'R2a self-history bypass MUST fail A-16');
+
+    // 14d. Whitelisted official driver value tampering (W1/W2/W3) MUST fail A-16
+    const pW1 = clonePack('spacex-spcx');
+    const gwDrv = pW1.allNodes.get('d_ai_stub_anchor_gw');
+    assert.ok(gwDrv && gwDrv.kind === 'driver');
+    gwDrv.default_value = 17;
+    assert.equal(runGateA16([compileCompanyPack(pW1)]).passed, false, 'W1 (1.7->17) MUST fail A-16');
+
+    const pW2 = clonePack('mixue-02097');
+    const divDrv = pW2.allNodes.get('d_special_dividend_2026h2_yi');
+    assert.ok(divDrv && divDrv.kind === 'driver');
+    divDrv.default_value = 30;
+    assert.equal(runGateA16([compileCompanyPack(pW2)]).passed, false, 'W2 (10.0599->30) MUST fail A-16');
+
+    // 14e. Broker research cell tagged official/audited MUST fail authority_tier check
+    const pBroker = clonePack('spacex-spcx');
+    const f9Node = pBroker.allNodes.get('total_f9_launches');
+    assert.ok(f9Node && f9Node.kind === 'series');
+    f9Node.historical_cells.FY25A = {
+      ...f9Node.historical_cells.FY25A!,
+      tag: 'audited',
+    };
+    assert.equal(runGateA16([compileCompanyPack(pBroker)]).passed, false, 'broker_research tagged audited MUST fail A-16');
+
+    // 14f. Mixue stub realized segment zero-fill tagged official (Z3) & stub node tampered (Z6)
+    const pZ3 = clonePack('mixue-02097');
+    const eqSeg = pZ3.model.accounting.stub_realized_statements!.realized_segments!.find(
+      (s) => s.segment_id === 'equipment_sales',
+    )!;
+    eqSeg.capex = {
+      ...eqSeg.capex,
+      value: 0,
+      tag: 'official',
+      source_id: 'SRC-MIXUE-HKEX-2026H1-INTERIM',
+    };
+    assert.equal(runGateA16([compileCompanyPack(pZ3)]).passed, false, 'Z3 MUST fail A-16');
+
+    const pZ6 = clonePack('mixue-02097');
+    const othNode = pZ6.allNodes.get('other_operating_income_net_yi');
+    assert.ok(othNode && othNode.kind === 'series' && othNode.stub_realized_cell);
+    othNode.stub_realized_cell = { ...othNode.stub_realized_cell, value: 5 };
+    assert.equal(runGateA16([compileCompanyPack(pZ6)]).passed, false, 'Z6 MUST fail A-16');
+  });
+
+  it('N15 (B2): Mutating live vintage() anchor PP&E drivers (d_anchor_ppe_*) MUST fail BOTH A-15 AND A-16', () => {
+    // P1: SpaceX d_anchor_ppe_sat_b 10.188 -> 30
+    const pP1 = clonePack('spacex-spcx');
+    const satDrv = pP1.allNodes.get('d_anchor_ppe_sat_b');
+    assert.ok(satDrv && satDrv.kind === 'driver');
+    satDrv.default_value = 30;
+    const cpP1 = compileCompanyPack(pP1);
+    const a15P1 = runGateA15([cpP1]);
+    assert.equal(a15P1.passed, false, 'P1 MUST fail A-15');
+    assert.ok(
+      a15P1.errors.some((e) => e.includes('asset_class_driver_nbv_mismatch') || e.includes('asset_classes_live_driver_nbv_sum_mismatch')),
+      `Expected live driver NBV mismatch in A-15, got: ${a15P1.errors.join('; ')}`,
+    );
+    assert.equal(runGateA16([cpP1]).passed, false, 'P1 MUST also fail A-16');
+
+    // P2: Mixue d_anchor_ppe_factories_yi 35.6818 -> 70
+    const pP2 = clonePack('mixue-02097');
+    const facDrv = pP2.allNodes.get('d_anchor_ppe_factories_yi');
+    assert.ok(facDrv && facDrv.kind === 'driver');
+    facDrv.default_value = 70;
+    const cpP2 = compileCompanyPack(pP2);
+    assert.equal(runGateA15([cpP2]).passed, false, 'P2 MUST fail A-15');
+    assert.equal(runGateA16([cpP2]).passed, false, 'P2 MUST also fail A-16');
   });
 });

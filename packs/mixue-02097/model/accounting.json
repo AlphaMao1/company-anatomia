@@ -55,6 +55,7 @@
       "max_span": 20,
       "in_cogs_ratio": 0.85,
       "da_node_id": "vintage_da_factories",
+      "anchor_nbv_driver_id": "d_anchor_ppe_factories_yi",
       "anchor_net_book_value": {
         "value": 35.6818,
         "unit": "currency",
@@ -77,6 +78,7 @@
       "max_span": 15,
       "in_cogs_ratio": 0.7,
       "da_node_id": "vintage_da_cold_chain",
+      "anchor_nbv_driver_id": "d_anchor_ppe_cold_chain_yi",
       "anchor_net_book_value": {
         "value": 19.2132,
         "unit": "currency",
@@ -386,7 +388,7 @@
       "note": "2026 中报其他应付款及应计费用 24.4875亿 + 应付税款 3.5363亿 = 28.0238亿"
     },
     "notes_and_bank_debt": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -397,7 +399,7 @@
       "note": "2026 中报核验：零计息银行借款 (RMB 0)"
     },
     "sale_leaseback_debt": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -462,7 +464,7 @@
       "note": "2026 中报保留利润 199.6469亿 (母公司权益合计 = 267.3099亿)"
     },
     "other_equity_and_oci": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -640,7 +642,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "sbc_expense": {
         "value": 0.15,
@@ -672,7 +674,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "fcf": {
         "value": 13.5063,
@@ -887,7 +889,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "sbc_expense": {
         "value": 0.25,
@@ -919,7 +921,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "fcf": {
         "value": 25.3387,
@@ -1136,7 +1138,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "sbc_expense": {
         "value": 0.45,
@@ -1168,7 +1170,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "fcf": {
         "value": 45.5871,
@@ -1385,7 +1387,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "sbc_expense": {
         "value": 0.95,
@@ -1417,7 +1419,7 @@
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "official"
+        "tag": "industry"
       },
       "fcf": {
         "value": 43.5903,
@@ -1789,7 +1791,7 @@
       "note": "2026H1 投资活动现金流量净额 RMB (3,384,460) 千元 (-2.8937 - 30.9509)"
     },
     "debt_issued": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -1810,7 +1812,7 @@
       "note": "2026H1 偿还全部计息银行借款 0.2817亿元"
     },
     "equity_issued": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -1820,7 +1822,7 @@
       "tag": "official"
     },
     "dividends_paid": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -1968,7 +1970,7 @@
           "derivation_formula": "91% of 17.3298"
         },
         "other_operating_income_net": {
-          "value": 1.211,
+          "value": -0.0501,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -1977,10 +1979,10 @@
           "source_id": "SRC-MIXUE-VALUATION-MODEL",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "1.2755 - 0.0645 impairment"
+          "derivation_formula": "0.0144 ex-interest other op income (1.2755 - 1.2611 interest) - 0.0645 impairment"
         },
         "operating_income": {
-          "value": 26.4559,
+          "value": 25.1948,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -1989,7 +1991,7 @@
           "source_id": "SRC-MIXUE-VALUATION-MODEL",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "41.2977 + 1.2110 - 0.2827 - 15.7701"
+          "derivation_formula": "41.2977 - 0.0501 - 0.2827 - 15.7701 (matches consolidated ex-interest EBIT 28.5131)"
         },
         "da_total": {
           "value": 2.9014,
@@ -2022,8 +2024,9 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-          "tag": "official"
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，集团 2026H1 PP&E CapEx 2.8937亿按业务归属分配至商品供应链板块"
         }
       },
       {
@@ -2087,14 +2090,15 @@
           "derivation_formula": "4% of 17.3298"
         },
         "other_operating_income_net": {
-          "value": 0.0,
+          "value": 0,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-          "tag": "official"
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，设备销售板块其他经营收益分配为 0"
         },
         "operating_income": {
           "value": 0.7868,
@@ -2133,14 +2137,15 @@
           "derivation_formula": "10% of 0.0463"
         },
         "capex": {
-          "value": 0.0,
+          "value": 0,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-          "tag": "official"
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，设备销售轻资产端 CapEx 分配为 0"
         }
       },
       {
@@ -2204,14 +2209,15 @@
           "derivation_formula": "5% of 17.3298"
         },
         "other_operating_income_net": {
-          "value": 0.0,
+          "value": 0,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-          "tag": "official"
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，加盟服务板块其他经营收益分配为 0"
         },
         "operating_income": {
           "value": 2.5315,
@@ -2223,7 +2229,7 @@
           "source_id": "SRC-MIXUE-VALUATION-MODEL",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "3.4546 - 0.0566 - 0.8665 (26.4559 + 0.7868 + 2.5315 = 29.7742 exact)"
+          "derivation_formula": "3.4546 - 0.0566 - 0.8665 (25.1948 + 0.7868 + 2.5315 = 28.5131 exact)"
         },
         "da_total": {
           "value": 0.1262,
@@ -2250,14 +2256,15 @@
           "derivation_formula": "14.4% of 0.0463"
         },
         "capex": {
-          "value": 0.0,
+          "value": 0,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-          "tag": "official"
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，加盟服务轻资产端 CapEx 分配为 0"
         }
       }
     ],
@@ -2272,7 +2279,7 @@
       "tag": "official"
     },
     "total_debt": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",

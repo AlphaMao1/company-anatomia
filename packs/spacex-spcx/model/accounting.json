@@ -61,6 +61,7 @@
       "max_span": 25,
       "in_cogs_ratio": 0.75,
       "da_node_id": "vintage_da_space_facilities",
+      "anchor_nbv_driver_id": "d_anchor_ppe_space_b",
       "anchor_net_book_value": {
         "value": 20.3,
         "unit": "currency",
@@ -82,6 +83,7 @@
       "max_span": 15,
       "in_cogs_ratio": 1,
       "da_node_id": "vintage_da_satellites",
+      "anchor_nbv_driver_id": "d_anchor_ppe_sat_b",
       "anchor_net_book_value": {
         "value": 10.188,
         "unit": "currency",
@@ -103,6 +105,7 @@
       "max_span": 15,
       "in_cogs_ratio": 0.9,
       "da_node_id": "vintage_da_ai_gpu",
+      "anchor_nbv_driver_id": "d_anchor_ppe_ai_b",
       "anchor_net_book_value": {
         "value": 58.995,
         "unit": "currency",
@@ -504,7 +507,7 @@
       "note": "10-Q BS Accumulated other comprehensive income $1,664M"
     },
     "non_controlling_interest": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 1000000000,
       "currency": "USD",
@@ -667,7 +670,7 @@
         "measure_kind": "flow",
         "precision": 1,
         "source_id": "SRC-SPCX-ZHESHANG-2607",
-        "tag": "official"
+        "tag": "industry"
       },
       "sbc_expense": {
         "value": 0.7,
@@ -1163,7 +1166,7 @@
         "measure_kind": "flow",
         "precision": 1,
         "source_id": "SRC-SPCX-ZHESHANG-2607",
-        "tag": "official"
+        "tag": "industry"
       },
       "sbc_expense": {
         "value": 1.94,
@@ -1331,7 +1334,7 @@
       "note": "10-Q 9M26 SG&A $3,365M"
     },
     "impairment_expense": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 1000000000,
       "currency": "USD",
@@ -1419,7 +1422,7 @@
       "note": "10-Q 9M26 Net loss $(413)M"
     },
     "minority_interest_income": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 1000000000,
       "currency": "USD",
@@ -1462,7 +1465,7 @@
       "note": "10-Q Note 6 9M26 Finite-lived intangible amortization $519M"
     },
     "amort_rou": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 1000000000,
       "currency": "USD",
@@ -1561,7 +1564,7 @@
       "note": "10-Q 9M26 Net debt proceeds $11,989M"
     },
     "debt_repaid": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 1000000000,
       "currency": "USD",
@@ -1582,7 +1585,7 @@
       "note": "10-Q 9M26 Net IPO proceeds $85,675M"
     },
     "dividends_paid": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 1000000000,
       "currency": "USD",
@@ -1592,7 +1595,7 @@
       "tag": "official"
     },
     "ifrs_lease_principal_paid": {
-      "value": 0.0,
+      "value": 0,
       "unit": "currency",
       "scale": 1000000000,
       "currency": "USD",
@@ -1721,7 +1724,7 @@
           "tag": "official"
         },
         "other_operating_income_net": {
-          "value": 0.0,
+          "value": 0,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
@@ -1824,7 +1827,7 @@
           "tag": "official"
         },
         "other_operating_income_net": {
-          "value": 0.0,
+          "value": 0,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",

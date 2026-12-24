@@ -759,7 +759,7 @@ export function buildDeterministicBalancedSankey(
       otherInvesting: 0,
       netFinancing: null,
       fxEffect: 0,
-      closingCash: cellNumericValue(period.balanceSheet.totalCashAndInvestments),
+      closingCash: closeCash ?? cellNumericValue(period.balanceSheet.cashAndEquivalents),
       freeCashFlow: fcf,
       closureErrorAbs: Math.abs(ocf - capex - fcf),
     };

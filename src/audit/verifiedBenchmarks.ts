@@ -26,16 +26,23 @@ export interface CompanyPrimaryBenchmarkSuite {
   readonly regulatoryFilingSourceIds: readonly string[];
   /**
    * Driver nodes whose default_value is an exact officially disclosed filing anchor fact
-   * (e.g. 2026-09-30 1.7 GW installed compute, 2026-06-30 store counts, 10.0599亿 special dividend).
-   * ANY other driver node tagged "official" or "audited" without matching historical_cells fails A-16 (R1 & R2).
+   * (e.g. 2026-09-30 1.7 GW installed compute, 2026-06-30 store counts, 10.0599亿 special dividend),
+   * verified by BOTH driver ID AND exact numeric value + tolerance (B1 & W1-W3).
+   * ANY other driver node tagged "official" or "audited" fails A-16 (no self-declared history bypass!).
    */
-  readonly disclosedOfficialDriverIds: readonly string[];
+  readonly disclosedOfficialDrivers: Readonly<Record<string, VerifiedScalarBenchmark>>;
+  /**
+   * Asset classes whose pool-level anchor net book value is directly disclosed verbatim in a filing.
+   * Empty when a filing only discloses gross PP&E by category + total accumulated depreciation.
+   */
+  readonly disclosedAssetClassNbvs?: readonly string[];
   readonly dilutedShares: VerifiedScalarBenchmark;
   readonly anchorBalanceSheet: Readonly<Record<string, VerifiedScalarBenchmark>>;
   readonly stubRealizedStatements: Readonly<Record<string, VerifiedScalarBenchmark>>;
   readonly stubRealizedSegments?: Readonly<
     Record<string, Readonly<Record<string, VerifiedScalarBenchmark>>>
   >;
+  readonly stubNodeCells?: Readonly<Record<string, VerifiedScalarBenchmark>>;
   readonly historicalPeriods: Readonly<
     Record<string, Readonly<Record<string, VerifiedScalarBenchmark>>>
   >;
@@ -74,9 +81,17 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
     regulatoryFilingSourceIds: [
       'SRC-SPCX-S1A-2026',
       'SRC-SPCX-10Q-2026Q3',
+      'SRC-SPCX-SEC-26Q3',
       'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY',
     ],
-    disclosedOfficialDriverIds: ['d_ai_stub_anchor_gw', 'd_one_year_step'],
+    disclosedOfficialDrivers: {
+      d_ai_stub_anchor_gw: off(
+        1.7,
+        'SEC 10-Q Q3 2026 MD&A 1.7 GW installed AI compute capacity at 2026-09-30',
+        1e-4,
+      ),
+    },
+    disclosedAssetClassNbvs: [],
     dilutedShares: {
       value: 14.114,
       tolerance: 5e-4,
@@ -193,6 +208,19 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         capex: off(39.995, 'SEC 10-Q Note 18 9M26 SI CapEx'),
       },
     },
+    stubNodeCells: {
+      in_orbit_active_sats: off(
+        11100,
+        'SEC 10-Q Q3 2026 MD&A >11,100 active Starlink satellites in LEO',
+        100,
+      ),
+      vintage_da_satellites: off(2.574, 'SEC 10-Q Note 18 9M26 Connectivity PP&E D&A'),
+      vintage_da_ai_gpu: off(5.332, 'SEC 10-Q Note 5 & 18 9M26 SI PP&E D&A'),
+      vintage_da_space_facilities: off(0.509, 'SEC 10-Q Note 18 9M26 Space PP&E D&A'),
+      space_external_revenue: off(3.348, 'SEC 10-Q Note 18 9M26 Space revenue'),
+      connectivity_revenue: off(12.796, 'SEC 10-Q Note 18 9M26 Connectivity revenue'),
+      si_revenue: off(10.939, 'SEC 10-Q Note 18 9M26 SI revenue'),
+    },
     historicalPeriods: {
       FY23A: {
         revenue: aud(10.387, 'SEC S-1/A FY2023 Revenue', 0.05),
@@ -278,15 +306,42 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       'SRC-MIXUE-HKEX-2026H1',
       'SRC-MIXUE-HKEX-2026H1-INTERIM',
       'SRC-MIXUE-HKEX-MONTHLY-202611',
+      'SRC-MIXUE-FINDB-26H1',
+      'SRC-MIXUE-OMNI-OPS',
     ],
-    disclosedOfficialDriverIds: [
-      'd_h1_2026_stores_tier12',
-      'd_h1_2026_stores_tier3',
-      'd_h1_2026_stores_overseas',
-      'd_h1_2026_new_open_total',
-      'd_h1_2026_closed_total',
-      'd_special_dividend_2026h2_yi',
-    ],
+    disclosedOfficialDrivers: {
+      d_h1_2026_stores_tier12: off(
+        25019,
+        'HKEX 2026 Interim Report 2026-06-30 Tier 1/New-Tier-1/Tier 2 stores (2,906 + 10,696 + 11,417)',
+        1,
+      ),
+      d_h1_2026_stores_tier3: off(
+        34590,
+        'HKEX 2026 Interim Report 2026-06-30 Tier 3 & below stores',
+        1,
+      ),
+      d_h1_2026_stores_overseas: off(
+        4378,
+        'HKEX 2026 Interim Report 2026-06-30 Overseas stores',
+        1,
+      ),
+      d_h1_2026_new_open_total: off(
+        5455,
+        'HKEX 2026 Interim Report 2026H1 New stores opened',
+        1,
+      ),
+      d_h1_2026_closed_total: off(
+        1289,
+        'HKEX 2026 Interim Report 2026H1 Stores closed',
+        1,
+      ),
+      d_special_dividend_2026h2_yi: off(
+        10.0599,
+        'HKEX Special Dividend Announcement paid 2026-11-06 (RMB 2.65/sh * 379,618,800)',
+        0.01,
+      ),
+    },
+    disclosedAssetClassNbvs: [],
     dilutedShares: {
       value: 0.3796188,
       tolerance: 1e-7,
@@ -392,6 +447,83 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       net_cash_change: off(-14.0116, 'HKEX 2026 Interim Report 2026H1 Net decrease in cash'),
       beginning_cash_cf_basis: off(74.291, 'HKEX 2026 Interim Report 2025-12-31 Opening cash'),
       ending_cash_cf_basis: off(60.2794, 'HKEX 2026 Interim Report 2026-06-30 Ending cash'),
+    },
+    stubRealizedSegments: {
+      supply_chain_goods: {
+        revenue: off(142.6491, 'HKEX 2026 Interim Report Note 4 Goods revenue'),
+        other_operating_income_net: {
+          value: -0.0501,
+          tolerance: 1e-4,
+          allowedTags: ['modeled'],
+          mustBeBacksolved: true,
+          citation:
+            '2026H1 ex-interest other operating income (0.0144) minus impairment (0.0645), matching consolidated ex-interest EBIT 28.5131',
+        },
+        operating_income: {
+          value: 25.1948,
+          tolerance: 1e-4,
+          allowedTags: ['modeled'],
+          mustBeBacksolved: true,
+          citation:
+            'Modeled supply_chain_goods segment EBIT reconciling with equipment_sales (0.7868) + franchise_services (2.5315) = consolidated 28.5131',
+        },
+        capex: {
+          value: 2.8937,
+          tolerance: 1e-4,
+          allowedTags: ['modeled'],
+          citation:
+            'HKEX Note 4 does not report statutory operating segments; group PP&E CapEx allocation to supply_chain_goods MUST be modeled',
+        },
+      },
+      equipment_sales: {
+        revenue: off(5.3265, 'HKEX 2026 Interim Report Note 4 Equipment revenue'),
+        other_operating_income_net: {
+          value: 0,
+          tolerance: 1e-4,
+          allowedTags: ['modeled'],
+          citation:
+            'HKEX Note 4 does not report statutory operating segments; zero allocation MUST be modeled (not official)',
+        },
+        capex: {
+          value: 0,
+          tolerance: 1e-4,
+          allowedTags: ['modeled'],
+          citation:
+            'HKEX Note 4 does not report statutory operating segments; zero CapEx allocation MUST be modeled (not official)',
+        },
+      },
+      franchise_services: {
+        revenue: off(4.1824, 'HKEX 2026 Interim Report Note 4 Franchise revenue'),
+        other_operating_income_net: {
+          value: 0,
+          tolerance: 1e-4,
+          allowedTags: ['modeled'],
+          citation:
+            'HKEX Note 4 does not report statutory operating segments; zero allocation MUST be modeled (not official)',
+        },
+        capex: {
+          value: 0,
+          tolerance: 1e-4,
+          allowedTags: ['modeled'],
+          citation:
+            'HKEX Note 4 does not report statutory operating segments; zero CapEx allocation MUST be modeled (not official)',
+        },
+      },
+    },
+    stubNodeCells: {
+      other_operating_income_net_yi: off(
+        0.0144,
+        'HKEX 2026 Interim Report 2026H1 Other operating income ex-interest (1.2755 - 1.2611)',
+        1e-4,
+      ),
+      minority_interest_income_yi: off(
+        0.2296,
+        'HKEX 2026 Interim Report 2026H1 NCI profit',
+        1e-4,
+      ),
+      rev_supply_chain_goods: off(142.6491, 'HKEX 2026 Interim Report Note 4 Goods revenue', 1e-4),
+      rev_equipment_sales: off(5.3265, 'HKEX 2026 Interim Report Note 4 Equipment revenue', 1e-4),
+      rev_franchise_services: off(4.1824, 'HKEX 2026 Interim Report Note 4 Franchise revenue', 1e-4),
     },
     historicalPeriods: {
       FY22A: {

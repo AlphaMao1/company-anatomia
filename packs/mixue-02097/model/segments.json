@@ -933,7 +933,7 @@
       "measure_kind": "flow",
       "historical_cells": {},
       "stub_realized_cell": {
-        "value": 1.2755,
+        "value": 0.0144,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
@@ -941,7 +941,7 @@
         "precision": 4,
         "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
         "tag": "official",
-        "note": "2026 中报其他收入及收益净额 RMB 127,549 千元 = 1.2755 亿元"
+        "note": "2026 中报剔除利息收入口径的其他经营收益净额 = 1.2755 - 1.2611 利息收入 = 0.0144 亿元（与利润表 EBIT 28.5131 亿及 H2E 口径完全对齐）"
       },
       "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.0020",
       "forecast_expr": "consolidated_revenue_cny * 0.0020",

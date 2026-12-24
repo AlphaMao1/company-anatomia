@@ -288,7 +288,15 @@ function requireAnchorNumber(c: CellMetadata, name: string): number {
  */
 export function validateAccountingNodeBindings(
   acc: AccountingShard,
-  getNodeSpec: (nodeId: string) => Pick<Exclude<AnyModelNode, { kind: 'qualitative' }>, 'id' | 'unit' | 'scale' | 'currency'> | undefined,
+  getNodeSpec: (
+    nodeId: string,
+  ) =>
+    | (Pick<Exclude<AnyModelNode, { kind: 'qualitative' }>, 'id' | 'unit' | 'scale' | 'currency'> & {
+        kind?: AnyModelNode['kind'];
+        forecast_expr?: string;
+        stub_remainder_expr?: string;
+      })
+    | undefined,
 ): void {
   const checkMonetary = (nodeId: string | undefined, role: string) => {
     if (!nodeId) return;
@@ -346,7 +354,22 @@ export function validateAccountingNodeBindings(
   for (const ac of acc.asset_classes) {
     checkMonetary(ac.capex_node_id, `asset_classes[${ac.id}].capex_node_id`);
     checkMonetary(ac.da_node_id, `asset_classes[${ac.id}].da_node_id`);
+    checkMonetary(ac.anchor_nbv_driver_id, `asset_classes[${ac.id}].anchor_nbv_driver_id`);
     checkNonMonetary(ac.useful_life_node_id, ['year', 'years', '1'], `asset_classes[${ac.id}].useful_life`);
+
+    // B2: Guarantee da_node_id actually consumes ac.anchor_nbv_driver_id (prevent checking a dead field!)
+    const daSpec = getNodeSpec(ac.da_node_id);
+    const idBoundaryRe = new RegExp(`\\b${ac.anchor_nbv_driver_id}\\b`);
+    if (
+      daSpec &&
+      typeof daSpec.forecast_expr === 'string' &&
+      !idBoundaryRe.test(daSpec.forecast_expr)
+    ) {
+      throw new FormulaCompileError(
+        'accounting_unit_scale_mismatch',
+        `资产类别 "${ac.id}" 的统一折旧节点 "${ac.da_node_id}" 公式未引用所声明的 anchor_nbv_driver_id="${ac.anchor_nbv_driver_id}"`,
+      );
+    }
   }
 
   checkNonMonetary(acc.working_capital.dso_node_id, ['day', 'days', '1'], 'working_capital.dso');
@@ -458,19 +481,45 @@ export function runAccountingKernel(
   const realizedSegMap = new Map((sr?.realized_segments ?? []).map((rs) => [rs.segment_id, rs]));
   let anchorRevWeights: number[];
   let anchorCogsWeights: number[];
+  let anchorApWeights: number[];
 
   if (realizedSegMap.size === acc.segments.length) {
     const rRevs = acc.segments.map((s) => Math.max(0, realizedSegMap.get(s.id)?.revenue.value ?? 0));
     const rCogs = acc.segments.map((s) => Math.max(0, realizedSegMap.get(s.id)?.gaap_cogs.value ?? 0));
+    const rCapex = acc.segments.map((s) => Math.max(0, realizedSegMap.get(s.id)?.capex.value ?? 0));
     const rRevSum = rRevs.reduce((a, b) => a + b, 0);
     const rCogsSum = rCogs.reduce((a, b) => a + b, 0);
     anchorRevWeights =
       rRevSum > 0 ? rRevs.map((v) => v / rRevSum) : acc.segments.map(() => 1 / acc.segments.length);
     anchorCogsWeights =
       rCogsSum > 0 ? rCogs.map((v) => v / rCogsSum) : anchorRevWeights;
+
+    // Weight opening anchor AP using immutable realized segment COGS * base DPO + CapEx * base CapEx-AP-days
+    // (100% invariant to forecast slider overrides so B8 zero cross-talk holds, while eliminating
+    //  artificial inter-segment Q4E working-capital swings when anchor AP includes CapEx payables!)
+    const dpoNodeMeta = modelEval.nodeMetaById.get(acc.working_capital.dpo_node_id)?.node;
+    const capexApNodeMeta = acc.working_capital.capex_ap_days_node_id
+      ? modelEval.nodeMetaById.get(acc.working_capital.capex_ap_days_node_id)?.node
+      : undefined;
+    const baseDpoDays =
+      dpoNodeMeta && dpoNodeMeta.kind === 'driver' ? Math.max(0, dpoNodeMeta.default_value) : 45;
+    const baseCapexApDays =
+      capexApNodeMeta && capexApNodeMeta.kind === 'driver'
+        ? Math.max(0, capexApNodeMeta.default_value)
+        : 0;
+    if (baseCapexApDays > 0) {
+      const rApProxies = acc.segments.map(
+        (_, i) => rCogs[i]! * baseDpoDays + rCapex[i]! * baseCapexApDays,
+      );
+      const rApSum = rApProxies.reduce((a, b) => a + b, 0);
+      anchorApWeights = rApSum > 0 ? rApProxies.map((v) => v / rApSum) : anchorCogsWeights;
+    } else {
+      anchorApWeights = anchorCogsWeights;
+    }
   } else {
     anchorRevWeights = acc.segments.map(() => 1 / acc.segments.length);
     anchorCogsWeights = anchorRevWeights;
+    anchorApWeights = anchorCogsWeights;
   }
 
   acc.segments.forEach((seg, idx) => {
@@ -484,7 +533,7 @@ export function runAccountingKernel(
     segWcStates.set(seg.id, {
       ar: anchorState.accountsReceivable * anchorRevWeights[idx]!,
       inv: anchorState.inventory * anchorCogsWeights[idx]!,
-      ap: anchorState.accountsPayable * anchorCogsWeights[idx]!,
+      ap: anchorState.accountsPayable * anchorApWeights[idx]!,
       defRev: anchorState.deferredRevenue * defShare,
     });
   });
@@ -1226,7 +1275,7 @@ function buildHistoricalPeriodOutput(
 
   const cashFlow: CashFlowStatement = {
     openingCash: naCell,
-    closingCash: cashInv,
+    closingCash: cashEq,
     cashFlowBasisRestrictedOffset: 0,
     netIncome: ni,
     daAddBack: da,
