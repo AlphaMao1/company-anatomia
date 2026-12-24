@@ -732,39 +732,39 @@
             "keypoint_id": "kp_octaweb_tail",
             "label": "九机尾段中心",
             "proxy_pos_3d": [
-              -18.5,
-              0,
-              0
+              -5.7866,
+              -0.8,
+              -0.5238
             ],
             "master_uv_2d": [
               0.18,
-              0.78
+              0.7
             ]
           },
           {
             "keypoint_id": "kp_interstage_ring",
             "label": "级间段钛栅格翼环",
             "proxy_pos_3d": [
-              4.2,
-              0,
-              0
+              -3.5349,
+              0.5,
+              -0.5238
             ],
             "master_uv_2d": [
-              0.54,
-              0.48
+              0.5,
+              0.5152
             ]
           },
           {
             "keypoint_id": "kp_fairing_nose",
             "label": "碳纤维整流罩鼻锥",
             "proxy_pos_3d": [
-              19.8,
-              0,
-              0
+              -1.2832,
+              1.8,
+              -0.5238
             ],
             "master_uv_2d": [
-              0.85,
-              0.21
+              0.82,
+              0.3305
             ]
           }
         ],
@@ -779,12 +779,12 @@
             "label": "一级铝锂贮箱 + 9 台 Merlin 1D（可复用）",
             "depth_sort_order": 0,
             "explode_offset_uv": [
-              -0.14,
-              0.08
+              -0.13,
+              0.075
             ],
             "leader_anchor_uv": [
-              0.22,
-              0.74
+              0.344,
+              0.59
             ],
             "outline": true,
             "bom_cost_dsl_expression": "(d_f9_marginal_ops_cost_m * 2.0) / d_booster_max_reuses",
@@ -799,12 +799,12 @@
             "label": "级间段、着陆腿与海上翻修整备",
             "depth_sort_order": 1,
             "explode_offset_uv": [
-              -0.04,
-              0.02
+              -0.043,
+              0.025
             ],
             "leader_anchor_uv": [
-              0.46,
-              0.55
+              0.465,
+              0.52
             ],
             "outline": false,
             "bom_cost_dsl_expression": "d_f9_marginal_ops_cost_m * (5.0 / 15.0)",
@@ -818,12 +818,12 @@
             "label": "二级箭体 + 真空梅林发动机（单次消耗占边际成本 66.7%）",
             "depth_sort_order": 2,
             "explode_offset_uv": [
-              0.06,
-              -0.04
+              0.043,
+              -0.025
             ],
             "leader_anchor_uv": [
-              0.64,
-              0.39
+              0.569,
+              0.46
             ],
             "outline": true,
             "bom_cost_dsl_expression": "d_f9_marginal_ops_cost_m * (10.0 / 15.0)",
@@ -837,12 +837,12 @@
             "label": "碳纤维双瓣整流罩（海上打捞复用）",
             "depth_sort_order": 3,
             "explode_offset_uv": [
-              0.15,
-              -0.09
+              0.139,
+              -0.08
             ],
             "leader_anchor_uv": [
-              0.81,
-              0.25
+              0.665,
+              0.405
             ],
             "outline": true,
             "bom_cost_dsl_expression": "(d_f9_marginal_ops_cost_m / 3.0) / min(d_booster_max_reuses, 15)",
@@ -871,7 +871,7 @@
         "subtitle": "硅基相控阵 + 激光星间链路 + 霍尔推进与 5 年在轨回本账本",
         "master_exploded_sheet_asset": "assets/spacex/s6_starlink_sat_exploded_master.png",
         "expected_connected_components": 3,
-        "explode_principal_axis_deg": 28,
+        "explode_principal_axis_deg": 35,
         "bbox_norm": [
           0.1,
           0.12,
@@ -883,39 +883,39 @@
             "keypoint_id": "kp_sat_chassis",
             "label": "平板卫星底盘中心",
             "proxy_pos_3d": [
-              0,
-              0,
-              0
+              -0.0968,
+              -0.17,
+              -0.6329
             ],
             "master_uv_2d": [
-              0.42,
-              0.62
+              0.22,
+              0.7
             ]
           },
           {
             "keypoint_id": "kp_laser_isl",
             "label": "光学激光星间链路塔",
             "proxy_pos_3d": [
-              0.8,
-              0.6,
-              0.2
+              1.876,
+              1,
+              -0.6329
             ],
             "master_uv_2d": [
-              0.52,
-              0.46
+              0.5,
+              0.5039
             ]
           },
           {
             "keypoint_id": "kp_solar_wing_tip",
             "label": "卷迭式太阳翼顶端",
             "proxy_pos_3d": [
-              3.6,
-              1.8,
-              0
+              3.8488,
+              2.17,
+              -0.6329
             ],
             "master_uv_2d": [
-              0.82,
-              0.24
+              0.78,
+              0.3079
             ]
           }
         ],
@@ -929,12 +929,12 @@
             "label": "Ku/Ka/E 相控阵 T/R 天线与自研基带 ASIC",
             "depth_sort_order": 0,
             "explode_offset_uv": [
-              -0.08,
-              0.06
+              -0.147,
+              0.103
             ],
             "leader_anchor_uv": [
-              0.36,
-              0.66
+              0.42,
+              0.56
             ],
             "outline": true,
             "bom_cost_dsl_expression": "d_sat_unit_mfg_cost_m * 0.55",
@@ -949,12 +949,12 @@
             "label": "真空激光星间链路 (ISL) 与氩气霍尔电推底盘",
             "depth_sort_order": 1,
             "explode_offset_uv": [
-              0.02,
-              -0.02
+              0,
+              0
             ],
             "leader_anchor_uv": [
-              0.52,
-              0.48
+              0.5,
+              0.5
             ],
             "outline": true,
             "bom_cost_dsl_expression": "d_sat_unit_mfg_cost_m * 0.45",
@@ -968,12 +968,12 @@
             "label": "内部火箭入轨资本化发射分摊",
             "depth_sort_order": 2,
             "explode_offset_uv": [
-              0.12,
-              -0.08
+              0.147,
+              -0.103
             ],
             "leader_anchor_uv": [
-              0.76,
-              0.28
+              0.58,
+              0.44
             ],
             "outline": false,
             "bom_cost_dsl_expression": "internal_launch_cost_per_sat_m",
@@ -1002,7 +1002,7 @@
         "subtitle": "3D 打印隐藏式再生冷却流道如何把单台造价压向 $0.5M（×39 台乘数效应）",
         "master_exploded_sheet_asset": "assets/spacex/s6_raptor3_exploded_master.png",
         "expected_connected_components": 3,
-        "explode_principal_axis_deg": -60,
+        "explode_principal_axis_deg": -90,
         "bbox_norm": [
           0.18,
           0.08,
@@ -1014,12 +1014,12 @@
             "keypoint_id": "kp_preburner_top",
             "label": "富氧/富燃双预燃室顶法兰",
             "proxy_pos_3d": [
-              0,
-              1.5,
-              0
+              -2.3807,
+              2.35,
+              -2.8535
             ],
             "master_uv_2d": [
-              0.48,
+              0.5,
               0.18
             ]
           },
@@ -1027,9 +1027,9 @@
             "keypoint_id": "kp_throat_mid",
             "label": "35MPa 主燃烧室喉部",
             "proxy_pos_3d": [
-              0,
-              0.1,
-              0
+              -2.3807,
+              0.25,
+              -2.8535
             ],
             "master_uv_2d": [
               0.5,
@@ -1040,13 +1040,13 @@
             "keypoint_id": "kp_nozzle_exit",
             "label": "再生冷却喷管出口缘",
             "proxy_pos_3d": [
-              0,
-              -1.6,
-              0
+              -2.3807,
+              -1.85,
+              -2.8535
             ],
             "master_uv_2d": [
-              0.52,
-              0.84
+              0.5,
+              0.82
             ]
           }
         ],
@@ -1133,7 +1133,7 @@
         "subtitle": "GB200/GB300 液冷机柜、Megapack 电力缓冲与 4 年折旧单位经济模型",
         "master_exploded_sheet_asset": "assets/spacex/s6_ai_1gw_exploded_master.png",
         "expected_connected_components": 3,
-        "explode_principal_axis_deg": 30,
+        "explode_principal_axis_deg": 31,
         "bbox_norm": [
           0.1,
           0.12,
@@ -1145,39 +1145,39 @@
             "keypoint_id": "kp_gpu_pod",
             "label": "GB300 液冷算力阵列中心",
             "proxy_pos_3d": [
-              0,
-              0,
-              0
+              3.3631,
+              1.3,
+              2.4474
             ],
             "master_uv_2d": [
-              0.48,
-              0.5
+              0.5,
+              0.5038
             ]
           },
           {
             "keypoint_id": "kp_megapack_yard",
             "label": "Megapack 电网稳压阵列",
             "proxy_pos_3d": [
-              -6,
-              0,
-              4
+              1.2031,
+              0.04,
+              3.5274
             ],
             "master_uv_2d": [
               0.24,
-              0.68
+              0.66
             ]
           },
           {
             "keypoint_id": "kp_cooling_radiator",
             "label": "闭式液冷/轨道辐射散热面板",
             "proxy_pos_3d": [
-              6,
-              2,
-              -4
+              5.5231,
+              2.56,
+              1.3674
             ],
             "master_uv_2d": [
               0.76,
-              0.32
+              0.3476
             ]
           }
         ],
@@ -1195,7 +1195,7 @@
               0
             ],
             "leader_anchor_uv": [
-              0.48,
+              0.5,
               0.5
             ],
             "outline": true,
@@ -1210,12 +1210,12 @@
             "label": "变电站、燃气轮机与 Megapack 储能系统 (~16% CapEx)",
             "depth_sort_order": 0,
             "explode_offset_uv": [
-              -0.1,
-              0.06
+              -0.154,
+              0.093
             ],
             "leader_anchor_uv": [
-              0.24,
-              0.68
+              0.41,
+              0.55
             ],
             "outline": true,
             "bom_cost_dsl_expression": "1 * d_ai_capex_per_new_gw_b * 0.16",
@@ -1229,12 +1229,12 @@
             "label": "液冷管网与高速星链/光纤骨干回传 (~12% CapEx)",
             "depth_sort_order": 2,
             "explode_offset_uv": [
-              0.1,
-              -0.06
+              0.154,
+              -0.093
             ],
             "leader_anchor_uv": [
-              0.76,
-              0.32
+              0.59,
+              0.45
             ],
             "outline": true,
             "bom_cost_dsl_expression": "1 * d_ai_capex_per_new_gw_b * 0.12",

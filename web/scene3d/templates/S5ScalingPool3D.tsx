@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { z } from 'zod';
 import { S5ScalingSceneSchema } from '../../../src/schema/scene.js';
+import {
+  getS5HotspotLocalAnchor,
+  S5_ROOT_OFFSET_Y,
+  S5_ROOT_ROTATION_Y,
+} from '../../../src/stage2/s5Anchors.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
 
@@ -60,32 +65,16 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
     return Math.max(0.12, Math.min(1.6, mult * 0.65));
   }, [isAerospace, bindings]);
 
-  // Deterministic 3D anchor coordinates for each drilldown hotspot
+  // Deterministic 3D anchor coordinates keyed strictly by `hs.anchor_part_id` (shared with blueprintMorph, B1!)
   const hotspotAnchors3D = useMemo(() => {
     const map = new Map<string, [number, number, number]>();
     const count = spec.drilldown_hotspots.length;
-    const presetCoords: Array<[number, number, number]> = isAerospace
-      ? [
-          [-3.8, 1.1, 1.2], // Booster turnaround ring
-          [1.4, 1.8, -1.2], // Satellite vintage pool
-          [-3.8, 0.4, -1.8], // Raptor bay
-          [4.2, 2.1, 0.8], // 1GW Colossus GPU pool
-        ]
-      : [
-          [-3.2, 1.25, 0.6], // Store format flywheel
-          [2.8, 1.45, 0.4], // Single cup & factory pool
-        ];
-
     spec.drilldown_hotspots.forEach((hs, idx) => {
-      const fallback: [number, number, number] = [
-        -3.5 + (idx / Math.max(1, count - 1)) * 7.0,
-        1.2,
-        0,
-      ];
-      map.set(hs.hotspot_id, presetCoords[idx] ?? fallback);
+      const anchor = getS5HotspotLocalAnchor(hs.anchor_part_id, idx, count);
+      map.set(hs.hotspot_id, [anchor[0], anchor[1], anchor[2]]);
     });
     return map;
-  }, [spec.drilldown_hotspots, isAerospace]);
+  }, [spec.drilldown_hotspots]);
 
   useFrame((_, delta) => {
     if (animateIdle && wheelRef.current) {
@@ -98,9 +87,9 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
       const p3 = hotspotAnchors3D.get(hs.hotspot_id);
       if (!p3) continue;
       tmp.set(p3[0], p3[1], p3[2]);
-      // Apply root group transform (rotation Y = -0.46, position Y = -0.6)
-      tmp.applyEuler(new THREE.Euler(0, -0.46, 0));
-      tmp.y -= 0.6;
+      // Apply shared root group transform (rotation Y = S5_ROOT_ROTATION_Y, position Y = S5_ROOT_OFFSET_Y)
+      tmp.applyEuler(new THREE.Euler(0, S5_ROOT_ROTATION_Y, 0));
+      tmp.y += S5_ROOT_OFFSET_Y;
       tmp.project(camera);
       out.push({
         hotspotId: hs.hotspot_id,
@@ -165,7 +154,7 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
   }, [isAerospace, bindings]);
 
   return (
-    <group position={[0, -0.6, 0]} rotation={[0, -0.46, 0]}>
+    <group position={[0, S5_ROOT_OFFSET_Y, 0]} rotation={[0, S5_ROOT_ROTATION_Y, 0]}>
       {/* Unified Drafting Datum Base */}
       <DraftingMesh
         geometry={basePlateGeo}

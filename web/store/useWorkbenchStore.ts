@@ -26,6 +26,10 @@ import {
   OrthographicCameraPose,
   solveMatchCutOrthographicPose,
 } from '../scene3d/transitions/blueprintMorph.js';
+import {
+  computeS6DrawingNormalizedRect,
+  getS5HotspotWorldAnchor,
+} from '../../src/stage2/s5Anchors.js';
 import { BLUEPRINT_MORPH_TIMELINE } from '../lib/uiPhysics.js';
 
 export interface WorkbenchHistorySnapshot {
@@ -147,7 +151,12 @@ export interface WorkbenchStoreState {
 
   triggerBlueprintMorphToS6: (
     capsuleId: string,
-    options?: { reducedMotion?: boolean; viewportAspect?: number },
+    options?: {
+      reducedMotion?: boolean;
+      viewportAspect?: number;
+      viewportWidth?: number;
+      viewportHeight?: number;
+    },
   ) => void;
   escapeBack: () => void;
 
@@ -193,11 +202,43 @@ function computeSankeyMaxErrorPx(evalRes: FullPackEvaluation, periodId: string):
   return Number(maxErr.toFixed(6));
 }
 
+function solveCapsuleMatchCut(
+  cp: CompiledCompanyPack,
+  capsuleId: string,
+  viewportWidth: number = 860,
+  viewportHeight: number = 520,
+): { pose: OrthographicCameraPose; metrics: MatchCutRegistrationMetrics } | null {
+  const cap =
+    cp.pack.scene.s6_unit_economics.capsules.find((c) => c.capsule_id === capsuleId) ??
+    cp.pack.scene.s6_unit_economics.capsules[0];
+  if (!cap) return null;
+  const aspect = viewportHeight > 0 ? viewportWidth / viewportHeight : 1.65;
+  const targetViewportRect = computeS6DrawingNormalizedRect(viewportWidth, viewportHeight);
+  const hsIdx = cp.pack.scene.s5_scaling_bridge.drilldown_hotspots.findIndex(
+    (h) => h.target_s6_capsule_id === cap.capsule_id,
+  );
+  const hs =
+    hsIdx >= 0 ? cp.pack.scene.s5_scaling_bridge.drilldown_hotspots[hsIdx] : undefined;
+  const s5AnchorWorldPos = hs
+    ? getS5HotspotWorldAnchor(
+        hs.anchor_part_id,
+        hsIdx,
+        cp.pack.scene.s5_scaling_bridge.drilldown_hotspots.length,
+      )
+    : undefined;
+
+  const pose = solveMatchCutOrthographicPose(cap, aspect, 4.0, {
+    viewportHeightPx: viewportHeight,
+    targetViewportRect,
+  });
+  const metrics = evaluateMatchCutRegistration(pose, cap, { s5AnchorWorldPos });
+  return { pose, metrics };
+}
+
 function computeDefaultMatchCutForPack(cp: CompiledCompanyPack): MatchCutRegistrationMetrics | null {
   const cap0 = cp.pack.scene.s6_unit_economics.capsules[0];
   if (!cap0) return null;
-  const pose = solveMatchCutOrthographicPose(cap0, 1.35);
-  return evaluateMatchCutRegistration(pose, cap0);
+  return solveCapsuleMatchCut(cp, cap0.capsule_id, 860, 520)?.metrics ?? null;
 }
 
 function buildInitialState() {
@@ -315,17 +356,18 @@ function buildInitialState() {
   };
 }
 
-let morphTimer1: ReturnType<typeof setTimeout> | null = null;
-let morphTimer2: ReturnType<typeof setTimeout> | null = null;
-let morphTimer3: ReturnType<typeof setTimeout> | null = null;
+let morphRafId: number | null = null;
+let morphFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearMorphTimers(): void {
-  if (morphTimer1) clearTimeout(morphTimer1);
-  if (morphTimer2) clearTimeout(morphTimer2);
-  if (morphTimer3) clearTimeout(morphTimer3);
-  morphTimer1 = null;
-  morphTimer2 = null;
-  morphTimer3 = null;
+  if (morphRafId !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(morphRafId);
+  }
+  if (morphFallbackTimer !== null) {
+    clearTimeout(morphFallbackTimer);
+  }
+  morphRafId = null;
+  morphFallbackTimer = null;
 }
 
 export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
@@ -450,11 +492,44 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
   },
 
   setSliderDragging: (dragging, releasedValveId) => {
-    set((s) => ({
-      isDraggingSlider: dragging,
-      lastReleasedValveId: !dragging && releasedValveId ? releasedValveId : s.lastReleasedValveId,
-      releasePulseTick: !dragging ? s.releasePulseTick + 1 : s.releasePulseTick,
-    }));
+    set((s) => {
+      if (dragging) {
+        if (s.isDraggingSlider) return s;
+        // Record ONE clean pre-drag history snapshot so mouse drags are 100% undoable (B4, A-07)!
+        return {
+          isDraggingSlider: true,
+          past: [
+            ...s.past.slice(-39),
+            {
+              activePresetId: s.activePresetId,
+              valveOverrides: { ...s.valveOverrides },
+              tablePeriodOverrides: s.tablePeriodOverrides,
+            },
+          ],
+          future: [],
+        };
+      }
+      // On drag release, drop the pre-drag snapshot if the user clicked without changing any valve
+      let nextPast = s.past;
+      const top = s.past[s.past.length - 1];
+      if (top) {
+        const curKeys = Object.keys(s.valveOverrides);
+        const topKeys = Object.keys(top.valveOverrides);
+        const unchanged =
+          curKeys.length === topKeys.length &&
+          curKeys.every((k) => s.valveOverrides[k] === top.valveOverrides[k]) &&
+          s.activePresetId === top.activePresetId;
+        if (unchanged) {
+          nextPast = s.past.slice(0, -1);
+        }
+      }
+      return {
+        isDraggingSlider: false,
+        past: nextPast,
+        lastReleasedValveId: releasedValveId ? releasedValveId : s.lastReleasedValveId,
+        releasePulseTick: s.releasePulseTick + 1,
+      };
+    });
     if (!dragging) {
       get().syncUrlNow();
     }
@@ -819,15 +894,14 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       (c) => c.capsule_id === capsuleId,
     );
     if (!cap) return;
-    const pose = solveMatchCutOrthographicPose(cap, 1.35);
-    const metrics = evaluateMatchCutRegistration(pose, cap);
+    const solved = solveCapsuleMatchCut(state.compiledPack, cap.capsule_id, 860, 520);
     set((s) => ({
       activeCapsuleId: capsuleId,
       selectedPartId: null,
       hoveredPartId: null,
       diagnostics: {
         ...s.diagnostics,
-        matchCutMetrics: metrics,
+        matchCutMetrics: solved?.metrics ?? s.diagnostics.matchCutMetrics,
       },
     }));
     get().syncUrlNow();
@@ -868,9 +942,11 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       state.compiledPack.pack.scene.s6_unit_economics.capsules.find(
         (c) => c.capsule_id === capsuleId,
       ) ?? state.compiledPack.pack.scene.s6_unit_economics.capsules[0]!;
-    const aspect = options?.viewportAspect ?? 1.35;
-    const pose = solveMatchCutOrthographicPose(cap, aspect);
-    const metrics = evaluateMatchCutRegistration(pose, cap);
+    const vpH = options?.viewportHeight ?? 520;
+    const vpW =
+      options?.viewportWidth ?? Math.round(vpH * (options?.viewportAspect ?? 1.65));
+    const solved = solveCapsuleMatchCut(state.compiledPack, cap.capsule_id, vpW, vpH)!;
+    const { pose, metrics } = solved;
 
     if (options?.reducedMotion) {
       set((s) => ({
@@ -895,8 +971,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       return;
     }
 
-    const now = performance.now();
-    // Phase 1 (0 - 220ms): 3D camera inverse-aligns to exact 2.5D pose
+    const startedAtMs = performance.now();
+    // Phase 1 (0 - 220ms): 3D camera inverse-aligns to exact 2.5D screen sub-rect pose
     set((s) => ({
       previousLayer: s.activeLayer !== 'S6' ? s.activeLayer : s.previousLayer,
       activeCapsuleId: cap.capsule_id,
@@ -907,7 +983,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         phase: 'camera_align',
         targetCapsuleId: cap.capsule_id,
         targetPose: pose,
-        startedAtMs: now,
+        startedAtMs,
       },
       diagnostics: {
         ...s.diagnostics,
@@ -915,40 +991,79 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       },
     }));
 
-    // Phase 2 (220 - 340ms): 1px Blueprint registration grid flash & dissolve into S6
-    morphTimer1 = setTimeout(() => {
-      set((s) => ({
-        activeLayer: 'S6',
-        morphState: {
-          ...s.morphState,
-          phase: 'blueprint_grid',
-        },
-      }));
-    }, BLUEPRINT_MORPH_TIMELINE.cameraAlignEndMs);
+    // Single rAF-driven timeline clock: guarantees exact 220ms align -> 120ms blueprint grid -> 110ms cutaway settle!
+    let gridStartMs: number | null = null;
+    let settleStartMs: number | null = null;
 
-    // Phase 3 (340 - 450ms): Gentle 25% explode + BOM ledger settle
-    morphTimer2 = setTimeout(() => {
-      set((s) => ({
-        explodeRatio: BLUEPRINT_MORPH_TIMELINE.entryExplodeRatio,
-        morphState: {
-          ...s.morphState,
-          phase: 'cutaway_settle',
-        },
-      }));
-    }, BLUEPRINT_MORPH_TIMELINE.blueprintDissolveEndMs);
+    const tick = () => {
+      const cur = get();
+      if (!cur.morphState.active) {
+        clearMorphTimers();
+        return;
+      }
+      const now = performance.now();
+      const elapsed = now - startedAtMs;
 
-    morphTimer3 = setTimeout(() => {
-      set({
-        morphState: {
-          active: false,
-          phase: 'idle',
-          targetCapsuleId: null,
-          targetPose: null,
-          startedAtMs: 0,
-        },
-      });
-      get().syncUrlNow();
-    }, BLUEPRINT_MORPH_TIMELINE.totalDurationMs);
+      if (cur.morphState.phase === 'camera_align') {
+        if (elapsed >= BLUEPRINT_MORPH_TIMELINE.cameraAlignEndMs) {
+          gridStartMs = now;
+          set((s) => ({
+            morphState: {
+              ...s.morphState,
+              phase: 'blueprint_grid',
+            },
+          }));
+        }
+      } else if (cur.morphState.phase === 'blueprint_grid') {
+        const gridElapsed = now - (gridStartMs ?? now);
+        // Guarantee full 120ms blueprint grid dissolve even under heavy SwiftShader frames
+        const minGridMs =
+          BLUEPRINT_MORPH_TIMELINE.blueprintDissolveEndMs -
+          BLUEPRINT_MORPH_TIMELINE.cameraAlignEndMs;
+        if (gridElapsed >= minGridMs) {
+          settleStartMs = now;
+          set((s) => ({
+            activeLayer: 'S6',
+            explodeRatio: BLUEPRINT_MORPH_TIMELINE.entryExplodeRatio,
+            morphState: {
+              ...s.morphState,
+              phase: 'cutaway_settle',
+            },
+          }));
+        }
+      } else if (cur.morphState.phase === 'cutaway_settle') {
+        const settleElapsed = now - (settleStartMs ?? now);
+        const minSettleMs =
+          BLUEPRINT_MORPH_TIMELINE.totalDurationMs -
+          BLUEPRINT_MORPH_TIMELINE.blueprintDissolveEndMs;
+        if (settleElapsed >= minSettleMs) {
+          clearMorphTimers();
+          set({
+            morphState: {
+              active: false,
+              phase: 'idle',
+              targetCapsuleId: null,
+              targetPose: null,
+              startedAtMs: 0,
+            },
+          });
+          get().syncUrlNow();
+          return;
+        }
+      }
+
+      if (typeof requestAnimationFrame === 'function') {
+        morphRafId = requestAnimationFrame(tick);
+      } else {
+        morphFallbackTimer = setTimeout(tick, 16);
+      }
+    };
+
+    if (typeof requestAnimationFrame === 'function') {
+      morphRafId = requestAnimationFrame(tick);
+    } else {
+      morphFallbackTimer = setTimeout(tick, 16);
+    }
   },
 
   escapeBack: () => {
@@ -963,7 +1078,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       set({ pendingPresetConfirmId: null });
       return;
     }
-    if (state.activeLayer === 'S6') {
+    // Abort in-progress Blueprint Morph immediately (including 0-220ms camera_align!) OR return from S6 -> S5 (B1)
+    if (state.morphState.active || state.activeLayer === 'S6') {
       clearMorphTimers();
       set({
         activeLayer: state.previousLayer ?? 'S5',

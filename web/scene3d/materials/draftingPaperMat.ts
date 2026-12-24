@@ -49,6 +49,8 @@ const DRAFTING_PAPER_FRAGMENT = /* glsl */ `
     }
 
     gl_FragColor = vec4(col, uOpacity);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 

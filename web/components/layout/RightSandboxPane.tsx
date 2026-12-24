@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -29,6 +29,7 @@ export const RightSandboxPane: React.FC = () => {
   const activePresetId = useWorkbenchStore((s) => s.activePresetId);
   const pendingPresetConfirmId = useWorkbenchStore((s) => s.pendingPresetConfirmId);
   const rightSandboxCollapsed = useWorkbenchStore((s) => s.rightSandboxCollapsed);
+  const isDraggingSlider = useWorkbenchStore((s) => s.isDraggingSlider);
   const sandboxNotice = useWorkbenchStore((s) => s.sandboxNotice);
 
   const setRightSandboxCollapsed = useWorkbenchStore((s) => s.setRightSandboxCollapsed);
@@ -70,8 +71,8 @@ export const RightSandboxPane: React.FC = () => {
     [meta.sources],
   );
 
-  // Modified valves list (stable declaration order, NEVER re-sorted dynamically during drag!)
-  const modifiedValves = useMemo(
+  // Modified valves list (frozen during active pointer drag so cards NEVER jump under user's cursor, B4!)
+  const modifiedValvesLive = useMemo(
     () =>
       valves.filter((v) => {
         const rep = reportByValveId.get(v.id);
@@ -79,6 +80,11 @@ export const RightSandboxPane: React.FC = () => {
       }),
     [valves, reportByValveId],
   );
+  const frozenModifiedRef = useRef<ValveSpec[]>(modifiedValvesLive);
+  if (!isDraggingSlider) {
+    frozenModifiedRef.current = modifiedValvesLive;
+  }
+  const modifiedValves = isDraggingSlider ? frozenModifiedRef.current : modifiedValvesLive;
 
   // Static Top 3-5 pinned valves declared by Pack for current activeLayer (A-06: never re-sorted during drag!)
   const staticTopPinnedValves = useMemo(() => {
@@ -375,43 +381,7 @@ export const RightSandboxPane: React.FC = () => {
           </div>
         )}
 
-        {/* Dynamic [已改动 (N)] Group */}
-        {!searchQuery && modifiedValves.length > 0 && (
-          <div style={{ marginBottom: 12 }} data-testid="modified-valves-group">
-            <div
-              style={{
-                fontSize: 11.5,
-                fontWeight: 700,
-                color: 'var(--prussian)',
-                marginBottom: 6,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <span>已改动阀门 ({modifiedValves.length})</span>
-            </div>
-            {modifiedValves.map((v) => (
-              <ValveSliderCard
-                key={`mod-${v.id}`}
-                valve={v}
-                report={reportByValveId.get(v.id)}
-                activePeriodId={activePeriodId}
-                isHistoricalView={isHistoricalView}
-                interpolatedCurrentPeriodVal={evaluation.modelEval.getNumberOrNull(
-                  v.target_driver_id,
-                  activePeriodId,
-                )}
-                onSetValve={setValve}
-                onSetDragging={setSliderDragging}
-                onClearTableOverride={clearTableOverridesForDriver}
-                onOpenPopover={(valve, rect) => setPopoverState({ valve, rect })}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Current Layer Static Top 3-5 Pinned Core Valves (never re-sorted during drag!) */}
+        {/* Current Layer Static Top 3-5 Pinned Core Valves (ALWAYS anchored at top; NEVER jumps during drag, B4!) */}
         {!searchQuery && staticTopPinnedValves.length > 0 && (
           <div style={{ marginBottom: 14 }} data-testid="top-pinned-valves-group">
             <div
@@ -433,6 +403,42 @@ export const RightSandboxPane: React.FC = () => {
             {staticTopPinnedValves.map((v) => (
               <ValveSliderCard
                 key={v.id}
+                valve={v}
+                report={reportByValveId.get(v.id)}
+                activePeriodId={activePeriodId}
+                isHistoricalView={isHistoricalView}
+                interpolatedCurrentPeriodVal={evaluation.modelEval.getNumberOrNull(
+                  v.target_driver_id,
+                  activePeriodId,
+                )}
+                onSetValve={setValve}
+                onSetDragging={setSliderDragging}
+                onClearTableOverride={clearTableOverridesForDriver}
+                onOpenPopover={(valve, rect) => setPopoverState({ valve, rect })}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Dynamic [已改动 (N)] Group (docked below pinned group & frozen during active drag so pointer never shifts!) */}
+        {!searchQuery && modifiedValves.length > 0 && (
+          <div style={{ marginBottom: 12 }} data-testid="modified-valves-group">
+            <div
+              style={{
+                fontSize: 11.5,
+                fontWeight: 700,
+                color: 'var(--prussian)',
+                marginBottom: 6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span>已改动阀门 ({modifiedValves.length})</span>
+            </div>
+            {modifiedValves.map((v) => (
+              <ValveSliderCard
+                key={`mod-${v.id}`}
                 valve={v}
                 report={reportByValveId.get(v.id)}
                 activePeriodId={activePeriodId}
@@ -555,6 +561,41 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
   const currentSliderValue = isHistoricalView
     ? valve.anchors.historical_values[activePeriodId] ?? report?.sliderValue ?? valve.default_value
     : report?.sliderValue ?? valve.default_value;
+
+  const [draftText, setDraftText] = useState<string | null>(null);
+  const [clampHint, setClampHint] = useState<string | null>(null);
+  const shiftHeldRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Shift') shiftHeldRef.current = true;
+    };
+    const onKeyUp = (ev: KeyboardEvent) => {
+      if (ev.key === 'Shift') shiftHeldRef.current = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  const commitDraftInput = () => {
+    if (draftText === null) return;
+    const trimmed = draftText.trim();
+    setDraftText(null);
+    if (trimmed === '') return;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) return;
+    if (parsed < valve.min || parsed > valve.max) {
+      setClampHint(`已钳位至 [${valve.min}, ${valve.max}]`);
+      setTimeout(() => setClampHint(null), 2200);
+    } else {
+      setClampHint(null);
+    }
+    onSetValve(valve.id, parsed);
+  };
 
   const trackRatio = valueToSliderTrack(valve, currentSliderValue);
   const anchorRatio = valueToSliderTrack(valve, valve.anchors.base_anchor);
@@ -704,13 +745,18 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
             step={1}
             value={Math.round(trackRatio * 1000)}
             aria-label={valve.label}
-            onPointerDown={() => onSetDragging(true)}
+            onPointerDown={(e) => {
+              shiftHeldRef.current = e.shiftKey;
+              onSetDragging(true);
+            }}
             onPointerUp={() => onSetDragging(false, valve.id)}
+            onPointerCancel={() => onSetDragging(false, valve.id)}
             onChange={(e) => {
               const nextTrack = Number(e.target.value) / 1000;
               const rawVal = sliderTrackToValue(valve, nextTrack);
               const fine =
-                e.nativeEvent instanceof MouseEvent ? e.nativeEvent.shiftKey : false;
+                shiftHeldRef.current ||
+                (e.nativeEvent instanceof MouseEvent ? e.nativeEvent.shiftKey : false);
               onSetValve(valve.id, snapToStep(rawVal, fine));
             }}
             onKeyDown={(e) => {
@@ -728,17 +774,30 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
         </div>
 
         <input
-          type="number"
+          type="text"
+          inputMode="decimal"
           className="tabular-nums-mono"
           data-testid={`valve-input-${valve.id}`}
-          min={valve.min}
-          max={valve.max}
-          step={valve.fine_step}
-          value={Number(currentSliderValue.toFixed(4))}
+          aria-label={`${valve.label} 数值直输`}
+          value={draftText !== null ? draftText : String(Number(currentSliderValue.toFixed(4)))}
+          onFocus={(e) => {
+            setDraftText(String(Number(currentSliderValue.toFixed(4))));
+            e.currentTarget.select();
+          }}
           onChange={(e) => {
-            const parsed = Number(e.target.value);
-            if (Number.isFinite(parsed)) {
-              onSetValve(valve.id, parsed);
+            setDraftText(e.target.value);
+          }}
+          onBlur={commitDraftInput}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitDraftInput();
+              e.currentTarget.blur();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              setDraftText(null);
+              setClampHint(null);
+              e.currentTarget.blur();
             }
           }}
           style={{
@@ -749,12 +808,21 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
             fontSize: 11.5,
             fontWeight: 700,
             borderRadius: 4,
-            border: '1px solid var(--border-strong)',
+            border: `1px solid ${clampHint ? 'var(--ochre)' : 'var(--border-strong)'}`,
             backgroundColor: 'var(--paper)',
             color: 'var(--ink)',
           }}
         />
       </div>
+      {clampHint && (
+        <div
+          data-testid={`valve-clamp-hint-${valve.id}`}
+          className="tabular-nums-mono"
+          style={{ fontSize: 10, color: 'var(--ochre)', textAlign: 'right', marginTop: 2 }}
+        >
+          {clampHint}
+        </div>
+      )}
 
       {/* Bottom Scale Endpoints & Formatted Value Readout */}
       <div

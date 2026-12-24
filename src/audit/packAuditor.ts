@@ -672,6 +672,46 @@ export function runGateA15(compiledPacks: readonly CompiledCompanyPack[]): GateC
       }
     }
 
+    // [S2-BL-01]: Guardrail on vintage() 5th argument (anchor_rem_factor_driver_id) bounds (0.15, 2.5]
+    // and post-anchor annualized PP&E D&A cadence sanity check (Opus V15-V20)
+    for (const ac of model.accounting.asset_classes) {
+      assertions++;
+      const remNode = cp.pack.allNodes.get(ac.anchor_rem_factor_driver_id);
+      if (!remNode || remNode.kind !== 'driver') {
+        errors.push(
+          `[${meta.slug}] S2-BL-01: asset_class "${ac.id}" 缺失剩余寿命折算系数驱动 ${ac.anchor_rem_factor_driver_id}`,
+        );
+      } else if (
+        !Number.isFinite(remNode.default_value) ||
+        remNode.default_value <= 0.15 ||
+        remNode.default_value > 2.5
+      ) {
+        errors.push(
+          `[${meta.slug}] S2-BL-01 anchor_rem_factor_out_of_range: ${ac.anchor_rem_factor_driver_id}=${remNode.default_value} 超出合理折旧寿命折算区间 (0.15, 2.5]`,
+        );
+      }
+    }
+    if (firstPostAnchor.postAnchorStep && meta.calendar.stub_period) {
+      const remFrac = meta.calendar.stub_period.remaining_fraction;
+      const realFrac = meta.calendar.stub_period.realized_fraction;
+      const postStepPpeDa = firstPostAnchor.postAnchorStep.incomeStatement.daPpe;
+      const fullYearPpeDa = cellNumericValue(firstPostAnchor.incomeStatement.daPpe);
+      if (remFrac > 0 && realFrac > 0 && fullYearPpeDa !== null) {
+        const realizedPpeDa = fullYearPpeDa - postStepPpeDa;
+        if (realizedPpeDa > 1e-6) {
+          assertions++;
+          const postAnn = postStepPpeDa / remFrac;
+          const realAnn = realizedPpeDa / realFrac;
+          const ratio = postAnn / realAnn;
+          if (ratio < 0.35 || ratio > 3.0) {
+            errors.push(
+              `[${meta.slug}] S2-BL-01 anchor_da_cadence_anomaly: 锚点后年化 PP&E 折旧 (${postAnn.toFixed(2)}) 与残缺年已实现年化折旧 (${realAnn.toFixed(2)}) 偏离过大 (${ratio.toFixed(2)}x, 允许 0.35x–3.0x)`,
+            );
+          }
+        }
+      }
+    }
+
     // B5.4: Useful-life slider connectivity check — perturbing useful-life valves MUST change
     // BOTH consolidated IS PP&E D&A in EVERY post-anchor forecast period AND SOTP Enterprise Value!
     const valveByDriver = new Map(model.drivers.valves.map((v) => [v.target_driver_id, v]));
@@ -1351,9 +1391,9 @@ export function auditMagnitudeAndProvenance(
                 }
               }
 
-              // Also catch single-section pure segment tables (like TB1) where every row is positive,
-              // no subtotals exist, no suffix reconciles to Total, and the full block sum > Total * 1.05
-              // in EVERY comparable column!
+              // [S2-BL-02] Also catch single-section bottom-total tables (including TB1 pure positive AND
+              // TB7 with negative offset rows!) where no subtotals exist, no suffix reconciles to Total,
+              // and the SIGNED full block sum > Total * 1.05 in EVERY comparable column!
               if (
                 noSubtotals.length >= 2 &&
                 rawBlock.length === noSubtotals.length &&
@@ -1370,16 +1410,14 @@ export function auditMagnitudeAndProvenance(
                   if (tBase === null || tBase <= 0) continue;
                   let sum = 0;
                   let cnt = 0;
-                  let hasNeg = false;
                   for (const r of noSubtotals) {
                     const v = resolveCellBaseAmount(r.valuesByCol[pCol.colIdx], colScale);
                     if (v !== null) {
                       sum += v;
                       cnt++;
-                      if (v < 0) hasNeg = true;
                     }
                   }
-                  if (cnt < noSubtotals.length || hasNeg) continue;
+                  if (cnt < noSubtotals.length) continue;
                   compCols++;
                   if (sum > tBase * 1.05) {
                     exceedCols++;
@@ -1395,7 +1433,7 @@ export function auditMagnitudeAndProvenance(
                       firstSumHit.ratio >= 2.5 && firstSumHit.ratio <= 25
                         ? 'child_exceeds_parent_10x'
                         : 'child_exceeds_parent',
-                    message: `${firstSumHit.header} 底部合计 "${row.cleanLabel}" 全明细行之和 (${firstSumHit.sum.toExponential(3)}) 超过合计值 (${firstSumHit.tBase.toExponential(3)}) 达 ${firstSumHit.ratio.toFixed(2)}x`,
+                    message: `${firstSumHit.header} 底部合计 "${row.cleanLabel}" 带符号全明细行之和 (${firstSumHit.sum.toExponential(3)}) 超过合计值 (${firstSumHit.tBase.toExponential(3)}) 达 ${firstSumHit.ratio.toFixed(2)}x`,
                   });
                 }
               }
@@ -2308,6 +2346,33 @@ export function runGateA16(
               ? { ...found.cell, value: found.sign * found.cell.value }
               : found?.cell;
           verifyBenchCell(signedCell, spec, `valuation.ev_to_equity_bridge.${bridgeId}`);
+        }
+      }
+
+      // [S2-BL-03]: Cross-check subject company peer cards (`is_subject_company === true`) against
+      // verified snapshot metrics sharing the same source_id & count unit (catches 10x peer-card tampering!)
+      for (const peer of cp.pack.scene.s3_peer_arena.peers) {
+        if (!peer.is_subject_company) continue;
+        const capCell = peer.capacity_metric_value;
+        if (capCell.value === null || capCell.unit !== '1') continue;
+        for (const snap of meta.calendar.snapshots) {
+          for (const [mKey, mCell] of Object.entries(snap.metrics)) {
+            if (
+              /stores_total|total_stores/i.test(mKey) &&
+              mCell.value !== null &&
+              mCell.unit === capCell.unit
+            ) {
+              assertions++;
+              const peerBase = capCell.value * capCell.scale;
+              const snapBase = mCell.value * mCell.scale;
+              const relDiff = Math.abs(peerBase - snapBase) / Math.max(1, Math.abs(snapBase));
+              if (relDiff > 0.05) {
+                errors.push(
+                  `[subject_peer_snapshot_mismatch] [${meta.slug}] S2-BL-03: 主体同业卡 "${peer.id}".capacity_metric_value (${peerBase}) 与快照 ${snap.snapshot_id}.${mKey} (${snapBase}) 偏差 ${(relDiff * 100).toFixed(1)}% (>5%)`,
+                );
+              }
+            }
+          }
         }
       }
 

@@ -364,6 +364,33 @@ export function validateCrossShardIntegrityCore(
       checkSceneDsl(p.bom_cost_dsl_expression, `s6.${cap.capsule_id}.part.${p.part_id}`);
     for (const m of cap.summary_metrics)
       checkSceneDsl(m.dsl_expression, `s6.${cap.capsule_id}.metric.${m.visual_prop}`);
+
+    // Verify S6 explode_principal_axis_deg matches actual parts' explode_offset_uv axis within <= 5 deg (B8)
+    let bestDu = 0;
+    let bestDv = 0;
+    let maxOffsetSpan = 0;
+    for (let i = 0; i < cap.parts.length; i++) {
+      for (let j = i + 1; j < cap.parts.length; j++) {
+        const du = cap.parts[j]!.explode_offset_uv[0] - cap.parts[i]!.explode_offset_uv[0];
+        const dv = cap.parts[j]!.explode_offset_uv[1] - cap.parts[i]!.explode_offset_uv[1];
+        const span = Math.hypot(du, dv);
+        if (span > maxOffsetSpan) {
+          maxOffsetSpan = span;
+          bestDu = du;
+          bestDv = dv;
+        }
+      }
+    }
+    if (maxOffsetSpan > 1e-4) {
+      const actualDeg = (Math.atan2(-bestDv, bestDu) * 180) / Math.PI;
+      let diffDeg = Math.abs(actualDeg - cap.explode_principal_axis_deg) % 180;
+      if (diffDeg > 90) diffDeg = 180 - diffDeg;
+      if (diffDeg > 5.0) {
+        throw new Error(
+          `S6 capsule "${cap.capsule_id}" explode_principal_axis_deg (${cap.explode_principal_axis_deg}°) contradicts parts explode_offset_uv axis (${actualDeg.toFixed(1)}°, diff=${diffDeg.toFixed(1)}° > 5°).`,
+        );
+      }
+    }
   }
 }
 

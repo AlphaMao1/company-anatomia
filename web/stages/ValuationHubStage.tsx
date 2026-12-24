@@ -676,7 +676,7 @@ export const ValuationHubStage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {compiledPack.pack.model.drivers.valves.slice(0, 12).map((valve) => {
+                  {compiledPack.pack.model.drivers.valves.map((valve) => {
                     const driverId = valve.target_driver_id;
                     const actualIdx = meta.calendar.fiscal_years.indexOf(meta.calendar.actual_through);
                     return (
@@ -807,99 +807,122 @@ export const ValuationHubStage: React.FC = () => {
 
               {tornadoResult ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  {tornadoResult.items.slice(0, 10).map((item) => {
-                    const maxSwing = Math.max(
-                      1,
-                      ...tornadoResult.items.slice(0, 10).map((x) => x.swingAbs),
-                    );
-                    const dLow = item.deltaLowAbs ?? 0;
-                    const dHigh = item.deltaHighAbs ?? 0;
-                    const negDelta = Math.min(0, dLow, dHigh);
-                    const posDelta = Math.max(0, dLow, dHigh);
-                    const negW = Math.min(48, (Math.abs(negDelta) / maxSwing) * 48);
-                    const posW = Math.min(48, (Math.abs(posDelta) / maxSwing) * 48);
+                  {(() => {
+                    const actualIdx = meta.calendar.fiscal_years.indexOf(meta.calendar.actual_through);
+                    const forecastYears = meta.calendar.fiscal_years.slice(actualIdx + 1);
+                    const isValveFullyOverridden = (valveId: string): boolean => {
+                      const vo = compiledPack.pack.model.drivers.valves.find((v) => v.id === valveId);
+                      const drvOv = vo ? tablePeriodOverrides[vo.target_driver_id] : undefined;
+                      return (
+                        Boolean(drvOv) &&
+                        forecastYears.length > 0 &&
+                        forecastYears.every((fy) => fy in drvOv!)
+                      );
+                    };
+                    const top10 = tornadoResult.items.slice(0, 10);
+                    const extraOverridden = tornadoResult.items
+                      .slice(10)
+                      .filter((x) => isValveFullyOverridden(x.valveId));
+                    const visibleItems = [...top10, ...extraOverridden];
+                    const maxSwing = Math.max(1, ...visibleItems.map((x) => x.swingAbs));
 
-                    return (
-                      <div
-                        key={item.valveId}
-                        onClick={() => setRightSandboxCollapsed(false)}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: '165px 1fr 78px',
-                          alignItems: 'center',
-                          gap: 8,
-                          cursor: 'pointer',
-                          fontSize: 11.5,
-                        }}
-                      >
-                        <span
-                          style={{
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            fontWeight: 600,
-                          }}
-                          title={`${item.label} [${item.lowInput} .. ${item.highInput}]`}
-                        >
-                          {item.rank}. {item.label}
-                        </span>
+                    return visibleItems.map((item) => {
+                      const dLow = item.deltaLowAbs ?? 0;
+                      const dHigh = item.deltaHighAbs ?? 0;
+                      const negDelta = Math.min(0, dLow, dHigh);
+                      const posDelta = Math.max(0, dLow, dHigh);
+                      const negW = Math.min(48, (Math.abs(negDelta) / maxSwing) * 48);
+                      const posW = Math.min(48, (Math.abs(posDelta) / maxSwing) * 48);
+                      const isFullyOverridden = isValveFullyOverridden(item.valveId);
 
+                      return (
                         <div
+                          key={item.valveId}
+                          onClick={() => setRightSandboxCollapsed(false)}
                           style={{
-                            position: 'relative',
-                            height: 14,
-                            backgroundColor: 'var(--subtle)',
-                            borderRadius: 3,
+                            display: 'grid',
+                            gridTemplateColumns: '165px 1fr 96px',
+                            alignItems: 'center',
+                            gap: 8,
+                            cursor: 'pointer',
+                            fontSize: 11.5,
                           }}
                         >
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              fontWeight: 600,
+                            }}
+                            title={`${item.label} [${item.lowInput} .. ${item.highInput}]`}
+                          >
+                            {item.rank}. {item.label}
+                          </span>
+
                           <div
                             style={{
-                              position: 'absolute',
-                              left: '50%',
-                              top: 0,
-                              bottom: 0,
-                              width: 1,
-                              backgroundColor: 'var(--ink)',
+                              position: 'relative',
+                              height: 14,
+                              backgroundColor: 'var(--subtle)',
+                              borderRadius: 3,
                             }}
-                          />
-                          {negW > 0.2 && (
-                            <div
-                              style={{
-                                position: 'absolute',
-                                right: '50%',
-                                top: 2,
-                                bottom: 2,
-                                width: `${negW}%`,
-                                backgroundColor: 'var(--danger)',
-                                borderRadius: '2px 0 0 2px',
-                              }}
-                            />
-                          )}
-                          {posW > 0.2 && (
+                          >
                             <div
                               style={{
                                 position: 'absolute',
                                 left: '50%',
-                                top: 2,
-                                bottom: 2,
-                                width: `${posW}%`,
-                                backgroundColor: 'var(--verdigris)',
-                                borderRadius: '0 2px 2px 0',
+                                top: 0,
+                                bottom: 0,
+                                width: 1,
+                                backgroundColor: 'var(--ink)',
                               }}
                             />
-                          )}
-                        </div>
+                            {negW > 0.2 && (
+                              <div
+                                style={{
+                                  position: 'absolute',
+                                  right: '50%',
+                                  top: 2,
+                                  bottom: 2,
+                                  width: `${negW}%`,
+                                  backgroundColor: 'var(--danger)',
+                                  borderRadius: '2px 0 0 2px',
+                                }}
+                              />
+                            )}
+                            {posW > 0.2 && (
+                              <div
+                                style={{
+                                  position: 'absolute',
+                                  left: '50%',
+                                  top: 2,
+                                  bottom: 2,
+                                  width: `${posW}%`,
+                                  backgroundColor: 'var(--verdigris)',
+                                  borderRadius: '0 2px 2px 0',
+                                }}
+                              />
+                            )}
+                          </div>
 
-                        <span
-                          className="tabular-nums-mono"
-                          style={{ textAlign: 'right', fontWeight: 700, color: 'var(--prussian)' }}
-                        >
-                          Δ {tradeSym}
-                          {formatFiniteNumber(item.swingAbs, 2)}
-                        </span>
-                      </div>
-                    );
-                  })}
+                          <span
+                            className="tabular-nums-mono"
+                            style={{
+                              textAlign: 'right',
+                              fontWeight: 700,
+                              color: isFullyOverridden ? 'var(--ochre)' : 'var(--prussian)',
+                              fontSize: isFullyOverridden ? 10.5 : 11.5,
+                            }}
+                          >
+                            {isFullyOverridden
+                              ? '已被覆写'
+                              : `Δ ${tradeSym}${formatFiniteNumber(item.swingAbs, 2)}`}
+                          </span>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               ) : (
                 <div style={{ padding: 24, color: 'var(--ink-muted)' }}>正在异步扫描龙卷风敏感性…</div>
@@ -985,6 +1008,10 @@ export const ValuationHubStage: React.FC = () => {
                               : null;
                           const aboveSpot =
                             numVal !== null && numVal >= sotp.spotPriceTrading;
+                          const vsSpotPct =
+                            numVal !== null && sotp.spotPriceTrading > 0
+                              ? ((numVal - sotp.spotPriceTrading) / sotp.spotPriceTrading) * 100
+                              : null;
                           return (
                             <td
                               key={xi}
@@ -998,6 +1025,10 @@ export const ValuationHubStage: React.FC = () => {
                                     : aboveSpot
                                       ? 'var(--verdigris-soft)'
                                       : 'var(--danger-soft)',
+                                backgroundImage:
+                                  numVal !== null && !aboveSpot
+                                    ? 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(185,28,28,0.09) 5px, rgba(185,28,28,0.09) 8px)'
+                                    : undefined,
                                 color:
                                   numVal === null
                                     ? 'var(--ink-muted)'
@@ -1006,9 +1037,15 @@ export const ValuationHubStage: React.FC = () => {
                                       : 'var(--danger)',
                               }}
                             >
-                              {aboveSpot ? '+' : numVal !== null ? '−' : ''}
-                              {tradeSym}
-                              {formatted.text}
+                              <div>
+                                {tradeSym}
+                                {formatted.text}
+                              </div>
+                              {vsSpotPct !== null && (
+                                <div style={{ fontSize: 9.5, opacity: 0.85, fontWeight: 600 }}>
+                                  {formatFiniteNumber(vsSpotPct, 1, { signed: true, suffix: '%' })}
+                                </div>
+                              )}
                             </td>
                           );
                         })}

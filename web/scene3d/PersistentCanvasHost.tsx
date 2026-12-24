@@ -186,10 +186,12 @@ export const PersistentCanvasHost: React.FC = () => {
 
   const handleTriggerDrilldown = useCallback(
     (capsuleId: string) => {
-      const aspect = hostSize.h > 0 ? hostSize.w / hostSize.h : 1.35;
+      const aspect = hostSize.h > 0 ? hostSize.w / hostSize.h : 1.65;
       triggerBlueprintMorphToS6(capsuleId, {
         reducedMotion: prefersReducedMotion,
         viewportAspect: aspect,
+        viewportWidth: hostSize.w,
+        viewportHeight: hostSize.h,
       });
     },
     [hostSize, prefersReducedMotion, triggerBlueprintMorphToS6],
@@ -236,12 +238,24 @@ export const PersistentCanvasHost: React.FC = () => {
           toneMapping: THREE.NoToneMapping,
           outputColorSpace: THREE.SRGBColorSpace,
         }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, scene, camera }) => {
           gl.toneMapping = THREE.NoToneMapping;
           gl.outputColorSpace = THREE.SRGBColorSpace;
           const dom = gl.domElement;
           dom.setAttribute('data-webgl-host', 'persistent-single-canvas');
           sharedCanvasElementRef = dom;
+
+          // Pre-warm shaders during idle callback to prevent first-switch frame jank
+          if (typeof window !== 'undefined') {
+            const warm = () => {
+              try {
+                gl.compile(scene, camera);
+              } catch {}
+            };
+            const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+            if (ric) ric(warm);
+            else setTimeout(warm, 50);
+          }
 
           const onLost = (ev: Event) => {
             ev.preventDefault();
@@ -288,6 +302,7 @@ export const PersistentCanvasHost: React.FC = () => {
         {activeLayer === 'S2' && (
           <S2ValueChain3D
             spec={compiledPack.pack.scene.s2_value_chain}
+            bindings={visualBindings}
             palette={palette}
             hoveredEntityId={hoveredEntityId}
             onHoverEntity={setHoveredEntityId}
@@ -305,7 +320,9 @@ export const PersistentCanvasHost: React.FC = () => {
           />
         )}
 
-        {(activeLayer === 'S5' || morphState.phase === 'camera_align') && (
+        {(activeLayer === 'S5' ||
+          morphState.phase === 'camera_align' ||
+          morphState.phase === 'blueprint_grid') && (
           <S5ScalingPool3D
             spec={compiledPack.pack.scene.s5_scaling_bridge}
             bindings={visualBindings}
@@ -444,10 +461,7 @@ const StageCameraRig: React.FC<{
       const ease = 1 - Math.pow(1 - t, 3);
 
       const pose = morphState.targetPose;
-      const targetZoom = Math.max(
-        12,
-        Math.min(160, size.height / (2 * Math.max(0.5, pose.frustumHalfHeight))),
-      );
+      const targetZoom = pose.appZoom;
 
       cam.position.lerp(
         new THREE.Vector3(pose.position[0], pose.position[1], pose.position[2]),

@@ -14,6 +14,7 @@ export function useSensitivityWorker(): void {
   const companySlug = useWorkbenchStore((s) => s.companySlug);
   const activePresetId = useWorkbenchStore((s) => s.activePresetId);
   const valveOverrides = useWorkbenchStore((s) => s.valveOverrides);
+  const tablePeriodOverrides = useWorkbenchStore((s) => s.tablePeriodOverrides);
   const isDraggingSlider = useWorkbenchStore((s) => s.isDraggingSlider);
   const releasePulseTick = useWorkbenchStore((s) => s.releasePulseTick);
   const xValveId = useWorkbenchStore((s) => s.sensitivityXValveId);
@@ -54,6 +55,7 @@ export function useSensitivityWorker(): void {
       companySlug,
       presetId: activePresetId,
       valveOverrides,
+      tablePeriodOverrides,
       xValveId,
       yValveId,
     };
@@ -72,6 +74,7 @@ export function useSensitivityWorker(): void {
     companySlug,
     activePresetId,
     valveOverrides,
+    tablePeriodOverrides,
     isDraggingSlider,
     releasePulseTick,
     xValveId,

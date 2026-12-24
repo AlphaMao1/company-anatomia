@@ -11,6 +11,7 @@ type S2SceneSpec = z.infer<typeof S2ValueChainSceneSchema>;
 
 export interface S2ValueChain3DProps {
   readonly spec: S2SceneSpec;
+  readonly bindings?: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
   readonly hoveredEntityId: string | null;
   readonly onHoverEntity: (id: string | null) => void;
@@ -22,17 +23,30 @@ export interface S2ValueChain3DProps {
  * FT Visual Journalism-grade Isometric Value Chain (`ft_isometric_supply_chain_3d`, B-02):
  * - Arranges Upstream Suppliers (left terrace) -> Midstream Vertical Core (elevated center hall) ->
  *   Downstream Offtake Customers (right terrace) with true orthographic isometric clarity;
+ * - Binds live model metrics (`bindings`) to core hall elevation & flow pulse speed;
  * - Draws tier-1 solid & tier-2 dashed conduits (omitting tier-3 reference-only per contract);
  * - Projects exact 3D building rooftop anchor points to normalized 2D viewport UVs for 1px edge-docked leader lines.
  */
 export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
   spec,
+  bindings = {},
   palette,
   hoveredEntityId,
   onHoverEntity,
   onProjectedCallouts,
   animateIdle,
 }) => {
+  // Derive live core hall scale & pulse speed from model bindings (e.g. Mixue goods_gross_margin_pct / SpaceX integrated cost)
+  const coreHeightScale = useMemo(() => {
+    const vals = Object.values(bindings).filter((v) => Number.isFinite(v) && v > 0);
+    if (vals.length === 0) return 1.0;
+    const primary = vals[0]!;
+    // Normalize percentage (e.g. 30..45%) or unit cost ($1..5M) into clean [0.75, 1.45] elevation band
+    if (primary > 15 && primary <= 100) {
+      return Math.min(1.45, Math.max(0.75, 0.55 + (primary / 100) * 1.4));
+    }
+    return Math.min(1.45, Math.max(0.75, 1.35 - Math.min(0.6, primary * 0.08)));
+  }, [bindings]);
   const camera = useThree((s) => s.camera);
   const pulseRef = useRef<number>(0);
   const beadsGroupRef = useRef<THREE.Group | null>(null);
@@ -113,7 +127,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
 
   useFrame((_, delta) => {
     if (animateIdle && beadsGroupRef.current) {
-      pulseRef.current = (pulseRef.current + delta * 0.42) % 1;
+      pulseRef.current = (pulseRef.current + delta * (0.35 * coreHeightScale)) % 1;
       const children = beadsGroupRef.current.children;
       conduits.forEach((c, idx) => {
         const child = children[idx];
@@ -196,11 +210,13 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         const isHovered = hoveredEntityId === ent.id;
 
         if (ent.stage === 'midstream_core') {
+          const hallH = 1.35 * coreHeightScale;
           return (
             <group key={ent.id} position={pos}>
               <DraftingMesh
                 geometry={coreHallGeo}
-                position={[0, 0.68, 0]}
+                position={[0, hallH * 0.5, 0]}
+                scale={[1, coreHeightScale, 1]}
                 fillHex={isHovered ? palette.primary : palette.surfaceBg}
                 outlineHex={palette.outlineInk}
                 creaseHex={palette.primary}
@@ -212,7 +228,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
                 <DraftingMesh
                   key={ri}
                   geometry={coreRoofBayGeo}
-                  position={[0, 1.5, rz]}
+                  position={[0, hallH + 0.16, rz]}
                   fillHex={palette.primary}
                   outlineHex={palette.outlineInk}
                   creaseHex={palette.creaseInk}

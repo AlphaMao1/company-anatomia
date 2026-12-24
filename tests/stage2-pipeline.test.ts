@@ -3,19 +3,25 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
 import {
+  auditMagnitudeAndProvenance,
   CompanyPackBundleInput,
   compileCompanyPack,
   computeCieDeltaE,
   computeExplodedPartTranslationPx,
+  computeS6DrawingNormalizedRect,
   evaluateMatchCutRegistration,
   evaluateSceneDslExpression,
   ExplodedPartSpec,
   GenericSerializableWorkbenchState,
+  getS5HotspotWorldAnchor,
   loadCompanyPack,
   loadCompanyPackFromBundle,
   multiplyBlendHex,
   parseGenericWorkbenchQuery,
+  runGateA15,
+  runGateA16,
   serializeGenericWorkbenchQuery,
   sliceExplodedMasterSheetByAlpha,
   solveMatchCutOrthographicPose,
@@ -178,27 +184,192 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
     assert.deepEqual(parsed.tablePeriodOverrides, initial.tablePeriodOverrides);
   });
 
-  it('solves A-20 Match-Cut inverse orthographic camera pose within <=2 deg, <=2% center, and +-5% size across all 6 S6 capsules', () => {
+  it('solves A-20 Match-Cut inverse orthographic camera pose verified via real THREE.OrthographicCamera & rejects random/mismatched keypoints (B1)', () => {
     let testedCapsules = 0;
     for (const slug of ['spacex-spcx', 'mixue-02097']) {
       const pack = loadCompanyPackFromBundle(loadRawBundleFromDisk(join(repoRoot, 'packs', slug)));
       for (const capsule of pack.scene.s6_unit_economics.capsules) {
-        for (const aspect of [1.0, 16 / 9, 1.45]) {
-          const pose = solveMatchCutOrthographicPose(capsule, aspect);
-          const metrics = evaluateMatchCutRegistration(pose, capsule);
+        const hsIdx = pack.scene.s5_scaling_bridge.drilldown_hotspots.findIndex(
+          (h) => h.target_s6_capsule_id === capsule.capsule_id,
+        );
+        const hs = pack.scene.s5_scaling_bridge.drilldown_hotspots[hsIdx];
+        const s5AnchorWorld = hs
+          ? getS5HotspotWorldAnchor(
+              hs.anchor_part_id,
+              hsIdx,
+              pack.scene.s5_scaling_bridge.drilldown_hotspots.length,
+            )
+          : undefined;
+
+        for (const [vpW, vpH] of [
+          [860, 520],
+          [1025, 520],
+          [720, 520],
+        ] as const) {
+          const aspect = vpW / vpH;
+          const targetRect = computeS6DrawingNormalizedRect(vpW, vpH);
+          const pose = solveMatchCutOrthographicPose(capsule, aspect, 4.0, {
+            viewportHeightPx: vpH,
+            targetViewportRect: targetRect,
+          });
+          const metrics = evaluateMatchCutRegistration(pose, capsule, {
+            s5AnchorWorldPos: s5AnchorWorld,
+          });
           assert.equal(
             metrics.passedA20,
             true,
-            `A-20 failed for ${capsule.capsule_id} @ aspect=${aspect.toFixed(2)}: ${JSON.stringify(metrics)}`,
+            `${slug}/${capsule.capsule_id}@${vpW}x${vpH} failed A-20: ${JSON.stringify(metrics)}`,
           );
+          assert.equal(metrics.zoomClamped, false, `${capsule.capsule_id} hit App camera zoom clamp!`);
+          assert.equal(metrics.anchorOnScreen, true, `${capsule.capsule_id} S5 anchor fell off-screen!`);
           assert.ok(metrics.principalAxisErrorDeg <= 2.0);
           assert.ok(metrics.centerOffsetRatioOfDiag <= 0.02);
+          assert.ok(metrics.maxKeypointUvError <= 0.02);
           assert.ok(Math.abs(metrics.sizeScaleRatio - 1) <= 0.05);
+
+          // Cross-verify projection via actual THREE.OrthographicCamera (matching drei frustum +-W/2, +-H/2, zoom=appZoom)
+          const cam = new THREE.OrthographicCamera(-vpW / 2, vpW / 2, vpH / 2, -vpH / 2, -80, 160);
+          cam.position.set(pose.position[0], pose.position[1], pose.position[2]);
+          cam.up.set(pose.up[0], pose.up[1], pose.up[2]);
+          cam.lookAt(pose.target[0], pose.target[1], pose.target[2]);
+          cam.zoom = pose.appZoom;
+          cam.updateMatrixWorld(true);
+          cam.updateProjectionMatrix();
+
+          for (const kp of capsule.registration_keypoints) {
+            const p = new THREE.Vector3(...kp.proxy_pos_3d).project(cam);
+            const uVp = (p.x + 1) * 0.5;
+            const vVp = (1 - p.y) * 0.5;
+            const uMaster = (uVp - targetRect.x) / targetRect.w;
+            const vMaster = (vVp - targetRect.y) / targetRect.h;
+            const err = Math.hypot(uMaster - kp.master_uv_2d[0], vMaster - kp.master_uv_2d[1]);
+            assert.ok(
+              err <= 0.02,
+              `THREE.OrthographicCamera reprojection error ${err.toFixed(4)} > 0.02 on ${capsule.capsule_id}/${kp.keypoint_id}`,
+            );
+          }
+
+          if (s5AnchorWorld) {
+            const pa = new THREE.Vector3(...s5AnchorWorld).project(cam);
+            const au = (pa.x + 1) * 0.5;
+            const av = (1 - pa.y) * 0.5;
+            assert.ok(
+              au >= 0.06 && au <= 0.94 && av >= 0.06 && av <= 0.94,
+              `S5 anchor projected off-screen (${au.toFixed(3)}, ${av.toFixed(3)}) on ${capsule.capsule_id}`,
+            );
+          }
         }
         testedCapsules++;
       }
     }
     assert.equal(testedCapsules, 6);
+
+    // Negative counter-example 1: perturbing explode_principal_axis_deg by +90 deg MUST fail A-20!
+    const spPack = loadCompanyPackFromBundle(loadRawBundleFromDisk(join(repoRoot, 'packs', 'spacex-spcx')));
+    const raptor = spPack.scene.s6_unit_economics.capsules.find((c) => c.capsule_id === 'cap_raptor_engine')!;
+    const badAxisCap = { ...raptor, explode_principal_axis_deg: raptor.explode_principal_axis_deg + 90 };
+    const badAxisPose = solveMatchCutOrthographicPose(badAxisCap, 1.65);
+    const badAxisMetrics = evaluateMatchCutRegistration(badAxisPose, badAxisCap);
+    assert.equal(badAxisMetrics.passedA20, false, 'Perturbed +90deg principal axis MUST fail A-20');
+
+    // Negative counter-example 2: 200 seeded random keypoint triples MUST overwhelmingly fail A-20!
+    let rng = 1234567;
+    const rand = () => {
+      rng = (rng * 1664525 + 1013904223) >>> 0;
+      return rng / 0xffffffff;
+    };
+    let randomPasses = 0;
+    for (let trial = 0; trial < 200; trial++) {
+      const randCap = {
+        ...raptor,
+        registration_keypoints: raptor.registration_keypoints.map((k) => ({
+          ...k,
+          proxy_pos_3d: [rand() * 10 - 5, rand() * 10 - 5, rand() * 10 - 5] as [number, number, number],
+          master_uv_2d: [0.05 + rand() * 0.9, 0.05 + rand() * 0.9] as [number, number],
+        })),
+      };
+      const rp = solveMatchCutOrthographicPose(randCap, 1.65);
+      const rm = evaluateMatchCutRegistration(rp, randCap);
+      if (rm.passedA20) randomPasses++;
+    }
+    assert.ok(
+      randomPasses <= 5,
+      `Non-tautological A-20 check failed: ${randomPasses}/200 random keypoints falsely passed!`,
+    );
+  });
+
+  it('propagates tablePeriodOverrides strictly into Tornado & 5x5 Sensitivity Matrix (B3) and rejects S6 axis contradiction (B8)', () => {
+    const spBundle = loadRawBundleFromDisk(join(repoRoot, 'packs', 'spacex-spcx'));
+    const spPack = loadCompanyPackFromBundle(spBundle);
+    const cp = compileCompanyPack(spPack);
+
+    const tableOv = {
+      d_booster_max_reuses: { FY26E: 50, FY27E: 50, FY28E: 50, FY29E: 50, FY30E: 50 },
+    };
+    const expectedFv = cp.evaluateCore({}, tableOv).sotpValuation.fairValuePerShareTrading;
+    const tornado = cp.runTornadoOnFairValue({}, tableOv);
+    const mat = cp.run5x5OnFairValue('v_booster_max_reuses', 'v_wacc', {}, tableOv);
+
+    const reuseBar = tornado.items.find((i) => i.valveId === 'v_booster_max_reuses')!;
+    assert.ok(reuseBar.swingAbs < 1e-6, `Fully table-overridden valve must have 0 Tornado swing, got ${reuseBar.swingAbs}`);
+    const centerCell = mat.grid[2]![2]!;
+    assert.ok(centerCell.status === 'ok' || centerCell.status === 'constrained');
+    if (centerCell.status === 'ok' || centerCell.status === 'constrained') {
+      assert.ok(
+        Math.abs(centerCell.value - expectedFv) < 1e-4,
+        `5x5 center cell (${centerCell.value}) must equal table-overridden FV (${expectedFv})`,
+      );
+    }
+
+    // B8: Contradictory explode_principal_axis_deg vs explode_offset_uv MUST throw at load time
+    const badScene = structuredClone(spBundle.scene) as {
+      s6_unit_economics: { capsules: Array<{ capsule_id: string; explode_principal_axis_deg: number }> };
+    };
+    badScene.s6_unit_economics.capsules.find((c) => c.capsule_id === 'cap_raptor_engine')!.explode_principal_axis_deg = -60;
+    assert.throws(
+      () => loadCompanyPackFromBundle({ ...spBundle, scene: badScene }),
+      /contradicts parts explode_offset_uv axis/,
+    );
+  });
+
+  it('closes Opus Stage 1 backlog gates [S2-BL-01], [S2-BL-02], and [S2-BL-03] with negative mutation proofs', () => {
+    // [S2-BL-01]: anchor_rem_factor out of (0.15, 2.5] MUST fail Gate A-15
+    const spBundle = loadRawBundleFromDisk(join(repoRoot, 'packs', 'spacex-spcx'));
+    const badDrivers = structuredClone(spBundle.drivers) as {
+      drivers: Array<{ id: string; default_value: number }>;
+    };
+    badDrivers.drivers.find((d) => d.id === 'd_anchor_rem_factor_ai')!.default_value = 150;
+    const badPack = loadCompanyPackFromBundle({ ...spBundle, drivers: badDrivers });
+    const a15 = runGateA15([compileCompanyPack(badPack)]);
+    assert.equal(a15.passed, false, 'S2-BL-01: anchor_rem_factor=150 MUST fail Gate A-15');
+    assert.ok(a15.errors.some((e) => e.includes('anchor_rem_factor_out_of_range')));
+
+    // [S2-BL-02]: TB7 bottom-total table with negative offset row + 10x positive row MUST be caught!
+    const tb7Md = [
+      '单位：亿元',
+      '| 分部 | FY25A | FY24A |',
+      '|---|---:|---:|',
+      '| 核心业务 A | 800 | 700 |',
+      '| 业务 B | 300 | 280 |',
+      '| 内部抵销 | -200 | -180 |',
+      '| 合计 | 200 | 180 |',
+    ].join('\n');
+    const tb7Findings = auditMagnitudeAndProvenance(tb7Md);
+    assert.ok(
+      tb7Findings.length >= 1,
+      'S2-BL-02: TB7 signed-sum bottom-total table with negative offset row MUST produce a finding',
+    );
+
+    // [S2-BL-03]: Tampering subject company peer card store count by 10x MUST fail Gate A-16
+    const mxBundle = loadRawBundleFromDisk(join(repoRoot, 'packs', 'mixue-02097'));
+    const badMxScene = structuredClone(mxBundle.scene) as {
+      s3_peer_arena: { peers: Array<{ id: string; capacity_metric_value: { value: number } }> };
+    };
+    badMxScene.s3_peer_arena.peers.find((p) => p.id === 'peer_mixue')!.capacity_metric_value.value = 639870;
+    const badMxPack = loadCompanyPackFromBundle({ ...mxBundle, scene: badMxScene });
+    const a16 = runGateA16([compileCompanyPack(badMxPack)]);
+    assert.equal(a16.passed, false, 'S2-BL-03: 10x subject peer store count MUST fail Gate A-16');
+    assert.ok(a16.errors.some((e) => e.includes('subject_peer_snapshot_mismatch')));
   });
 
   it('slices 8-connected alpha components accurately and auto-degrades to fallback_dual_hotspots on silhouette touch (A-20)', () => {

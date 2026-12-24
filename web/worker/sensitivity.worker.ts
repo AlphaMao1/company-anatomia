@@ -18,6 +18,7 @@ export interface SensitivityWorkerRequest {
   readonly companySlug: BenchmarkCompanySlug;
   readonly presetId: string;
   readonly valveOverrides: Readonly<Record<string, number>>;
+  readonly tablePeriodOverrides?: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly xValveId: string;
   readonly yValveId: string;
 }
@@ -43,7 +44,20 @@ export function executeSensitivityScanSync(
     ...req.valveOverrides,
   };
 
-  const tornado = cp.runTornadoOnFairValue(mergedOverrides);
+  // Merge preset table overrides with live user tablePeriodOverrides (A-06: table override > slider)
+  const mergedTableOverrides: Record<string, Record<string, number>> = {};
+  if (preset?.table_period_overrides) {
+    for (const [drv, byP] of Object.entries(preset.table_period_overrides)) {
+      mergedTableOverrides[drv] = { ...byP };
+    }
+  }
+  if (req.tablePeriodOverrides) {
+    for (const [drv, byP] of Object.entries(req.tablePeriodOverrides)) {
+      mergedTableOverrides[drv] = { ...(mergedTableOverrides[drv] ?? {}), ...byP };
+    }
+  }
+
+  const tornado = cp.runTornadoOnFairValue(mergedOverrides, mergedTableOverrides);
 
   const valves = cp.pack.model.drivers.valves;
   const xValid = valves.some((v) => v.id === req.xValveId) ? req.xValveId : valves[0]!.id;
@@ -52,7 +66,7 @@ export function executeSensitivityScanSync(
       ? req.yValveId
       : valves.find((v) => v.id !== xValid)?.id ?? valves[1]!.id;
 
-  const matrix5x5 = cp.run5x5OnFairValue(xValid, yValid, mergedOverrides);
+  const matrix5x5 = cp.run5x5OnFairValue(xValid, yValid, mergedOverrides, mergedTableOverrides);
   const elapsedMs = performance.now() - t0;
 
   return {

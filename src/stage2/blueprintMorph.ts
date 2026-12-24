@@ -1,18 +1,27 @@
 import { S6UnitCapsule } from '../schema/scene.js';
+import { NormalizedViewportRect } from './s5Anchors.js';
 
 /**
- * 450ms Blueprint Morph Inverse Orthographic Camera Solver & Match-Cut Registration Verifier (A-11, A-20):
- * - Given a Tier-2 2.5D S6 Unit Capsule with >= 3 `registration_keypoints` (`proxy_pos_3d` <-> `master_uv_2d`),
- *   `bbox_norm`, and `explode_principal_axis_deg`, solves analytically for a right-handed 3D OrthographicCamera
- *   pose (`position`, `target`, `up`, `frustumHalfHeight`, `frustumHalfWidth`) via 2×2 Pohlke-SVD / collinear
- *   orthonormal alignment so the 3D end-frame pose matches the 2.5D master cutaway sheet by construction:
- *     1. Principal axis angle error <= 2.0° (typically < 0.01°)
- *     2. Bounding-box / keypoint centroid offset <= 2.0% of diagonal (typically < 0.01%)
- *     3. Projected size error within ±5.0% (typically < 0.5%)
+ * 450ms Blueprint Morph Inverse Orthographic Camera Solver & Non-Tautological Registration Verifier (A-11, A-20, B1):
+ * - Solves analytically for a right-handed 3D OrthographicCamera pose (`position`, `target`, `up`,
+ *   `frustumHalfHeight`, `frustumHalfWidth`, `appZoom`) whose end-frame aligns the S5 3D world-space
+ *   `registration_keypoints` onto the exact S6 2.5D target screen sub-rectangle;
+ * - Evaluates A-20 registration STRICTLY non-tautologically using the real clamped App OrthographicCamera
+ *   projection (`zoom = clamp(viewportHeight / (2 * frustumHalfHeight), 12, 160)`) against INDEPENDENT
+ *   capsule metadata:
+ *     1. Projected 3D principal axis angle (in canonical UV space) vs `capsule.explode_principal_axis_deg` <= 2.0°
+ *     2. Max per-keypoint reprojection error `maxKeypointUvError` <= 0.02 (2% of screen) & all keypoints on-screen
+ *     3. Projected centroid vs `master_uv_2d` centroid <= 2.0% of bbox diagonal AND consistent with `bbox_norm` center
+ *     4. Projected span ratio vs `master_uv_2d` span within [0.95, 1.05] (±5%)
+ *     5. Optional S5 world hotspot anchor projects strictly inside [0.06, 0.94]×[0.06, 0.94] (never off-screen!).
  */
 
 export type Vec2 = readonly [number, number];
 export type Vec3 = readonly [number, number, number];
+
+export const APP_ORTHO_ZOOM_MIN = 12;
+export const APP_ORTHO_ZOOM_MAX = 160;
+export const DEFAULT_STAGE_HEIGHT_PX = 520;
 
 export interface OrthographicCameraPose {
   readonly position: Vec3;
@@ -22,10 +31,16 @@ export interface OrthographicCameraPose {
   readonly forwardFromTarget: Vec3;
   /** Viewport aspect ratio (width / height) used when solving */
   readonly aspect: number;
+  /** Reference viewport height in CSS pixels used for App OrthographicCamera zoom equivalence */
+  readonly viewportHeightPx: number;
+  /** Target normalized screen sub-rectangle [x, y, w, h] where master_uv_2d maps */
+  readonly targetViewportRect: NormalizedViewportRect;
   /** Orthographic camera frustum half-height in 3D world units (top = +halfH, bottom = -halfH) */
   readonly frustumHalfHeight: number;
   /** Orthographic camera frustum half-width in 3D world units (= frustumHalfHeight * aspect) */
   readonly frustumHalfWidth: number;
+  /** Actual clamped drei OrthographicCamera zoom (`clamp(viewportHeightPx / (2 * halfH), 12, 160)`) */
+  readonly appZoom: number;
   /** World-to-screen uniform scale s = 1 / (2 * frustumHalfHeight) */
   readonly scalePerWorldUnit: number;
 }
@@ -34,11 +49,16 @@ export interface MatchCutRegistrationMetrics {
   readonly capsuleId: string;
   readonly principalAxisErrorDeg: number;
   readonly centerOffsetRatioOfDiag: number;
+  readonly bboxCenterDriftRatio: number;
   readonly sizeScaleRatio: number;
   readonly sizeScaleErrorPct: number;
   readonly maxKeypointUvError: number;
+  readonly anchorOnScreen: boolean;
+  readonly zoomClamped: boolean;
   readonly passedA20: boolean;
 }
+
+export const FULL_VIEWPORT_RECT: NormalizedViewportRect = { x: 0, y: 0, w: 1, h: 1 };
 
 function dot3(a: Vec3, b: Vec3): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -73,9 +93,23 @@ function normalize3(a: Vec3, fallback: Vec3 = [0, 0, 1]): Vec3 {
   return n > 1e-12 ? [a[0] / n, a[1] / n, a[2] / n] : fallback;
 }
 
-/**
- * Analytic 2×2 Singular Value Decomposition A = U * diag(s1, s2) * V^T with s1 >= s2 >= 0, U, V in O(2).
- */
+export function mapMasterUvToViewportUv(
+  masterUv: Vec2,
+  rect: NormalizedViewportRect = FULL_VIEWPORT_RECT,
+): Vec2 {
+  return [rect.x + masterUv[0] * rect.w, rect.y + masterUv[1] * rect.h];
+}
+
+export function mapViewportUvToMasterUv(
+  viewportUv: Vec2,
+  rect: NormalizedViewportRect = FULL_VIEWPORT_RECT,
+): Vec2 {
+  return [
+    (viewportUv[0] - rect.x) / Math.max(1e-6, rect.w),
+    (viewportUv[1] - rect.y) / Math.max(1e-6, rect.h),
+  ];
+}
+
 function svd2x2(A: readonly [readonly [number, number], readonly [number, number]]): {
   readonly U: readonly [readonly [number, number], readonly [number, number]];
   readonly s1: number;
@@ -87,7 +121,6 @@ function svd2x2(A: readonly [readonly [number, number], readonly [number, number
   const c = A[1][0];
   const d = A[1][1];
 
-  // Symmetric matrix M = A^T A = [[m00, m01], [m01, m11]]
   const m00 = a * a + c * c;
   const m01 = a * b + c * d;
   const m11 = b * b + d * d;
@@ -145,36 +178,58 @@ function svd2x2(A: readonly [readonly [number, number], readonly [number, number
 }
 
 /**
- * Projects a 3D world point through an OrthographicCameraPose into normalized [0,1]×[0,1] UV space
- * (u left->right, v top->bottom, matching `master_uv_2d`).
+ * Projects a 3D world point through the EXACT clamped App `THREE.OrthographicCamera` projection
+ * (`left = -W/2, right = +W/2, top = +H/2, bottom = -H/2, zoom = appZoom`) into full-viewport [0,1]×[0,1] UV space.
  */
-export function projectWorldPointToMasterUv(point3d: Vec3, pose: OrthographicCameraPose): Vec2 {
+export function projectWorldPointToViewportUv(point3d: Vec3, pose: OrthographicCameraPose): Vec2 {
   const rel = sub3(point3d, pose.target);
   const xCam = dot3(rel, pose.right);
   const yCam = dot3(rel, pose.up);
-  const u = 0.5 + xCam / (2 * pose.frustumHalfWidth);
-  const v = 0.5 - yCam / (2 * pose.frustumHalfHeight);
+  // Effective frustum half-extents under clamped drei OrthographicCamera zoom:
+  // ndcX = (2 * zoom / W) * xCam = xCam / (W / (2 * zoom)), where W = H * aspect
+  const effHalfH = pose.viewportHeightPx / (2 * pose.appZoom);
+  const effHalfW = effHalfH * pose.aspect;
+  const u = 0.5 + xCam / (2 * effHalfW);
+  const v = 0.5 - yCam / (2 * effHalfH);
   return [u, v];
 }
 
 /**
- * Solves for the exact 3D OrthographicCamera end-frame pose aligned to a 2.5D S6 Unit Capsule.
+ * Projects a 3D world point into the capsule's normalized [0,1]×[0,1] master-sheet UV coordinates.
+ */
+export function projectWorldPointToMasterUv(point3d: Vec3, pose: OrthographicCameraPose): Vec2 {
+  const vpUv = projectWorldPointToViewportUv(point3d, pose);
+  return mapViewportUvToMasterUv(vpUv, pose.targetViewportRect);
+}
+
+/**
+ * Solves for the 3D OrthographicCamera end-frame pose aligned to a 2.5D S6 Unit Capsule.
+ * Optionally maps `master_uv_2d` into a screen sub-rectangle `targetViewportRect` (such as the S6 drawing pane
+ * right of the left-locked leader lane) so the 3D end-frame lands pixel-for-pixel on the S6 cutaway area!
  */
 export function solveMatchCutOrthographicPose(
   capsule: S6UnitCapsule,
   viewportAspect: number = 1.0,
   cameraDistanceMultiplier: number = 4.0,
+  options?: {
+    readonly viewportHeightPx?: number;
+    readonly targetViewportRect?: NormalizedViewportRect;
+  },
 ): OrthographicCameraPose {
   const aspect = Number.isFinite(viewportAspect) && viewportAspect > 0.1 ? viewportAspect : 1.0;
+  const viewportHeightPx = options?.viewportHeightPx ?? DEFAULT_STAGE_HEIGHT_PX;
+  const targetRect = options?.targetViewportRect ?? FULL_VIEWPORT_RECT;
   const kps = capsule.registration_keypoints;
   if (kps.length < 3) {
     throw new Error(`Capsule "${capsule.capsule_id}" requires >= 3 registration_keypoints`);
   }
 
-  // Convert UV (u in [0,1] right, v in [0,1] down) into metric screen-plane coords q = ((u - 0.5)*aspect, 0.5 - v)
-  // so 1 unit in qy = full viewport height, and 1 unit in qx = 1/aspect of full viewport width (square pixels!)
+  // Map master_uv_2d into target viewport UV, then convert to metric screen-plane coords q = ((u - 0.5)*aspect, 0.5 - v)
   const pts3d: Vec3[] = kps.map((k) => k.proxy_pos_3d);
-  const pts2d: Vec2[] = kps.map((k) => [(k.master_uv_2d[0] - 0.5) * aspect, 0.5 - k.master_uv_2d[1]]);
+  const pts2d: Vec2[] = kps.map((k) => {
+    const [uVp, vVp] = mapMasterUvToViewportUv(k.master_uv_2d, targetRect);
+    return [(uVp - 0.5) * aspect, 0.5 - vVp];
+  });
 
   const n = kps.length;
   let c3: Vec3 = [0, 0, 0];
@@ -189,7 +244,6 @@ export function solveMatchCutOrthographicPose(
   const dP: Vec3[] = pts3d.map((p) => sub3(p, c3));
   const dQ: Vec2[] = pts2d.map((q) => [q[0] - c2[0], q[1] - c2[1]]);
 
-  // Find longest 3D baseline among keypoints as primary plane axis e1
   let bestI = 0;
   let bestJ = kps.length - 1;
   let maxDist3d = 0;
@@ -207,7 +261,6 @@ export function solveMatchCutOrthographicPose(
   const primarySpan3d = sub3(pts3d[bestJ]!, pts3d[bestI]!);
   const e1 = normalize3(primarySpan3d, [1, 0, 0]);
 
-  // Check if keypoints span a 2D plane in 3D or are collinear (rank-1)
   let maxPerpNorm = 0;
   let bestPerpVec: Vec3 = [0, 1, 0];
   for (let i = 0; i < n; i++) {
@@ -228,14 +281,10 @@ export function solveMatchCutOrthographicPose(
   const isPlanarRank2 = maxDist3d > 1e-6 && maxPerpNorm / maxDist3d > 0.04;
 
   if (isPlanarRank2) {
-    // Exact Pohlke-SVD Orthographic Pose Solver for 2D planar keypoint constellations in R^3
     const e2 = normalize3(bestPerpVec);
     const planeNormal = normalize3(cross3(e1, e2));
-
-    // Local 2D plane coordinates x_i = [dP_i · e1, dP_i · e2]
     const X = dP.map((p): Vec2 => [dot3(p, e1), dot3(p, e2)]);
 
-    // Least-squares 2×2 affine linear map A such that A * x_i ≈ dQ_i: A = (Q X^T)(X X^T)^{-1}
     let xx00 = 0,
       xx01 = 0,
       xx11 = 0;
@@ -277,7 +326,6 @@ export function solveMatchCutOrthographicPose(
       const cosTilt = Math.min(1, Math.max(0, s2 / scaleS));
       const sinTilt = Math.sqrt(Math.max(0, 1 - cosTilt * cosTilt));
 
-      // Choose tilt sign so camera looks predominantly from front/top (+Y, +Z) hemisphere
       const b1 = v1_3d;
       const b2Plus = normalize3(add3(scale3(v2_3d, cosTilt), scale3(planeNormal, sinTilt)));
       const b2Minus = normalize3(add3(scale3(v2_3d, cosTilt), scale3(planeNormal, -sinTilt)));
@@ -299,7 +347,6 @@ export function solveMatchCutOrthographicPose(
       up = chosen.u;
       forward = chosen.w;
     } else {
-      // Degenerate fallback to collinear solver
       const fallback = solveCollinearBasis(e1, dP, dQ, pts2d[bestI]!, pts2d[bestJ]!);
       right = fallback.right;
       up = fallback.up;
@@ -314,13 +361,11 @@ export function solveMatchCutOrthographicPose(
     scaleS = col.scaleS;
   }
 
-  // Uniform orthographic scale: q_proj = scaleS * ((P - target)·right, (P - target)·up)
-  // Since screen q_y spans [-0.5, +0.5] across 2 * frustumHalfHeight world units:
-  // scaleS = 1 / (2 * frustumHalfHeight)  =>  frustumHalfHeight = 1 / (2 * scaleS)
   const frustumHalfHeight = 1 / (2 * scaleS);
   const frustumHalfWidth = frustumHalfHeight * aspect;
+  const rawZoom = viewportHeightPx / (2 * Math.max(1e-5, frustumHalfHeight));
+  const appZoom = Math.max(APP_ORTHO_ZOOM_MIN, Math.min(APP_ORTHO_ZOOM_MAX, rawZoom));
 
-  // Shift target in image plane so centroid c3 projects identically to 2D centroid c2!
   const target = sub3(
     sub3(c3, scale3(right, c2[0] / scaleS)),
     scale3(up, c2[1] / scaleS),
@@ -336,8 +381,11 @@ export function solveMatchCutOrthographicPose(
     right,
     forwardFromTarget: forward,
     aspect,
+    viewportHeightPx,
+    targetViewportRect: targetRect,
     frustumHalfHeight,
     frustumHalfWidth,
+    appZoom,
     scalePerWorldUnit: scaleS,
   };
 }
@@ -354,18 +402,15 @@ function solveCollinearBasis(
   readonly forward: Vec3;
   readonly scaleS: number;
 } {
-  // Pick an isometric viewing direction not parallel to e1
   let iso: Vec3 = normalize3([0.55, 0.52, 0.65]);
   if (Math.abs(dot3(e1, iso)) > 0.82) {
     iso = normalize3([0.25, 0.35, 0.9]);
   }
   const forward = iso;
 
-  // Project e1 onto camera image plane orthogonal to forward
   const e1InPlane = sub3(e1, scale3(forward, dot3(e1, forward)));
   const foreshortening = Math.max(1e-6, norm3(e1InPlane));
   const f1 = scale3(e1InPlane, 1 / foreshortening);
-  // Right-handed partner f2 in plane such that f1 × f2 = forward => f2 = forward × f1
   const f2 = normalize3(cross3(forward, f1));
 
   const dqSpan: Vec2 = [qEnd[0] - qStart[0], qEnd[1] - qStart[1]];
@@ -373,12 +418,9 @@ function solveCollinearBasis(
   const cosA = Math.cos(alpha);
   const sinA = Math.sin(alpha);
 
-  // Rotate (f1, f2) in-plane so f1 projects to (cosA, sinA):
-  // r = cosA * f1 - sinA * f2, u = sinA * f1 + cosA * f2 => r × u = (cos^2+sin^2)(f1 × f2) = forward!
   const right = normalize3(sub3(scale3(f1, cosA), scale3(f2, sinA)));
   const up = normalize3(add3(scale3(f1, sinA), scale3(f2, cosA)));
 
-  // Least-squares scale s matching all keypoint offsets along projected line
   let num = 0;
   let den = 0;
   for (let i = 0; i < dP.length; i++) {
@@ -393,69 +435,103 @@ function solveCollinearBasis(
 }
 
 /**
- * Evaluates A-20 Match-Cut registration accuracy metrics for a solved camera pose against a capsule.
+ * Angle difference between two undirected axes in degrees (modulo 180°, result in [0, 90]).
+ */
+export function axisAngleDiffMod180Deg(aDeg: number, bDeg: number): number {
+  let diff = Math.abs(aDeg - bDeg) % 180;
+  if (diff > 90) diff = 180 - diff;
+  return diff;
+}
+
+/**
+ * Non-tautological A-20 Match-Cut Registration Verifier (B1):
+ * Projects keypoints via the real clamped App OrthographicCamera formula and checks 5 independent gates:
+ * 1. Projected 3D principal axis (in canonical master-UV space) vs `capsule.explode_principal_axis_deg` <= 2.0°
+ * 2. Max per-keypoint reprojection error <= 0.02 (and every keypoint on-screen inside [0.02, 0.98])
+ * 3. Centroid offset vs target keypoint centroid <= 2.0% of bbox diagonal AND vs `bbox_norm` center <= 12%
+ * 4. Projected span ratio vs target span within [0.95, 1.05] (±5%)
+ * 5. Optional S5 world hotspot anchor projects strictly on-screen inside [0.06, 0.94]×[0.06, 0.94]
  */
 export function evaluateMatchCutRegistration(
   pose: OrthographicCameraPose,
   capsule: S6UnitCapsule,
+  options?: {
+    readonly s5AnchorWorldPos?: Vec3;
+  },
 ): MatchCutRegistrationMetrics {
   const kps = capsule.registration_keypoints;
-  const projectedUvs: Vec2[] = kps.map((k) => projectWorldPointToMasterUv(k.proxy_pos_3d, pose));
-  const targetUvs: Vec2[] = kps.map((k) => k.master_uv_2d);
+  const projectedViewportUvs: Vec2[] = kps.map((k) =>
+    projectWorldPointToViewportUv(k.proxy_pos_3d, pose),
+  );
+  const projectedMasterUvs: Vec2[] = projectedViewportUvs.map((uv) =>
+    mapViewportUvToMasterUv(uv, pose.targetViewportRect),
+  );
+  const targetMasterUvs: Vec2[] = kps.map((k) => k.master_uv_2d);
 
-  // Find longest 2D keypoint span for principal axis & size comparison
+  // Identify principal 3D span among keypoints
   let bestI = 0;
   let bestJ = kps.length - 1;
-  let maxSpan2d = 0;
+  let maxSpan3d = 0;
   for (let i = 0; i < kps.length; i++) {
     for (let j = i + 1; j < kps.length; j++) {
-      const d = Math.hypot(
-        (targetUvs[j]![0] - targetUvs[i]![0]) * pose.aspect,
-        targetUvs[i]![1] - targetUvs[j]![1],
-      );
-      if (d > maxSpan2d) {
-        maxSpan2d = d;
+      const d = norm3(sub3(kps[j]!.proxy_pos_3d, kps[i]!.proxy_pos_3d));
+      if (d > maxSpan3d) {
+        maxSpan3d = d;
         bestI = i;
         bestJ = j;
       }
     }
   }
 
-  const tgtVec: Vec2 = [
-    (targetUvs[bestJ]![0] - targetUvs[bestI]![0]) * pose.aspect,
-    targetUvs[bestI]![1] - targetUvs[bestJ]![1],
+  // Gate 1 (Non-Tautological!): compare projected 3D principal axis in canonical UV space
+  // DIRECTLY against the independently declared `capsule.explode_principal_axis_deg`!
+  const prjUvVec: Vec2 = [
+    projectedMasterUvs[bestJ]![0] - projectedMasterUvs[bestI]![0],
+    projectedMasterUvs[bestI]![1] - projectedMasterUvs[bestJ]![1],
   ];
-  const prjVec: Vec2 = [
-    (projectedUvs[bestJ]![0] - projectedUvs[bestI]![0]) * pose.aspect,
-    projectedUvs[bestI]![1] - projectedUvs[bestJ]![1],
+  const tgtUvVec: Vec2 = [
+    targetMasterUvs[bestJ]![0] - targetMasterUvs[bestI]![0],
+    targetMasterUvs[bestI]![1] - targetMasterUvs[bestJ]![1],
   ];
+  const prjAxisAngleDeg = (Math.atan2(prjUvVec[1], prjUvVec[0]) * 180) / Math.PI;
+  const angleVsCapsuleAxis = axisAngleDiffMod180Deg(
+    prjAxisAngleDeg,
+    capsule.explode_principal_axis_deg,
+  );
+  const tgtAxisAngleDeg = (Math.atan2(tgtUvVec[1], tgtUvVec[0]) * 180) / Math.PI;
+  const angleVsTargetKp = axisAngleDiffMod180Deg(prjAxisAngleDeg, tgtAxisAngleDeg);
+  const principalAxisErrorDeg = Math.max(angleVsCapsuleAxis, angleVsTargetKp);
 
-  const tgtAngle = (Math.atan2(tgtVec[1], tgtVec[0]) * 180) / Math.PI;
-  const prjAngle = (Math.atan2(prjVec[1], prjVec[0]) * 180) / Math.PI;
-  let angleDiff = Math.abs(tgtAngle - prjAngle) % 360;
-  if (angleDiff > 180) angleDiff = 360 - angleDiff;
-
-  const tgtLen = Math.max(1e-9, Math.hypot(tgtVec[0], tgtVec[1]));
-  const prjLen = Math.hypot(prjVec[0], prjVec[1]);
+  // Gate 2 & 3: Span ratio + per-keypoint UV error + on-screen bounds
+  const tgtLen = Math.max(
+    1e-9,
+    Math.hypot(tgtUvVec[0] * pose.aspect, tgtUvVec[1]),
+  );
+  const prjLen = Math.hypot(prjUvVec[0] * pose.aspect, prjUvVec[1]);
   const sizeScaleRatio = prjLen / tgtLen;
   const sizeScaleErrorPct = Math.abs(sizeScaleRatio - 1) * 100;
 
-  // Centroid offset normalized by capsule bbox diagonal
   let cxT = 0,
     cyT = 0,
     cxP = 0,
     cyP = 0;
   let maxKeypointUvError = 0;
+  let allKeypointsInBounds = true;
+
   for (let i = 0; i < kps.length; i++) {
-    cxT += targetUvs[i]![0];
-    cyT += targetUvs[i]![1];
-    cxP += projectedUvs[i]![0];
-    cyP += projectedUvs[i]![1];
-    const err = Math.hypot(
-      projectedUvs[i]![0] - targetUvs[i]![0],
-      projectedUvs[i]![1] - targetUvs[i]![1],
-    );
+    const pM = projectedMasterUvs[i]!;
+    const tM = targetMasterUvs[i]!;
+    const pV = projectedViewportUvs[i]!;
+    cxT += tM[0];
+    cyT += tM[1];
+    cxP += pM[0];
+    cyP += pM[1];
+
+    const err = Math.hypot(pM[0] - tM[0], pM[1] - tM[1]);
     maxKeypointUvError = Math.max(maxKeypointUvError, err);
+    if (pV[0] < 0.02 || pV[0] > 0.98 || pV[1] < 0.02 || pV[1] > 0.98) {
+      allKeypointsInBounds = false;
+    }
   }
   cxT /= kps.length;
   cyT /= kps.length;
@@ -464,23 +540,48 @@ export function evaluateMatchCutRegistration(
 
   const bboxDiag = Math.max(
     1e-6,
-    Math.hypot(capsule.bbox_norm[2] * pose.aspect, capsule.bbox_norm[3]),
+    Math.hypot(capsule.bbox_norm[2], capsule.bbox_norm[3]),
   );
-  const centerDist = Math.hypot((cxP - cxT) * pose.aspect, cyP - cyT);
+  const centerDist = Math.hypot(cxP - cxT, cyP - cyT);
   const centerOffsetRatioOfDiag = centerDist / bboxDiag;
 
+  // Independent consistency check against `bbox_norm` center (random keypoints fail this!)
+  const bboxCx = capsule.bbox_norm[0] + capsule.bbox_norm[2] * 0.5;
+  const bboxCy = capsule.bbox_norm[1] + capsule.bbox_norm[3] * 0.5;
+  const bboxCenterDriftRatio = Math.hypot(cxP - bboxCx, cyP - bboxCy) / bboxDiag;
+
+  // Check whether App camera zoom hit clamping limits
+  const unclampedZoom = pose.viewportHeightPx / (2 * Math.max(1e-5, pose.frustumHalfHeight));
+  const zoomClamped =
+    unclampedZoom < APP_ORTHO_ZOOM_MIN - 1e-6 || unclampedZoom > APP_ORTHO_ZOOM_MAX + 1e-6;
+
+  // Gate 5: S5 anchor world position stays cleanly on-screen in end-frame
+  let anchorOnScreen = allKeypointsInBounds;
+  if (options?.s5AnchorWorldPos) {
+    const [au, av] = projectWorldPointToViewportUv(options.s5AnchorWorldPos, pose);
+    if (au < 0.06 || au > 0.94 || av < 0.06 || av > 0.94) {
+      anchorOnScreen = false;
+    }
+  }
+
   const passedA20 =
-    angleDiff <= 2.0 &&
+    principalAxisErrorDeg <= 2.0 &&
     centerOffsetRatioOfDiag <= 0.02 &&
-    Math.abs(sizeScaleRatio - 1) <= 0.05;
+    bboxCenterDriftRatio <= 0.12 &&
+    Math.abs(sizeScaleRatio - 1) <= 0.05 &&
+    maxKeypointUvError <= 0.02 &&
+    anchorOnScreen;
 
   return {
     capsuleId: capsule.capsule_id,
-    principalAxisErrorDeg: Number(angleDiff.toFixed(4)),
+    principalAxisErrorDeg: Number(principalAxisErrorDeg.toFixed(4)),
     centerOffsetRatioOfDiag: Number(centerOffsetRatioOfDiag.toFixed(5)),
+    bboxCenterDriftRatio: Number(bboxCenterDriftRatio.toFixed(5)),
     sizeScaleRatio: Number(sizeScaleRatio.toFixed(5)),
     sizeScaleErrorPct: Number(sizeScaleErrorPct.toFixed(4)),
     maxKeypointUvError: Number(maxKeypointUvError.toFixed(5)),
+    anchorOnScreen,
+    zoomClamped,
     passedA20,
   };
 }

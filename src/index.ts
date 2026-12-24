@@ -28,5 +28,6 @@ export * from './schema/browserLoader.js';
 export * from './stage2/colorTokens.js';
 export * from './stage2/sceneDslEvaluator.js';
 export * from './stage2/blueprintMorph.js';
+export * from './stage2/s5Anchors.js';
 export * from './stage2/connectedComponents.js';
 export * from './stage2/urlStateCodec.js';

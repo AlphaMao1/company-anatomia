@@ -113,6 +113,8 @@ const INVERTED_HULL_FRAGMENT_SHADER = /* glsl */ `
 
   void main() {
     gl_FragColor = vec4(uOutlineColor, uOpacity);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
