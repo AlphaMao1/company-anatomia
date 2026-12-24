@@ -1,4 +1,5 @@
 import { ModelEvaluationResult } from '../engine/compiler.js';
+import { parseExpression } from '../engine/parser.js';
 import { FormulaCompileError } from '../engine/quantity.js';
 import { cellConstrained, cellNa, cellOk, TaggedCell } from '../engine/types.js';
 import { CellMetadata } from '../schema/cell.js';
@@ -351,24 +352,69 @@ export function validateAccountingNodeBindings(
   checkMonetary(acc.eliminations.intersegment_revenue_elim_node_id, 'eliminations.intersegment_revenue');
   checkMonetary(acc.eliminations.intersegment_cogs_elim_node_id, 'eliminations.intersegment_cogs');
 
+  const seenAnchorNbvDrivers = new Set<string>();
   for (const ac of acc.asset_classes) {
     checkMonetary(ac.capex_node_id, `asset_classes[${ac.id}].capex_node_id`);
     checkMonetary(ac.da_node_id, `asset_classes[${ac.id}].da_node_id`);
     checkMonetary(ac.anchor_nbv_driver_id, `asset_classes[${ac.id}].anchor_nbv_driver_id`);
     checkNonMonetary(ac.useful_life_node_id, ['year', 'years', '1'], `asset_classes[${ac.id}].useful_life`);
 
-    // B2: Guarantee da_node_id actually consumes ac.anchor_nbv_driver_id (prevent checking a dead field!)
-    const daSpec = getNodeSpec(ac.da_node_id);
-    const idBoundaryRe = new RegExp(`\\b${ac.anchor_nbv_driver_id}\\b`);
-    if (
-      daSpec &&
-      typeof daSpec.forecast_expr === 'string' &&
-      !idBoundaryRe.test(daSpec.forecast_expr)
-    ) {
+    if (seenAnchorNbvDrivers.has(ac.anchor_nbv_driver_id)) {
       throw new FormulaCompileError(
         'accounting_unit_scale_mismatch',
-        `资产类别 "${ac.id}" 的统一折旧节点 "${ac.da_node_id}" 公式未引用所声明的 anchor_nbv_driver_id="${ac.anchor_nbv_driver_id}"`,
+        `资产类别 "${ac.id}" 重复绑定了已被其他资产池占用的 anchor_nbv_driver_id="${ac.anchor_nbv_driver_id}"`,
       );
+    }
+    seenAnchorNbvDrivers.add(ac.anchor_nbv_driver_id);
+
+    // NB4 (B2 Root AST Proof): BOTH forecast_expr AND stub_remainder_expr MUST be a single top-level
+    // vintage(capex_node_id, useful_life_node_id, max_span, anchor_nbv_driver_id, [rem_factor]) call
+    // with exact Identifier arg #4 === ac.anchor_nbv_driver_id! Kills V1-V8 (*3, +0*ref, swap, drop, double-count).
+    const daSpec = getNodeSpec(ac.da_node_id);
+    const assertExactVintageAst = (expr: string | undefined, exprField: string) => {
+      if (typeof expr !== 'string' || expr.trim().length === 0) return;
+      const ast = parseExpression(expr);
+      if (ast.type !== 'CallExpr' || ast.callee !== 'vintage') {
+        throw new FormulaCompileError(
+          'accounting_unit_scale_mismatch',
+          `资产类别 "${ac.id}" 折旧节点 "${ac.da_node_id}.${exprField}" 顶层必须为单个 vintage(...) 调用（严禁附加死引用或乘数项）`,
+        );
+      }
+      if (ast.args.length < 4) {
+        throw new FormulaCompileError(
+          'accounting_unit_scale_mismatch',
+          `资产类别 "${ac.id}" 折旧节点 "${ac.da_node_id}.${exprField}" 的 vintage() 必须传入第 4 参存量锚点驱动 "${ac.anchor_nbv_driver_id}"`,
+        );
+      }
+      const [argCapex, argLife, argSpan, argAnchor] = ast.args;
+      if (argCapex?.type !== 'Identifier' || argCapex.name !== ac.capex_node_id) {
+        throw new FormulaCompileError(
+          'accounting_unit_scale_mismatch',
+          `资产类别 "${ac.id}" ${ac.da_node_id}.${exprField} vintage() 第 1 参必须为 "${ac.capex_node_id}"`,
+        );
+      }
+      if (argLife?.type !== 'Identifier' || argLife.name !== ac.useful_life_node_id) {
+        throw new FormulaCompileError(
+          'accounting_unit_scale_mismatch',
+          `资产类别 "${ac.id}" ${ac.da_node_id}.${exprField} vintage() 第 2 参必须为 "${ac.useful_life_node_id}"`,
+        );
+      }
+      if (argSpan?.type !== 'NumberLiteral' || argSpan.value !== ac.max_span) {
+        throw new FormulaCompileError(
+          'accounting_unit_scale_mismatch',
+          `资产类别 "${ac.id}" ${ac.da_node_id}.${exprField} vintage() 第 3 参 max_span 必须为 ${ac.max_span}`,
+        );
+      }
+      if (argAnchor?.type !== 'Identifier' || argAnchor.name !== ac.anchor_nbv_driver_id) {
+        throw new FormulaCompileError(
+          'accounting_unit_scale_mismatch',
+          `资产类别 "${ac.id}" ${ac.da_node_id}.${exprField} vintage() 第 4 参必须为纯标识符 "${ac.anchor_nbv_driver_id}"（严禁乘数、加和或替换）`,
+        );
+      }
+    };
+    if (daSpec) {
+      assertExactVintageAst(daSpec.forecast_expr, 'forecast_expr');
+      assertExactVintageAst(daSpec.stub_remainder_expr, 'stub_remainder_expr');
     }
   }
 
@@ -501,12 +547,20 @@ export function runAccountingKernel(
     const capexApNodeMeta = acc.working_capital.capex_ap_days_node_id
       ? modelEval.nodeMetaById.get(acc.working_capital.capex_ap_days_node_id)?.node
       : undefined;
+    const firstPostPeriodId = fiscalYears[actualIdx + 1] ?? fiscalYears[0]!;
     const baseDpoDays =
-      dpoNodeMeta && dpoNodeMeta.kind === 'driver' ? Math.max(0, dpoNodeMeta.default_value) : 45;
+      dpoNodeMeta && dpoNodeMeta.kind === 'driver'
+        ? Math.max(0, dpoNodeMeta.default_value)
+        : Math.max(0, readLevelAtPeriod(acc.working_capital.dpo_node_id, firstPostPeriodId));
     const baseCapexApDays =
       capexApNodeMeta && capexApNodeMeta.kind === 'driver'
         ? Math.max(0, capexApNodeMeta.default_value)
-        : 0;
+        : acc.working_capital.capex_ap_days_node_id
+          ? Math.max(
+              0,
+              readLevelAtPeriod(acc.working_capital.capex_ap_days_node_id, firstPostPeriodId),
+            )
+          : 0;
     if (baseCapexApDays > 0) {
       const rApProxies = acc.segments.map(
         (_, i) => rCogs[i]! * baseDpoDays + rCapex[i]! * baseCapexApDays,

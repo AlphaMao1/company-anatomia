@@ -470,7 +470,7 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPCX-SEC-26Q3",
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited"
         },
         "FY24A": {
@@ -480,7 +480,7 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPCX-SEC-26Q3",
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited"
         },
         "FY25A": {
@@ -490,7 +490,7 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPCX-SEC-26Q3",
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited"
         }
       },

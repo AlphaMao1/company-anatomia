@@ -38,6 +38,7 @@
     {
       "id": "bridge_cash_and_mkt_sec",
       "label": "加：无受限现金及短期有价证券 (2026-09-30: $51.294B + $38.561B)",
+      "balance_sheet_slot": "cash_and_investments",
       "sign": 1,
       "cell": {
         "value": 89.855,
@@ -53,6 +54,7 @@
     {
       "id": "bridge_senior_notes_and_other_debt",
       "label": "减：优先无担保票据及常规有息债务账面净额 (Note 9: $24.855B + $0.027B + $0.082B)",
+      "balance_sheet_slot": "notes_and_bank_debt",
       "sign": -1,
       "cell": {
         "value": 24.964,
@@ -68,6 +70,7 @@
     {
       "id": "bridge_valor_sale_leaseback",
       "label": "减：Valor 关联方算力售后回租融资负债 (Note 9: $2.181B 流动 + $10.716B 非流动)",
+      "balance_sheet_slot": "sale_leaseback_debt",
       "sign": -1,
       "cell": {
         "value": 12.897,
@@ -83,6 +86,7 @@
     {
       "id": "bridge_finance_lease_liabilities",
       "label": "减：融资租赁负债 (Note 9: $0.983B，有息债务与融资租赁合计精确 = $38.844B)",
+      "balance_sheet_slot": "lease_liabilities",
       "sign": -1,
       "cell": {
         "value": 0.983,

@@ -344,8 +344,8 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPCX-SEC-26Q3",
-          "tag": "audited"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official"
         }
       },
       "mechanism": "驱动消费者宽带订阅基本盘营收与网关地面站运维负荷。",
@@ -390,8 +390,8 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 1,
-          "source_id": "SRC-SPCX-SEC-26Q3",
-          "tag": "audited"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official"
         }
       },
       "mechanism": "反映国际新兴市场平价套餐下沉与高带宽套餐升级的均衡单价。",
@@ -2073,7 +2073,7 @@
       "doc": {
         "meaning": "低轨卫星从入轨服役至主动受控离轨烧毁的会计折旧与替换周期（年）。",
         "calibration": "当前低轨大气阻力与电推寿命标准为 5 年。",
-        "formula": "vintage(capex_satellites, 在轨折旧年限, 15)",
+        "formula": "vintage(conn_sat_capex, d_sat_useful_life_years, 15, d_anchor_ppe_sat_b, d_anchor_rem_factor_sat)",
         "transmission": "固定最大跨度卷积核实时改变 Connectivity 年度折旧费用与稳态补网强度"
       }
     },
@@ -2288,7 +2288,7 @@
       "doc": {
         "meaning": "H100 / GB200 / GB300 算力硬件从投产到架构淘汰的经济折旧寿命（年）。",
         "calibration": "26Q3 单季集团 D&A 已飙升至 $3.6B（年化 $14.4B），核心源于 AI GPU 重资本折旧。",
-        "formula": "vintage(capex_ai_compute, GPU折旧年限, 15)",
+        "formula": "vintage(si_ai_capex, d_gpu_useful_life_years, 15, d_anchor_ppe_ai_b, d_anchor_rem_factor_ai)",
         "transmission": "直接决定 SI 毛利率与 GAAP EBIT 扭亏斜率（不影响当期现金流但影响税盾）"
       }
     },

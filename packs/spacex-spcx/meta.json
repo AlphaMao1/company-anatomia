@@ -17,7 +17,7 @@
     "currency": "USD",
     "measure_kind": "stock",
     "precision": 2,
-    "source_id": "SRC-SPCX-SEC-26Q3",
+    "source_id": "SRC-SPCX-NASDAQ-QUOTE-261023",
     "tag": "official",
     "note": "NASDAQ closing price of SPCX on 2026-10-23"
   },
@@ -327,7 +327,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "gross_profit": {
             "value": 18.2,
@@ -337,7 +338,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "rd_expense": {
             "value": 14.5,
@@ -347,7 +349,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "sga_expense": {
             "value": 4.3,
@@ -357,7 +360,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "operating_income": {
             "value": -0.7,
@@ -367,7 +371,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "net_income": {
             "value": -2.8,
@@ -377,7 +382,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "gaap_ocf": {
             "value": 15.8,
@@ -387,7 +393,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "capex": {
             "value": 55,
@@ -397,7 +404,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "fcf": {
             "value": -39.2,
@@ -407,7 +415,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "sbc_total": {
             "value": 4.7,
@@ -417,7 +426,8 @@
             "measure_kind": "flow",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "cash_and_investments": {
             "value": 89.9,
@@ -427,7 +437,8 @@
             "measure_kind": "stock",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           },
           "net_cash": {
             "value": 51,
@@ -437,7 +448,8 @@
             "measure_kind": "stock",
             "precision": 1,
             "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
+            "tag": "modeled",
+            "note": "Derived TTM synthesis (9M26 10-Q + Q4 2025 S-1/A)"
           }
         }
       }
@@ -456,15 +468,35 @@
       "excerpt": "2026-09-30 Total Assets $254,045M = Liabilities $77,277M + Equity $176,768M; Cash $51,294M + Mkt Sec $38,561M = $89,855M; PP&E Net $89,483M; Debt & Finance Leases $38,844M; Oct 15 basic shares 13,581.064M + 533M TSM dilutive = 14.114B."
     },
     {
-      "source_id": "SRC-SPCX-SEC-26Q3",
-      "title": "SpaceX Form S-1/424B4 (May 2026) & Q2/Q3 2026 Form 10-Q Filings Analysis (CIK 0001181412)",
-      "provider": "SEC EDGAR / Primary Filing Extract",
+      "source_id": "SRC-SPACEX-SEC-S1A-2026",
+      "title": "Space Exploration Technologies Corp. Form S-1/A & Form 424B4 Final Prospectus (CIK 0001181412, Audited FY2023–FY2025 Financial Statements)",
+      "provider": "U.S. SEC EDGAR Official Filing",
       "authority_tier": "regulatory_filing",
+      "published_at": "2026-06-03",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "references/spacex/01_SpaceX_SEC_Q3_2026_Full_Financials.md#sec-s1a-424b4-audited",
+      "filing_form": "Form S-1/A & Form 424B4 Prospectus",
+      "excerpt": "Audited FY23A/FY24A/FY25A consolidated revenue $10.387B/$14.015B/$18.674B, operating income -$3.51B/+$0.47B/-$2.59B, net income -$4.63B/+$0.79B/-$4.937B, CapEx $4.42B/$11.16B/$20.74B, FY25A Starlink 8.9M subscribers & $81 ARPU."
+    },
+    {
+      "source_id": "SRC-SPCX-NASDAQ-QUOTE-261023",
+      "title": "NASDAQ Official Market Closing Quote for SpaceX (SPCX) as of 2026-10-23",
+      "provider": "NASDAQ Stock Market Official Closing Quote",
+      "authority_tier": "company_official",
+      "published_at": "2026-10-23",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "https://www.nasdaq.com/market-activity/stocks/spcx",
+      "excerpt": "NASDAQ closing market price of SPCX on 2026-10-23: $147.49/share."
+    },
+    {
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "title": "SpaceX Form S-1/424B4 (May 2026) & Q2/Q3 2026 Form 10-Q Secondary Filings Analysis & TTM Synthesis (CIK 0001181412)",
+      "provider": "FIN API / Secondary Filings Analysis",
+      "authority_tier": "fin_api",
       "published_at": "2026-10-25",
       "accessed_at": "2026-12-24",
       "url_or_locator": "references/spacex/01_SpaceX_SEC_Q3_2026_Full_Financials.md",
-      "filing_form": "Form S-1 / Form 424B4 / Form 10-Q (Q3 2026)",
-      "excerpt": "Q3 2026 revenue $14.57bn (SI $7.56bn, Connectivity $5.25bn, Space $1.77bn); operating income $2.79bn; net income $4.40bn; D&A $3.6bn; SBC $2.4bn; net cash $51.0bn ($89.9bn cash vs $38.0bn debt principal incl. $12.9bn Valor)."
+      "excerpt": "Secondary TTM synthesis and derived historical reconciliations compiled from SpaceX S-1/424B4 and Q2/Q3 2026 Form 10-Q."
     },
     {
       "source_id": "SRC-SPCX-ZHESHANG-2607",

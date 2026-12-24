@@ -212,7 +212,7 @@
             "note": "Unrestricted cash + time deposits + FVTPL (216.5074 incl. 0.1149 restricted)"
           },
           "interest_bearing_bank_debt": {
-            "value": 0.0,
+            "value": 0,
             "unit": "currency",
             "scale": 100000000,
             "currency": "CNY",
@@ -229,7 +229,7 @@
             "currency": null,
             "measure_kind": "stock",
             "precision": 0,
-            "source_id": "SRC-MIXUE-OMNI-OPS",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "stores_tier12": {
@@ -239,7 +239,7 @@
             "currency": null,
             "measure_kind": "stock",
             "precision": 0,
-            "source_id": "SRC-MIXUE-OMNI-OPS",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official",
             "note": "一线 2,906 + 新一线 10,696 + 二线 11,417"
           },
@@ -250,7 +250,7 @@
             "currency": null,
             "measure_kind": "stock",
             "precision": 0,
-            "source_id": "SRC-MIXUE-OMNI-OPS",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "stores_overseas": {
@@ -260,7 +260,7 @@
             "currency": null,
             "measure_kind": "stock",
             "precision": 0,
-            "source_id": "SRC-MIXUE-OMNI-OPS",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "h1_new_stores_opened": {
@@ -270,7 +270,7 @@
             "currency": null,
             "measure_kind": "flow",
             "precision": 0,
-            "source_id": "SRC-MIXUE-OMNI-OPS",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "h1_stores_closed": {
@@ -280,7 +280,7 @@
             "currency": null,
             "measure_kind": "flow",
             "precision": 0,
-            "source_id": "SRC-MIXUE-OMNI-OPS",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "franchisees_count": {
@@ -290,7 +290,7 @@
             "currency": null,
             "measure_kind": "stock",
             "precision": 0,
-            "source_id": "SRC-MIXUE-OMNI-OPS",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "goods_sales_revenue": {
@@ -388,7 +388,7 @@
             "currency": "CNY",
             "measure_kind": "flow",
             "precision": 4,
-            "source_id": "SRC-MIXUE-FINDB-26H1",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "goods_and_equip_revenue": {
@@ -398,7 +398,7 @@
             "currency": "CNY",
             "measure_kind": "flow",
             "precision": 4,
-            "source_id": "SRC-MIXUE-FINDB-26H1",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "franchise_service_revenue": {
@@ -408,7 +408,7 @@
             "currency": "CNY",
             "measure_kind": "flow",
             "precision": 4,
-            "source_id": "SRC-MIXUE-FINDB-26H1",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "gross_profit": {
@@ -418,7 +418,7 @@
             "currency": "CNY",
             "measure_kind": "flow",
             "precision": 4,
-            "source_id": "SRC-MIXUE-FINDB-26H1",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "attributable_net_profit": {
@@ -428,7 +428,7 @@
             "currency": "CNY",
             "measure_kind": "flow",
             "precision": 4,
-            "source_id": "SRC-MIXUE-FINDB-26H1",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           },
           "gaap_ocf": {
@@ -438,7 +438,7 @@
             "currency": "CNY",
             "measure_kind": "flow",
             "precision": 4,
-            "source_id": "SRC-MIXUE-FINDB-26H1",
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
             "tag": "official"
           }
         }
@@ -455,7 +455,18 @@
       "accessed_at": "2026-12-24",
       "url_or_locator": "references/mixue/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md",
       "filing_form": "HKEX 2026 Interim Report",
-      "excerpt": "2026-06-30 总资产 328.7462亿 = 负债 58.1129亿 + 权益 270.6333亿（母公司 267.3099亿 + NCI 3.3234亿）；零计息银行借款；租赁负债 2.2775亿；2026H1 营收 152.1580亿、营业利润 29.7742亿、OCF 20.4982亿；2026-11-06 派付特别股息 10.0599亿元（每股 2.65 元）。"
+      "excerpt": "2026-06-30 总资产 328.7462亿 = 负债 58.1129亿 + 权益 270.6333亿（母公司 267.3099亿 + NCI 3.3234亿）；零计息银行借款；租赁负债 2.2775亿；2026H1 营收 152.1580亿、营业利润 29.7742亿、OCF 20.4982亿；2026-06-30 全球门店 63,987 家；2026-11-06 派付特别股息 10.0599亿元（每股 2.65 元）。"
+    },
+    {
+      "source_id": "SRC-MIXUE-HKEX-2025AR",
+      "title": "蜜雪冰城股份有限公司《2025 年度报告》及《2025 全球发售招股章程》（FY2022A–FY2025A 审计财务报表与门店网络披露）",
+      "provider": "香港交易所披露易 (HKEXnews Official Filing)",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-04-24",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#hkex-2025ar-prospectus",
+      "filing_form": "HKEX 2025 Annual Report & Global Offering Prospectus",
+      "excerpt": "FY22A–FY25A 经审计营收 135.76/203.02/248.29/335.60 亿元、毛利 38.47/59.99/80.60/104.52 亿元、净利润 19.97/31.37/44.37/58.87 亿元、OCF 24.31/37.94/60.09/60.39 亿元；期末全球门店 28,983/37,565/46,479/59,823 家。"
     },
     {
       "source_id": "SRC-MIXUE-HKEX-MONTHLY-202611",
@@ -470,24 +481,23 @@
     },
     {
       "source_id": "SRC-MIXUE-FINDB-26H1",
-      "title": "蜜雪集团《2026中期報告》及 FIN 海外财务行情数据库深度财务表",
-      "provider": "港交所披露易 / 亿信数科 FIN 开放平台",
-      "authority_tier": "regulatory_filing",
+      "title": "FIN 海外财务行情数据库蜜雪集团结构化财务聚合表",
+      "provider": "亿信数科 FIN 开放平台",
+      "authority_tier": "fin_api",
       "published_at": "2026-08-28",
       "accessed_at": "2026-12-24",
       "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#16_findb_financials_deep",
-      "filing_form": "HKEX 2022A-2025A Annual Reports & 2026 Interim Report",
-      "excerpt": "2025A 营收 33,559.92 百万元、毛利 10,451.76 百万元、归母净利 5,886.70 百万元、OCF 6,039.03 百万元；2026H1 营收 15,215.80 百万元、归母净利 2,296.31 百万元、现金及理财合计 21,640.7 百万元，零计息银行借款。"
+      "excerpt": "FIN API 二次结构化聚合的蜜雪集团 2022A–2026H1 财务指标表。"
     },
     {
       "source_id": "SRC-MIXUE-OMNI-OPS",
-      "title": "蜜雪集团 2023A–2026H1 全量门店线级、加盟商与产能仓配经营数据库",
-      "provider": "HKEX 定期报告 / FIN ominigraphsearch:operation",
-      "authority_tier": "regulatory_filing",
+      "title": "FIN 经营指标库蜜雪集团 2023A–2026H1 门店线级与仓配指标聚合",
+      "provider": "FIN ominigraphsearch:operation",
+      "authority_tier": "fin_api",
       "published_at": "2026-08-28",
       "accessed_at": "2026-12-24",
       "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#18_omni_operation_full",
-      "excerpt": "2026H1 全球门店 63,987 家（内地 59,609 家：一线 2,906 / 新一线 10,696 / 二线 11,417 / 三线及以下 34,590；海外 4,378 家），加盟商 29,775 人，国内 31 仓，海外 9 国本地化仓配。"
+      "excerpt": "FIN API 聚合的蜜雪集团城市线级门店、闭店率与 31+9 国仓配经营数据。"
     },
     {
       "source_id": "SRC-MIXUE-PEERS-2612",

@@ -38,6 +38,7 @@
     {
       "id": "bridge_cash_deposits_wealth_mgmt",
       "label": "加：无受限现金、流动/非流动定期存款及 FVTPL 理财产品 (2026-06-30: 60.2794 + 75.1526 + 80.9606)",
+      "balance_sheet_slot": "cash_and_investments",
       "sign": 1,
       "cell": {
         "value": 216.3926,
@@ -53,6 +54,7 @@
     {
       "id": "bridge_zero_bank_debt",
       "label": "减：计息银行借款（《2026中期報告》核验：零计息银行借款）",
+      "balance_sheet_slot": "notes_and_bank_debt",
       "sign": -1,
       "cell": {
         "value": 0.0,
@@ -68,6 +70,7 @@
     {
       "id": "bridge_special_dividend_202611",
       "label": "减：2026-11-06 已除息派付特别股息（RMB 2.65/股 × 379,618,800 股 = 10.0599亿元）",
+      "balance_sheet_slot": "post_anchor_declared_dividend",
       "sign": -1,
       "cell": {
         "value": 10.0599,
@@ -83,6 +86,7 @@
     {
       "id": "bridge_ifrs16_lease_liabilities",
       "label": "减：IFRS 16 租赁负债（流动 0.9408亿 + 非流动 1.3367亿 = 2.2775亿；UFCF 未重复扣减租赁本金）",
+      "balance_sheet_slot": "lease_liabilities",
       "sign": -1,
       "cell": {
         "value": 2.2775,
@@ -98,6 +102,7 @@
     {
       "id": "bridge_minority_interest_nci",
       "label": "减：非控股股东权益 NCI（鲜啤福鹿家等非全资附属公司 3.3234亿元）",
+      "balance_sheet_slot": "non_controlling_interest",
       "sign": -1,
       "cell": {
         "value": 3.3234,

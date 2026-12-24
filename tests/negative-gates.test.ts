@@ -694,4 +694,249 @@ Consolidated Capital Expenditures (in $ millions)
     assert.equal(runGateA15([cpP2]).passed, false, 'P2 MUST fail A-15');
     assert.equal(runGateA16([cpP2]).passed, false, 'P2 MUST also fail A-16');
   });
+
+  it('N16 (NB1 & NB2): Diluted-share / benchmark scale tampering (K1-K9) AND open-set / duplicate EV bridge attacks (BR1-BR5) MUST ALL be caught', () => {
+    // K8/K9: current_diluted_shares scale 1e9 -> 1e8 (10x valuation explosion!)
+    const pK8 = clonePack('spacex-spcx');
+    pK8.meta.current_diluted_shares = { ...pK8.meta.current_diluted_shares, scale: 1e8 };
+    const a16K8 = runGateA16([compileCompanyPack(pK8)]);
+    assert.equal(a16K8.passed, false, 'K8 SpaceX diluted_shares scale tampering MUST fail A-16');
+    assert.ok(a16K8.errors.some((e) => e.includes('primary_benchmark_scale_mismatch')));
+
+    const pK9 = clonePack('mixue-02097');
+    pK9.meta.current_diluted_shares = { ...pK9.meta.current_diluted_shares, scale: 1e8 };
+    assert.equal(runGateA16([compileCompanyPack(pK9)]).passed, false, 'K9 Mixue diluted_shares scale MUST fail A-16');
+
+    // K1/K2/K3/K4: Driver, anchor BS, historical, and stub node scale tampering
+    const pK1 = clonePack('mixue-02097');
+    const divDrv = pK1.allNodes.get('d_special_dividend_2026h2_yi');
+    assert.ok(divDrv && divDrv.kind === 'driver');
+    divDrv.scale = 1e9;
+    assert.equal(runGateA16([compileCompanyPack(pK1)]).passed, false, 'K1 MUST fail A-16');
+
+    const pK2 = clonePack('spacex-spcx');
+    pK2.model.accounting.anchor_balance_sheet.cash_and_equivalents = {
+      ...pK2.model.accounting.anchor_balance_sheet.cash_and_equivalents,
+      scale: 1e6,
+    };
+    assert.equal(runGateA16([compileCompanyPack(pK2)]).passed, false, 'K2 MUST fail A-16');
+
+    // BR4: Duplicate cash bridge item (double-counting cash!) MUST throw at compile time
+    const pBR4 = clonePack('spacex-spcx');
+    const dupCash = structuredClone(pBR4.model.valuation.ev_to_equity_bridge[0]!);
+    dupCash.id = 'bridge_cash_and_mkt_sec_dup';
+    pBR4.model.valuation.ev_to_equity_bridge.push(dupCash);
+    assert.throws(() => compileCompanyPack(pBR4), /重复计入/, 'BR4 duplicate cash slot MUST throw');
+
+    // BR1 (distinct slot): Adding arbitrary +$500B unbenchmarked bridge item on distinct slot MUST fail A-16 closed-set check
+    const pBR1 = clonePack('spacex-spcx');
+    const extraItem = structuredClone(pBR1.model.valuation.ev_to_equity_bridge[0]!);
+    extraItem.id = 'bridge_other_strategic_investments';
+    extraItem.balance_sheet_slot = 'unconsolidated_investments';
+    extraItem.cell = { ...extraItem.cell, value: 500, tag: 'modeled' };
+    pBR1.model.valuation.ev_to_equity_bridge.push(extraItem);
+    const a16BR1 = runGateA16([compileCompanyPack(pBR1)]);
+    assert.equal(a16BR1.passed, false, 'BR1 unapproved extra bridge item MUST fail A-16');
+    assert.ok(a16BR1.errors.some((e) => e.includes('ev_bridge_unapproved_item')));
+
+    // BR3: Flipping cash sign +1 -> -1 MUST throw at compile time
+    const pBR3 = clonePack('spacex-spcx');
+    pBR3.model.valuation.ev_to_equity_bridge[0]!.sign = -1;
+    assert.throws(() => compileCompanyPack(pBR3), /符号不合法/, 'BR3 inverted slot sign MUST throw');
+  });
+
+  it('N17 (NB3): Self-declared authority_tier spoofing (T1/T3/S5), fin_api swap (S3/S4), and snapshot/operational tampering (S6-S8) MUST fail A-16', () => {
+    // T3: Flipping Mixue broker ZYP to regulatory_filing + re-tagging industry cells as audited MUST fail A-16 intersection rule
+    const pT3 = clonePack('mixue-02097');
+    pT3.meta.sources.find((s) => s.source_id === 'SRC-MIXUE-ZYP-2609')!.authority_tier =
+      'regulatory_filing';
+    pT3.model.accounting.historical_periods.FY22A!.da_total = {
+      ...pT3.model.accounting.historical_periods.FY22A!.da_total,
+      tag: 'audited',
+    };
+    const a16T3 = runGateA16([compileCompanyPack(pT3)]);
+    assert.equal(a16T3.passed, false, 'T3 self-declared regulatory_filing spoofing MUST fail A-16');
+
+    // S3: Swapping industry cell to fin_api source SRC-SPCX-SEC-26Q3 + tagging official MUST fail A-16
+    const pS3 = clonePack('spacex-spcx');
+    pS3.model.accounting.historical_periods.FY23A!.da_total = {
+      ...pS3.model.accounting.historical_periods.FY23A!.da_total,
+      tag: 'official',
+      source_id: 'SRC-SPCX-SEC-26Q3',
+    };
+    assert.equal(runGateA16([compileCompanyPack(pS3)]).passed, false, 'S3 fin_api as official MUST fail A-16');
+
+    // S6/S7/S8: Operational filing benchmarks (Starlink FY25A subs, Mixue FY25A stores, 2026H1 snapshot stores)
+    const pS6 = clonePack('spacex-spcx');
+    const subsNode = pS6.allNodes.get('d_starlink_subscribers_m');
+    assert.ok(subsNode && subsNode.kind === 'driver');
+    subsNode.historical_cells.FY25A = { ...subsNode.historical_cells.FY25A!, value: 13.35 };
+    assert.equal(runGateA16([compileCompanyPack(pS6)]).passed, false, 'S6 MUST fail A-16');
+
+    const pS8 = clonePack('mixue-02097');
+    pS8.meta.calendar.snapshots[0]!.metrics.stores_total = {
+      ...pS8.meta.calendar.snapshots[0]!.metrics.stores_total!,
+      value: 73987,
+    };
+    assert.equal(runGateA16([compileCompanyPack(pS8)]).passed, false, 'S8 MUST fail A-16');
+  });
+
+  it('N18 (NB4): AST vintage() proof MUST reject anchor multiplier (V1), dead-ref constant (V2), pool swap (V3), stub-only multiplier (V7) & double-count (V8)', () => {
+    // V1: anchor arg * 3 in forecast_expr
+    const pV1 = clonePack('spacex-spcx');
+    const satDa1 = pV1.allNodes.get('vintage_da_satellites');
+    assert.ok(satDa1 && satDa1.kind === 'series');
+    satDa1.forecast_expr = satDa1.forecast_expr.replace('d_anchor_ppe_sat_b,', 'd_anchor_ppe_sat_b * 3,');
+    assert.throws(() => compileCompanyPack(pV1), /第 4 参必须为纯标识符/, 'V1 MUST throw');
+
+    // V2: constant + 0 * anchor dead-ref
+    const pV2 = clonePack('spacex-spcx');
+    const satDa2 = pV2.allNodes.get('vintage_da_satellites');
+    assert.ok(satDa2 && satDa2.kind === 'series');
+    satDa2.forecast_expr = satDa2.forecast_expr.replace('d_anchor_ppe_sat_b,', '30,') + ' + 0 * d_anchor_ppe_sat_b';
+    assert.throws(() => compileCompanyPack(pV2), /顶层必须为单个 vintage/, 'V2 MUST throw');
+
+    // V7: stub_remainder_expr ONLY anchor * 5
+    const pV7 = clonePack('spacex-spcx');
+    const satDa7 = pV7.allNodes.get('vintage_da_satellites');
+    assert.ok(satDa7 && satDa7.kind === 'series' && satDa7.stub_remainder_expr);
+    satDa7.stub_remainder_expr = satDa7.stub_remainder_expr.replace('d_anchor_ppe_sat_b,', 'd_anchor_ppe_sat_b * 5,');
+    assert.throws(() => compileCompanyPack(pV7), /stub_remainder_expr.*第 4 参必须为纯标识符/, 'V7 MUST throw');
+
+    // V8: double-count two anchor pools inside vintage()
+    const pV8 = clonePack('spacex-spcx');
+    const aiDa8 = pV8.allNodes.get('vintage_da_ai_gpu');
+    assert.ok(aiDa8 && aiDa8.kind === 'series');
+    aiDa8.forecast_expr = aiDa8.forecast_expr.replace('d_anchor_ppe_ai_b,', 'd_anchor_ppe_ai_b + d_anchor_ppe_space_b,');
+    assert.throws(() => compileCompanyPack(pV8), /第 4 参必须为纯标识符/, 'V8 MUST throw');
+  });
+
+  it('N19 (NB5): Generic table auditor MUST catch all 13 extended layouts (N1-N13) AND emit ZERO false positives on GAAP/CN statements & FP1-FP11 traps', () => {
+    const attacks: Record<string, string> = {
+      N1_cell_suffix_B: `
+| Metric | FY24A | FY25A | Source |
+| --- | --- | --- | --- |
+| Total revenue | $14.0B | $18.7B | [audited] |
+| ├ Starlink | $7.6B | $95.0B | [official] |
+`,
+      N2_cell_suffix_yi: `
+| 指标 | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 88.0亿 | 102.0亿 | [审计实数] |
+| ├─ 人形机器人 | 9.1亿 | 960.0亿 | [官方披露] |
+`,
+      N3_1000x_jump: `
+| 指标 (百万元) | FY23A | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- | --- |
+| 研发费用 | 520 | 520000 | 610 | [审计实数] |
+`,
+      N4_10000x_jump: `
+| 指标 (亿元) | FY23A | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- | --- |
+| 销售费用 | 5.2 | 52000 | 6.1 | [审计实数] |
+`,
+      N5_hebing_not_exempt: `
+| 指标 (亿元) | FY23A | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- | --- |
+| 研发费用 | 5.2 | 52.0 | 6.1 | [审计实数] 合并利润表 |
+`,
+      N6_flat_top_total: `
+| 指标 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 88.0 | 102.0 | [审计实数] |
+| 人形机器人 | 910.0 | 1020.0 | [官方披露] |
+| 工业机械臂 | 70.0 | 80.0 | [官方披露] |
+`,
+      N7_endash_bullet: `
+| 指标 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 88.0 | 102.0 | [审计实数] |
+| – 人形机器人 | 910.0 | 1020.0 | [官方披露] |
+`,
+      N8_middot_bullet: `
+| 指标 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | 88.0 | 102.0 | [审计实数] |
+| · 人形机器人 | 910.0 | 1020.0 | [官方披露] |
+`,
+      N9_transposed: `
+| 年度 | 营业收入（亿元） | 其中：人形机器人（亿元） | 备注 |
+| --- | --- | --- | --- |
+| FY24A | 88.0 | 910.0 | [审计实数] |
+| FY25A | 102.0 | 1020.0 | [审计实数] |
+`,
+      N10_20x_spike_revert: `
+| 指标 (亿元) | FY23A | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- | --- |
+| 研发费用 | 5.2 | 104.0 | 6.1 | [审计实数] |
+`,
+      N11_approx_dazhi: `
+| 指标 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 海外收入 | 30.0 | 36.0 | [官方披露] 管理层称大致在 36 亿 |
+`,
+      N12_paren_negative_child: `
+| (US$ in millions) | FY24A | FY25A | Source |
+| --- | --- | --- | --- |
+| Operating income | 1,200 | 1,500 | [audited] |
+| ├ Starlink | 1,100 | 14,900 | [official] |
+| ├ Launch | (300) | (400) | [official] |
+`,
+      N13_fullwidth_digits: `
+| 指标 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 营业收入 | ８８.０ | １０２.０ | [审计实数] |
+| ├─ 人形机器人 | ９.１ | ９６０.０ | [官方披露] |
+`,
+    };
+    for (const [k, md] of Object.entries(attacks)) {
+      assert.ok(auditMagnitudeAndProvenance(md).length > 0, `Extended table attack ${k} MUST be caught`);
+    }
+
+    const cleanStatements: Record<string, string> = {
+      FP_USGAAP_IS_and_Negative_Deficit_Equity: `
+| (in millions) | Q3 2025 | Q3 2026 | Source |
+| --- | --- | --- | --- |
+| Revenue | 10,200 | 14,575 | [audited] 10-Q |
+| Cost of revenue | 5,100 | 6,800 | [audited] 10-Q |
+| Research and development | 2,000 | 2,600 | [audited] 10-Q |
+| Selling, general and administrative | 900 | 1,200 | [audited] 10-Q |
+| Total costs and expenses | 8,000 | 10,600 | [audited] 10-Q |
+| Operating income | 2,200 | 3,975 | [audited] 10-Q |
+
+| Equity ($M) | 2025-12-31 | 2026-09-30 | Source |
+| --- | --- | --- | --- |
+| Common stock | 10 | 13 | [audited] 10-Q |
+| Additional paid-in capital | 37,710 | 212,539 | [audited] 10-Q |
+| Accumulated deficit | (37,035) | (37,448) | [audited] 10-Q |
+| AOCI | 1,888 | 1,664 | [audited] 10-Q |
+| Total Shareholders' Equity | 2,573 | 176,768 | [audited] 10-Q |
+`,
+      FP_CN_Traditional_DualUnit_IS: `
+| 項目 | 2026H1 (RMB'000) | 2026H1 (億元) | 2025H1 (RMB'000) | 2025H1 (億元) | 備註 |
+| --- | --- | --- | --- | --- | --- |
+| 營業收入 | 15,215,804 | 152.1580 | 14,874,809 | 148.7481 | [審計實數] 中報 |
+| 銷售成本 | 10,586,111 | 105.8611 | 10,168,436 | 101.6844 | [審計實數] 中報 |
+| 毛利 | 4,629,693 | 46.2969 | 4,706,373 | 47.0637 | [審計實數] 中報 |
+| 銷售及分銷開支 | 1,122,937 | 11.2294 | 913,679 | 9.1368 | [審計實數] 中報 |
+| 行政開支 | 610,046 | 6.1005 | 437,650 | 4.3765 | [審計實數] 中報 |
+| 開支合計 | 1,732,983 | 17.3299 | 1,351,329 | 13.5133 | [審計實數] 中報 |
+`,
+      FP_Wording_Traps: `
+| 项目 (亿元) | FY24A | FY25A | 备注 |
+| --- | --- | --- | --- |
+| 供应链收入 | 120.0 | 142.0 | [审计实数] 年报 Note 4，上下游一体化供应链 |
+| 外币报表折算汇兑差额 | 0.3 | 0.4 | [审计实数] 年报综合收益表汇兑差额 |
+| 未分摊总部费用 | 3.0 | 3.4 | [审计实数] 10-K Note 18 分部附注 |
+| Depreciation | 12.0 | 15.0 | [audited] 10-K Note 5, estimated useful lives of 5-15 years |
+| 管理费用 | 12.0 | 11.0 | [官方披露] 年报：自动化改造节约 1.2 亿元人工成本 |
+| AI compute revenue | 0.9 | 9.5 | [audited] 10-K Note 18; Customer B contract commenced in FY25 |
+| Dividends paid | 5.0 | 6.0 | [audited] paid pro rata to all shareholders |
+`,
+    };
+    for (const [k, md] of Object.entries(cleanStatements)) {
+      const f = auditMagnitudeAndProvenance(md);
+      assert.equal(f.length, 0, `Clean statement ${k} MUST produce ZERO false positives, got: ${JSON.stringify(f)}`);
+    }
+  });
 });

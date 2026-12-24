@@ -88,7 +88,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -98,7 +98,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -108,7 +108,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -118,7 +118,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -212,7 +212,7 @@
           "currency": null,
           "measure_kind": "flow",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -222,7 +222,7 @@
           "currency": null,
           "measure_kind": "flow",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -232,7 +232,7 @@
           "currency": null,
           "measure_kind": "flow",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited",
           "note": "不含鲜啤福鹿家并购并表 1,354 家"
         }
@@ -244,7 +244,7 @@
         "currency": null,
         "measure_kind": "flow",
         "precision": 0,
-        "source_id": "SRC-MIXUE-OMNI-OPS",
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
         "tag": "official",
         "note": "2026H1 已新开加盟店 5,455 家"
       },

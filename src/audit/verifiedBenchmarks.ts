@@ -17,18 +17,26 @@ export interface VerifiedScalarBenchmark {
   readonly value: number;
   readonly tolerance: number;
   readonly allowedTags: readonly EvidenceTag[];
+  readonly expectedScale?: number;
+  readonly expectedUnit?: string;
+  readonly expectedCurrency?: string | null;
   readonly mustBeBacksolved?: boolean;
   readonly citation: string;
 }
 
 export interface CompanyPrimaryBenchmarkSuite {
   readonly slug: string;
+  readonly monetaryScale: number;
+  readonly reportingCurrency: string;
+  /**
+   * STRICT Primary Regulatory Filings ONLY (SEC EDGAR 10-Q/S-1, HKEX Interim/Annual/Monthly Return).
+   * Secondary FIN API / broker summaries are NEVER listed here (NB3).
+   */
   readonly regulatoryFilingSourceIds: readonly string[];
   /**
    * Driver nodes whose default_value is an exact officially disclosed filing anchor fact
    * (e.g. 2026-09-30 1.7 GW installed compute, 2026-06-30 store counts, 10.0599亿 special dividend),
-   * verified by BOTH driver ID AND exact numeric value + tolerance (B1 & W1-W3).
-   * ANY other driver node tagged "official" or "audited" fails A-16 (no self-declared history bypass!).
+   * verified by BOTH driver ID AND exact numeric value + scale + unit + tolerance (B1, W1-W3 & K1).
    */
   readonly disclosedOfficialDrivers: Readonly<Record<string, VerifiedScalarBenchmark>>;
   /**
@@ -37,6 +45,9 @@ export interface CompanyPrimaryBenchmarkSuite {
    */
   readonly disclosedAssetClassNbvs?: readonly string[];
   readonly dilutedShares: VerifiedScalarBenchmark;
+  readonly snapshotMetrics?: Readonly<
+    Record<string, Readonly<Record<string, VerifiedScalarBenchmark>>>
+  >;
   readonly anchorBalanceSheet: Readonly<Record<string, VerifiedScalarBenchmark>>;
   readonly stubRealizedStatements: Readonly<Record<string, VerifiedScalarBenchmark>>;
   readonly stubRealizedSegments?: Readonly<
@@ -48,11 +59,6 @@ export interface CompanyPrimaryBenchmarkSuite {
   >;
   readonly nodeHistoricalCells: Readonly<Record<string, VerifiedScalarBenchmark>>;
   readonly evBridgeItems?: Readonly<Record<string, VerifiedScalarBenchmark>>;
-  /**
-   * Locations that were strictly UNDISCLOSED in official regulatory filings and
-   * therefore MUST remain `value: null` (`status: "na"`) — any non-null number
-   * or `audited` / `official` claim here is an A-16 fabrication failure (B2 & N2).
-   */
   readonly undisclosedNodeCells: readonly string[];
   readonly undisclosedHistoricalAccountingCells: readonly string[];
 }
@@ -78,26 +84,43 @@ function aud(value: number, citation: string, tolerance: number = 1e-3): Verifie
 export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimaryBenchmarkSuite>> = {
   'spacex-spcx': {
     slug: 'spacex-spcx',
+    monetaryScale: 1e9,
+    reportingCurrency: 'USD',
     regulatoryFilingSourceIds: [
-      'SRC-SPCX-S1A-2026',
-      'SRC-SPCX-10Q-2026Q3',
-      'SRC-SPCX-SEC-26Q3',
       'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY',
+      'SRC-SPACEX-SEC-S1A-2026',
     ],
     disclosedOfficialDrivers: {
-      d_ai_stub_anchor_gw: off(
-        1.7,
-        'SEC 10-Q Q3 2026 MD&A 1.7 GW installed AI compute capacity at 2026-09-30',
-        1e-4,
-      ),
+      d_ai_stub_anchor_gw: {
+        value: 1.7,
+        tolerance: 1e-4,
+        allowedTags: ['official'],
+        expectedScale: 1,
+        expectedUnit: 'GW',
+        expectedCurrency: null,
+        citation: 'SEC 10-Q Q3 2026 MD&A 1.7 GW installed AI compute capacity at 2026-09-30',
+      },
     },
     disclosedAssetClassNbvs: [],
     dilutedShares: {
       value: 14.114,
       tolerance: 5e-4,
       allowedTags: ['official'],
+      expectedScale: 1e9,
+      expectedUnit: 'share',
+      expectedCurrency: null,
       citation:
         'SEC 10-Q Q3 2026 Cover Page (13.581064B Oct 15 basic) + Note 13 (0.533B TSM dilutive equivalents)',
+    },
+    snapshotMetrics: {
+      '2026Q3': {
+        revenue: off(14.575, 'SEC 10-Q Q3 2026 Revenue'),
+        space_revenue: off(1.767, 'SEC 10-Q Q3 2026 Space revenue'),
+        connectivity_revenue: off(5.248, 'SEC 10-Q Q3 2026 Connectivity revenue'),
+        si_revenue: off(7.56, 'SEC 10-Q Q3 2026 SI revenue'),
+        operating_income: off(2.791, 'SEC 10-Q Q3 2026 Operating income'),
+        sbc_total: off(2.363, 'SEC 10-Q Q3 2026 Total SBC'),
+      },
     },
     anchorBalanceSheet: {
       cash_and_equivalents: off(51.294, 'SEC 10-Q Q3 2026 Condensed Consolidated Balance Sheet'),
@@ -209,11 +232,15 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       },
     },
     stubNodeCells: {
-      in_orbit_active_sats: off(
-        11100,
-        'SEC 10-Q Q3 2026 MD&A >11,100 active Starlink satellites in LEO',
-        100,
-      ),
+      in_orbit_active_sats: {
+        value: 11100,
+        tolerance: 100,
+        allowedTags: ['official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'SEC 10-Q Q3 2026 MD&A >11,100 active Starlink satellites in LEO',
+      },
       vintage_da_satellites: off(2.574, 'SEC 10-Q Note 18 9M26 Connectivity PP&E D&A'),
       vintage_da_ai_gpu: off(5.332, 'SEC 10-Q Note 5 & 18 9M26 SI PP&E D&A'),
       vintage_da_space_facilities: off(0.509, 'SEC 10-Q Note 18 9M26 Space PP&E D&A'),
@@ -264,6 +291,24 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         mustBeBacksolved: true,
         citation: 'Back-solved FY25A SI revenue = 18.674 - 4.086 - 11.387 (MUST be modeled)',
       },
+      'd_starlink_subscribers_m@FY25A': {
+        value: 8.9,
+        tolerance: 0.05,
+        allowedTags: ['official', 'audited'],
+        expectedScale: 1e6,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'SEC Form S-1/424B4 MD&A FY2025 Period-End Starlink Consumer Subscribers (8.9M)',
+      },
+      'd_starlink_consumer_arpu@FY25A': {
+        value: 81.0,
+        tolerance: 0.5,
+        allowedTags: ['official', 'audited'],
+        expectedScale: 1,
+        expectedUnit: 'currency',
+        expectedCurrency: 'USD',
+        citation: 'SEC Form S-1/424B4 MD&A FY2025 Starlink Consumer ARPU ($81/mo)',
+      },
     },
     evBridgeItems: {
       bridge_cash_and_mkt_sec: off(
@@ -301,52 +346,122 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
 
   'mixue-02097': {
     slug: 'mixue-02097',
+    monetaryScale: 1e8,
+    reportingCurrency: 'CNY',
     regulatoryFilingSourceIds: [
       'SRC-MIXUE-HKEX-2025AR',
-      'SRC-MIXUE-HKEX-2026H1',
       'SRC-MIXUE-HKEX-2026H1-INTERIM',
       'SRC-MIXUE-HKEX-MONTHLY-202611',
-      'SRC-MIXUE-FINDB-26H1',
-      'SRC-MIXUE-OMNI-OPS',
     ],
     disclosedOfficialDrivers: {
-      d_h1_2026_stores_tier12: off(
-        25019,
-        'HKEX 2026 Interim Report 2026-06-30 Tier 1/New-Tier-1/Tier 2 stores (2,906 + 10,696 + 11,417)',
-        1,
-      ),
-      d_h1_2026_stores_tier3: off(
-        34590,
-        'HKEX 2026 Interim Report 2026-06-30 Tier 3 & below stores',
-        1,
-      ),
-      d_h1_2026_stores_overseas: off(
-        4378,
-        'HKEX 2026 Interim Report 2026-06-30 Overseas stores',
-        1,
-      ),
-      d_h1_2026_new_open_total: off(
-        5455,
-        'HKEX 2026 Interim Report 2026H1 New stores opened',
-        1,
-      ),
-      d_h1_2026_closed_total: off(
-        1289,
-        'HKEX 2026 Interim Report 2026H1 Stores closed',
-        1,
-      ),
-      d_special_dividend_2026h2_yi: off(
-        10.0599,
-        'HKEX Special Dividend Announcement paid 2026-11-06 (RMB 2.65/sh * 379,618,800)',
-        0.01,
-      ),
+      d_h1_2026_stores_tier12: {
+        value: 25019,
+        tolerance: 1,
+        allowedTags: ['official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation:
+          'HKEX 2026 Interim Report 2026-06-30 Tier 1/New-Tier-1/Tier 2 stores (2,906 + 10,696 + 11,417)',
+      },
+      d_h1_2026_stores_tier3: {
+        value: 34590,
+        tolerance: 1,
+        allowedTags: ['official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2026 Interim Report 2026-06-30 Tier 3 & below stores',
+      },
+      d_h1_2026_stores_overseas: {
+        value: 4378,
+        tolerance: 1,
+        allowedTags: ['official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2026 Interim Report 2026-06-30 Overseas stores',
+      },
+      d_h1_2026_new_open_total: {
+        value: 5455,
+        tolerance: 1,
+        allowedTags: ['official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2026 Interim Report 2026H1 New stores opened',
+      },
+      d_h1_2026_closed_total: {
+        value: 1289,
+        tolerance: 1,
+        allowedTags: ['official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2026 Interim Report 2026H1 Stores closed',
+      },
+      d_special_dividend_2026h2_yi: {
+        value: 10.0599,
+        tolerance: 0.01,
+        allowedTags: ['official'],
+        expectedScale: 1e8,
+        expectedUnit: 'currency',
+        expectedCurrency: 'CNY',
+        citation: 'HKEX Special Dividend Announcement paid 2026-11-06 (RMB 2.65/sh * 379,618,800)',
+      },
     },
     disclosedAssetClassNbvs: [],
     dilutedShares: {
       value: 0.3796188,
       tolerance: 1e-7,
       allowedTags: ['official'],
+      expectedScale: 1e9,
+      expectedUnit: 'share',
+      expectedCurrency: null,
       citation: 'HKEX Monthly Return Nov 2026 (379,618,800 issued shares = 0.3796188B)',
+    },
+    snapshotMetrics: {
+      '2026H1': {
+        revenue: off(152.158, 'HKEX 2026 Interim Report 2026H1 Revenue'),
+        gross_profit: off(46.2969, 'HKEX 2026 Interim Report 2026H1 Gross profit'),
+        profit_for_period: off(23.1927, 'HKEX 2026 Interim Report 2026H1 Profit for the period'),
+        stores_total: {
+          value: 63987,
+          tolerance: 1,
+          allowedTags: ['official'],
+          expectedScale: 1,
+          expectedUnit: '1',
+          expectedCurrency: null,
+          citation: 'HKEX 2026 Interim Report 2026-06-30 Total global stores',
+        },
+        stores_tier12: {
+          value: 25019,
+          tolerance: 1,
+          allowedTags: ['official'],
+          expectedScale: 1,
+          expectedUnit: '1',
+          expectedCurrency: null,
+          citation: 'HKEX 2026 Interim Report 2026-06-30 Tier 1/New-Tier-1/Tier 2 stores',
+        },
+        stores_tier3_below: {
+          value: 34590,
+          tolerance: 1,
+          allowedTags: ['official'],
+          expectedScale: 1,
+          expectedUnit: '1',
+          expectedCurrency: null,
+          citation: 'HKEX 2026 Interim Report 2026-06-30 Tier 3 & below stores',
+        },
+        stores_overseas: {
+          value: 4378,
+          tolerance: 1,
+          allowedTags: ['official'],
+          expectedScale: 1,
+          expectedUnit: '1',
+          expectedCurrency: null,
+          citation: 'HKEX 2026 Interim Report 2026-06-30 Overseas stores',
+        },
+      },
     },
     anchorBalanceSheet: {
       cash_and_equivalents: off(60.2794, 'HKEX 2026 Interim Report Cash and cash equivalents'),
@@ -581,12 +696,53 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         'HKEX 2025 Annual Report Note 4 Franchise revenue',
         0.05,
       ),
+      'c_stores_tier12@FY25A': {
+        value: 23237,
+        tolerance: 1,
+        allowedTags: ['audited', 'official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2025 Annual Report 2025-12-31 Tier 1/New-Tier-1/Tier 2 stores',
+      },
+      'c_stores_tier3@FY25A': {
+        value: 32119,
+        tolerance: 1,
+        allowedTags: ['audited', 'official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2025 Annual Report 2025-12-31 Tier 3 & below stores',
+      },
+      'c_stores_overseas@FY25A': {
+        value: 4467,
+        tolerance: 1,
+        allowedTags: ['audited', 'official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2025 Annual Report 2025-12-31 Overseas stores',
+      },
+      'global_stores_total@FY25A': {
+        value: 59823,
+        tolerance: 1,
+        allowedTags: ['audited', 'official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2025 Annual Report 2025-12-31 Global total stores',
+      },
     },
     evBridgeItems: {
       bridge_cash_deposits_wealth_mgmt: off(
         216.3926,
         'HKEX 2026 Interim Report Unrestricted cash (60.2794) + time deposits (75.1526) + FVTPL (80.9606)',
         0.02,
+      ),
+      bridge_zero_bank_debt: off(
+        0.0,
+        'HKEX 2026 Interim Report Zero interest-bearing bank borrowings',
+        1e-4,
       ),
       bridge_special_dividend_202611: off(
         -10.0599,

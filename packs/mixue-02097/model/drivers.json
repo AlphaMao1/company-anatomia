@@ -226,7 +226,7 @@
       "default_value": 25019,
       "historical_cells": {},
       "mechanism": "锁定 2026 中报实数（一线 2,906 + 新一线 10,696 + 二线 11,417 = 25,019 家）。",
-      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official"
     },
     {
@@ -241,7 +241,7 @@
       "default_value": 34590,
       "historical_cells": {},
       "mechanism": "锁定 2026 中报三线及以下城市门店实数 34,590 家。",
-      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official"
     },
     {
@@ -256,7 +256,7 @@
       "default_value": 4378,
       "historical_cells": {},
       "mechanism": "锁定 2026 中报海外门店实数 4,378 家。",
-      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official"
     },
     {
@@ -271,7 +271,7 @@
       "default_value": 5455,
       "historical_cells": {},
       "mechanism": "锁定 2026H1 已新开门店 5,455 家，供 FY26E 残缺年新店设备收入精确衔接。",
-      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official"
     },
     {
@@ -286,7 +286,7 @@
       "default_value": 1289,
       "historical_cells": {},
       "mechanism": "锁定 2026H1 已发生闭店 1,289 家。",
-      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official"
     },
     {
@@ -926,7 +926,7 @@
           "currency": null,
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "official"
         }
       },
@@ -1151,7 +1151,7 @@
           "currency": null,
           "measure_kind": "flow",
           "precision": 1,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -1161,7 +1161,7 @@
           "currency": null,
           "measure_kind": "flow",
           "precision": 1,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -1570,7 +1570,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -1580,7 +1580,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -1590,7 +1590,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -1600,7 +1600,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -1627,7 +1627,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -1637,7 +1637,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -1647,7 +1647,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -1657,7 +1657,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -1684,7 +1684,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -1694,7 +1694,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -1704,7 +1704,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -1714,7 +1714,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },

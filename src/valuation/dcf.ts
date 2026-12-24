@@ -12,7 +12,7 @@ import {
   TaggedCell,
 } from '../engine/types.js';
 import { MetaJson } from '../schema/meta.js';
-import { ValuationShard } from '../schema/model.js';
+import { EV_BRIDGE_SLOT_EXPECTED_SIGN, ValuationShard } from '../schema/model.js';
 
 /**
  * Segment SOTP + Transparent Expandable Fade Period DCF Valuation Kernel (A-17, I1, I6, I8, B8):
@@ -460,8 +460,29 @@ export function runSegmentSotpValuation(
   const monetaryScale = accounting.scale;
   const evToEquityBridge: EvToEquityBridgeRow[] = [];
   let netBridgeAdjustment = 0;
+  const seenBridgeIds = new Set<string>();
+  const seenBridgeSlots = new Set<string>();
+  const anchorBs = accounting.anchorBalanceSheetState;
 
   for (const item of valShard.ev_to_equity_bridge) {
+    // NB2: Reject duplicate bridge IDs, duplicate BS slots, or inverted slot signs (prevents double-counting cash!)
+    if (seenBridgeIds.has(item.id)) {
+      throw new Error(`EV->Equity 股权桥存在重复项 ID "${item.id}"`);
+    }
+    seenBridgeIds.add(item.id);
+    if (seenBridgeSlots.has(item.balance_sheet_slot)) {
+      throw new Error(
+        `EV->Equity 股权桥资产负债表槽位 "${item.balance_sheet_slot}" 被重复计入 ("${item.id}")`,
+      );
+    }
+    seenBridgeSlots.add(item.balance_sheet_slot);
+    const expSign = EV_BRIDGE_SLOT_EXPECTED_SIGN[item.balance_sheet_slot];
+    if (item.sign !== expSign) {
+      throw new Error(
+        `EV->Equity 股权桥项 "${item.id}" 槽位 "${item.balance_sheet_slot}" 符号不合法: 期望 ${expSign}，实际 ${item.sign}`,
+      );
+    }
+
     // L6: Strict currency, unit AND scale validation on every EV-to-Equity bridge cell
     if (
       item.cell.unit !== 'currency' ||
@@ -473,6 +494,48 @@ export function runSegmentSotpValuation(
       );
     }
     const rawVal = item.cell.value ?? 0;
+    if (rawVal < -1e-9) {
+      throw new Error(
+        `EV->Equity 股权桥项 "${item.id}" cell.value (${rawVal}) 必须为非负数（方向由 sign 控制）`,
+      );
+    }
+
+    // General anchor BS ceiling check (prevents arbitrary unbacked cash/investment inflation even without benchmarks!)
+    const capTol = 1e-3;
+    if (item.balance_sheet_slot === 'cash_and_investments') {
+      const maxCashPool =
+        anchorBs.cashAndEquivalents + anchorBs.shortTermInvestments + anchorBs.otherNonCurrentAssets;
+      if (rawVal > maxCashPool + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥现金项 "${item.id}" (${rawVal}) 超过锚点资产负债表可动用现金/理财/定存上限 (${maxCashPool})`,
+        );
+      }
+    } else if (item.balance_sheet_slot === 'notes_and_bank_debt') {
+      if (rawVal > anchorBs.notesAndBankDebt + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥债务项 "${item.id}" (${rawVal}) 超过锚点 BS notes_and_bank_debt (${anchorBs.notesAndBankDebt})`,
+        );
+      }
+    } else if (item.balance_sheet_slot === 'sale_leaseback_debt') {
+      if (rawVal > anchorBs.saleLeasebackDebt + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥售后回租项 "${item.id}" (${rawVal}) 超过锚点 BS sale_leaseback_debt (${anchorBs.saleLeasebackDebt})`,
+        );
+      }
+    } else if (item.balance_sheet_slot === 'lease_liabilities') {
+      if (rawVal > anchorBs.leaseLiabilities + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥租赁负债项 "${item.id}" (${rawVal}) 超过锚点 BS lease_liabilities (${anchorBs.leaseLiabilities})`,
+        );
+      }
+    } else if (item.balance_sheet_slot === 'non_controlling_interest') {
+      if (rawVal > anchorBs.nonControllingInterest + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥少数股东权益项 "${item.id}" (${rawVal}) 超过锚点 BS non_controlling_interest (${anchorBs.nonControllingInterest})`,
+        );
+      }
+    }
+
     const normalizedVal = (rawVal * item.cell.scale) / monetaryScale;
     const signed = item.sign * normalizedVal;
     netBridgeAdjustment += signed;
@@ -488,8 +551,21 @@ export function runSegmentSotpValuation(
 
   const equityValueReporting = enterpriseValueTotal + netBridgeAdjustment;
 
+  // NB1: Validate current_diluted_shares unit/currency/scale before dividing equity value!
+  if (
+    meta.current_diluted_shares.unit !== 'share' ||
+    meta.current_diluted_shares.currency !== null ||
+    meta.current_diluted_shares.value === null ||
+    meta.current_diluted_shares.value <= 0 ||
+    !Number.isFinite(meta.current_diluted_shares.scale) ||
+    meta.current_diluted_shares.scale <= 0
+  ) {
+    throw new Error(
+      `meta.current_diluted_shares 单位/量纲非法: unit="${meta.current_diluted_shares.unit}", currency="${meta.current_diluted_shares.currency}", value=${meta.current_diluted_shares.value}, scale=${meta.current_diluted_shares.scale}`,
+    );
+  }
   // Current fully diluted shares (SBC deducted once: zero future share dilution multiplier!)
-  const rawShares = meta.current_diluted_shares.value ?? 1;
+  const rawShares = meta.current_diluted_shares.value;
   const totalSharesCount = rawShares * meta.current_diluted_shares.scale;
   const currentDilutedSharesBillions = totalSharesCount / 1e9;
 

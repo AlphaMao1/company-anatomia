@@ -605,10 +605,39 @@ export const SegmentValuationSpecSchema = z
   })
   .strict();
 
+export const EvBridgeBalanceSheetSlotSchema = z
+  .enum([
+    'cash_and_investments',
+    'notes_and_bank_debt',
+    'sale_leaseback_debt',
+    'lease_liabilities',
+    'non_controlling_interest',
+    'post_anchor_declared_dividend',
+    'preferred_stock',
+    'unconsolidated_investments',
+    'other_debt_like',
+  ])
+  .describe('EV->Equity 股权桥唯一资产负债表映射槽位（每个槽位至多使用一次，结构性杜绝重复计入现金或漏扣债务）');
+
+export type EvBridgeBalanceSheetSlot = z.infer<typeof EvBridgeBalanceSheetSlotSchema>;
+
+export const EV_BRIDGE_SLOT_EXPECTED_SIGN: Readonly<Record<EvBridgeBalanceSheetSlot, 1 | -1>> = {
+  cash_and_investments: 1,
+  unconsolidated_investments: 1,
+  notes_and_bank_debt: -1,
+  sale_leaseback_debt: -1,
+  lease_liabilities: -1,
+  non_controlling_interest: -1,
+  post_anchor_declared_dividend: -1,
+  preferred_stock: -1,
+  other_debt_like: -1,
+};
+
 export const EvBridgeItemSchema = z
   .object({
     id: z.string().min(1),
     label: z.string().min(1),
+    balance_sheet_slot: EvBridgeBalanceSheetSlotSchema,
     sign: z
       .union([z.literal(1), z.literal(-1)])
       .describe('+1 表示加回股权价值（如现金），-1 表示从 EV 扣除（如债务/特别股息/少数股东权益）'),
@@ -696,6 +725,34 @@ export const ValuationShardSchema = z
         path: ['strategic_factors'],
       });
     }
+    const seenIds = new Set<string>();
+    const seenSlots = new Set<string>();
+    val.ev_to_equity_bridge.forEach((item, idx) => {
+      if (seenIds.has(item.id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `EV->Equity 股权桥存在重复项 ID "${item.id}"`,
+          path: ['ev_to_equity_bridge', idx, 'id'],
+        });
+      }
+      seenIds.add(item.id);
+      if (seenSlots.has(item.balance_sheet_slot)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `EV->Equity 股权桥资产负债表槽位 "${item.balance_sheet_slot}" 被重复计入`,
+          path: ['ev_to_equity_bridge', idx, 'balance_sheet_slot'],
+        });
+      }
+      seenSlots.add(item.balance_sheet_slot);
+      const expSign = EV_BRIDGE_SLOT_EXPECTED_SIGN[item.balance_sheet_slot];
+      if (item.sign !== expSign) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `EV->Equity 股权桥项 "${item.id}" 槽位 "${item.balance_sheet_slot}" 符号必须为 ${expSign}（实际为 ${item.sign}）`,
+          path: ['ev_to_equity_bridge', idx, 'sign'],
+        });
+      }
+    });
   });
 
 export type ValuationShard = z.infer<typeof ValuationShardSchema>;

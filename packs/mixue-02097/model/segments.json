@@ -18,7 +18,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -28,7 +28,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -38,7 +38,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -48,7 +48,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -85,7 +85,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -95,7 +95,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -105,7 +105,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -115,7 +115,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -152,7 +152,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -162,7 +162,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -172,7 +172,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -182,7 +182,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -219,7 +219,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -229,7 +229,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -239,7 +239,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -249,7 +249,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 4,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -454,7 +454,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
@@ -464,7 +464,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
@@ -474,7 +474,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
@@ -484,7 +484,7 @@
           "currency": "CNY",
           "measure_kind": "flow",
           "precision": 2,
-          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
       },
@@ -881,7 +881,7 @@
       "measure_kind": "flow",
       "historical_cells": {},
       "stub_realized_cell": {
-        "value": 0.0,
+        "value": 0,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",

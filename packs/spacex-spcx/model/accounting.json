@@ -538,7 +538,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "cogs": {
@@ -560,7 +560,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "rd_expense": {
@@ -570,7 +570,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "sga_expense": {
@@ -580,7 +580,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "impairment_expense": {
@@ -590,7 +590,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
         "note": "SEC L97: $3.8bn impairment of X intangibles"
       },
@@ -601,7 +601,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "interest_income": {
@@ -659,7 +659,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "da_total": {
@@ -679,7 +679,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "gaap_ocf": {
@@ -689,7 +689,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "capex": {
@@ -699,7 +699,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "fcf": {
@@ -709,7 +709,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "cash_and_investments": {
@@ -719,7 +719,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
         "na_reason": "undisclosed"
       },
@@ -730,7 +730,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
         "na_reason": "undisclosed"
       },
@@ -741,7 +741,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
         "na_reason": "undisclosed"
       },
@@ -752,7 +752,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
         "na_reason": "undisclosed"
       },
@@ -763,7 +763,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "other_operating_income_net": {
@@ -787,7 +787,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "cogs": {
@@ -809,7 +809,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "rd_expense": {
@@ -819,7 +819,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "sga_expense": {
@@ -829,7 +829,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "impairment_expense": {
@@ -839,7 +839,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "operating_income": {
@@ -849,7 +849,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "interest_income": {
@@ -907,7 +907,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "da_total": {
@@ -929,7 +929,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "gaap_ocf": {
@@ -939,7 +939,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "capex": {
@@ -949,7 +949,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "fcf": {
@@ -959,7 +959,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "cash_and_investments": {
@@ -969,7 +969,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "total_debt": {
@@ -979,7 +979,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "total_assets": {
@@ -1011,7 +1011,7 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "other_operating_income_net": {
@@ -1057,7 +1057,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "rd_expense": {
@@ -1067,7 +1067,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "sga_expense": {
@@ -1077,7 +1077,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "impairment_expense": {
@@ -1087,7 +1087,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "operating_income": {
@@ -1175,7 +1175,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "gaap_ocf": {
@@ -1185,7 +1185,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "capex": {
@@ -1205,7 +1205,7 @@
         "currency": "USD",
         "measure_kind": "flow",
         "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
       "cash_and_investments": {

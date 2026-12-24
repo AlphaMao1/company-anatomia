@@ -10,6 +10,7 @@ import {
 import { CompiledCompanyPack } from '../runtime/evaluatePack.js';
 import { CellMetadata } from '../schema/cell.js';
 import { LoadedCompanyPack } from '../schema/loader.js';
+import { EV_BRIDGE_SLOT_EXPECTED_SIGN } from '../schema/model.js';
 import { ValveSpec } from '../schema/valves.js';
 import { runUnifiedJointScenarioValuation } from '../valuation/jointScenario.js';
 import {
@@ -742,6 +743,7 @@ export interface AnomalyFinding {
     | 'child_exceeds_parent'
     | 'unexplained_10x_column_jump'
     | 'unexplained_100x_column_jump'
+    | 'unexplained_order_of_magnitude_jump'
     | 'backsolved_laundered_as_official';
   readonly message: string;
 }
@@ -776,23 +778,25 @@ export function detectFinancialMagnitudeAndTagAnomalies(
 
 function detectMonetaryUnitScaleFromLabel(label: string): number | null {
   if (
-    /(?:十亿|\$B\b|(?:US|HK|RMB|CNY|USD|HKD)\$?\s*bn\b|\b(?:USD|HKD|RMB|CNY)\s*B\b|\bbn\b|Billions?\b|in\s+billions)/i.test(
+    /(?:十[亿億]|\$B\b|(?:US|HK|RMB|CNY|USD|HKD)\$?\s*bn\b|\b(?:USD|HKD|RMB|CNY)\s*B\b|\bbn\b|Billions?\b|in\s+billions)/i.test(
       label,
     )
   ) {
     return 1e9;
   }
-  if (/(?:亿元|亿美元|亿港元|亿人民币|人民币亿|亿(?![股颗人户次]))/.test(label)) return 1e8;
+  if (/(?:[亿億]元|[亿億]美元|[亿億]港元|[亿億]人民[币幣]|人民[币幣][亿億]|[亿億](?![股颗顆人户戶次]))/.test(label)) {
+    return 1e8;
+  }
   if (
-    /(?:百万|\$M\b|(?:US|HK|RMB|CNY|USD|HKD)\$?\s*m[n]?\b|\b(?:USD|HKD|RMB|CNY)\s*M\b|Millions?\b|in\s+millions)/i.test(
+    /(?:百[万萬]|\$M\b|(?:US|HK|RMB|CNY|USD|HKD)\$?\s*m[n]?\b|\b(?:USD|HKD|RMB|CNY)\s*M\b|Millions?\b|in\s+millions)/i.test(
       label,
     )
   ) {
     return 1e6;
   }
-  if (/(?:万元|万美元|万港元)/.test(label)) return 1e4;
+  if (/(?:[万萬]元|[万萬]美元|[万萬]港元)/.test(label)) return 1e4;
   if (
-    /(?:千元|人民币千元|千美元|千港元|(?:RMB|CNY|HK\$|US\$|\$)\s*'?\s*000\b|thousands?\b|in\s+thousands)/i.test(
+    /(?:千元|人民[币幣]千元|千美元|千港元|(?:RMB|CNY|HK\$|US\$|\$)\s*'?\s*000\b|thousands?\b|in\s+thousands)/i.test(
       label,
     )
   ) {
@@ -855,8 +859,17 @@ function periodBucketKind(rawHeader: string): 'fy' | 'q' | 'h' | 'ttm' | 'other'
   return 'other';
 }
 
-function parseTableNumericCell(rawCell: string): { value: number; hasApprox: boolean } | null {
-  const stripped = rawCell
+function normalizeFullWidthDigits(s: string): string {
+  return s
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/．/g, '.')
+    .replace(/，/g, ',');
+}
+
+function parseTableNumericCell(
+  rawCell: string,
+): { value: number; unitScale: number | null; hasApprox: boolean } | null {
+  const stripped = normalizeFullWidthDigits(rawCell)
     .replace(/\*+/g, '')
     .replace(/,/g, '')
     .replace(/\u00A0/g, ' ')
@@ -868,22 +881,50 @@ function parseTableNumericCell(rawCell: string): { value: number; hasApprox: boo
   ) {
     return null;
   }
-  const hasLeadingApprox = /^(?:[~≈]|(?<![合签履违预])约\s*|approx\.?\s*|roughly\s+|about\s+)/i.test(
+
+  const hasLeadingApprox = /^(?:[~≈]|(?<![合签履违预节])约\s*|approx\.?\s*|roughly\s+|about\s+)/i.test(
     stripped,
   );
-  const hasTrailingApprox = /(?:左右|上下|余|多)$/.test(stripped);
+  const hasTrailingApprox = /(?:左右|(?<=\d\s*)上下(?!游)|余|多)$/.test(stripped);
   const hasApprox = hasLeadingApprox || hasTrailingApprox;
 
-  const cleaned = stripped
-    .replace(/^(?:[~≈]|(?<![合签履违预])约\s*|approx\.?\s*|roughly\s+|about\s+)/i, '')
-    .replace(/^(?:US\$|HK\$|RMB|CNY|USD|HKD|[¥￥$€£])\s*/i, '')
+  let cleaned = stripped
+    .replace(/^(?:[~≈]|(?<![合签履违预节])约\s*|approx\.?\s*|roughly\s+|about\s+)/i, '')
     .replace(/\s*(?:左右|上下|余|多)$/, '')
     .trim();
 
-  const m = cleaned.match(/^([+-]?\d+(?:\.\d+)?)$/);
-  if (!m) return null;
-  const num = Number(m[1]);
-  return Number.isFinite(num) ? { value: num, hasApprox } : null;
+  // Support accounting parentheses for negative numbers: (300), ($300M), $(300)
+  let negMultiplier = 1;
+  if (/^\(.+\)$/.test(cleaned)) {
+    negMultiplier = -1;
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  cleaned = cleaned.replace(/^(?:US\$|HK\$|RMB|CNY|USD|HKD|[¥￥$€£])\s*/i, '').trim();
+  if (/^\(.+\)$/.test(cleaned)) {
+    negMultiplier = -1;
+    cleaned = cleaned.slice(1, -1).trim();
+  }
+
+  // Optional inline unit suffix directly attached to the cell ($14.0B, 960.0亿, 152.16億, 120M, etc.)
+  let unitScale: number | null = null;
+  const suffixMatch = cleaned.match(
+    /^([+-]?\d+(?:\.\d+)?)\s*(十[亿億]美元|十[亿億]|bn|B|[亿億]美元|[亿億]港元|[亿億]人民[币幣]|[亿億]元|[亿億]|百[万萬]美元|百[万萬]|mn|M|[万萬]元|[万萬]美元|[万萬]港元|[万萬]|千元|千美元|千港元|千|K)?$/i,
+  );
+  if (!suffixMatch) return null;
+  const rawNum = Number(suffixMatch[1]);
+  if (!Number.isFinite(rawNum)) return null;
+  const suf = suffixMatch[2];
+  if (suf) {
+    const sufUp = suf.toUpperCase();
+    if (sufUp === 'B' || sufUp === 'BN' || /^十[亿億]/.test(suf)) unitScale = 1e9;
+    else if (/^[亿億]/.test(suf)) unitScale = 1e8;
+    else if (sufUp === 'M' || sufUp === 'MN' || /^百[万萬]/.test(suf)) unitScale = 1e6;
+    else if (/^[万萬]/.test(suf)) unitScale = 1e4;
+    else if (sufUp === 'K' || suf.startsWith('千')) unitScale = 1e3;
+  }
+
+  return { value: negMultiplier * rawNum, unitScale, hasApprox };
 }
 
 function countLeadingIndentUnits(rawCell: string): number {
@@ -914,29 +955,59 @@ interface ParsedMarkdownRow {
   readonly isChildRow: boolean;
   readonly parentRowIndex: number | null;
   readonly isMonetaryAggregateRow: boolean;
-  readonly valuesByCol: ReadonlyArray<{ value: number; hasApprox: boolean } | null>;
+  readonly valuesByCol: ReadonlyArray<{
+    value: number;
+    unitScale: number | null;
+    hasApprox: boolean;
+  } | null>;
   readonly noteText: string;
 }
 
+function isSubtotalLineLabel(label: string): boolean {
+  return /(?:^subtotal\b|\bsubtotal:|小计|现金及.*小计)/i.test(label.trim());
+}
+
+function isRowSemanticallyCompatibleWithTotal(
+  candidateLabel: string,
+  totalLabel: string,
+): boolean {
+  const tot = totalLabel.trim();
+  const cand = candidateLabel.trim();
+  // A Costs/Expenses total NEVER owns top-line Revenue or Gross Profit rows
+  if (/(?:cost|expense|开支|费用)/i.test(tot)) {
+    if (/(?:^revenue\b|total\s+revenue|营业收入|营业总收入|^收入$|营收|毛利|gross\s+profit|营业成本|销售成本|operating\s+income|营业利润|净利润)/i.test(cand)) {
+      if (/(?:cost\s+of\s+revenue|销售成本|营业成本)/i.test(cand) && /cost/i.test(tot)) {
+        return true;
+      }
+      return false;
+    }
+  }
+  // A Gross Profit total does NOT own Revenue
+  if (/(?:毛利|gross\s+profit)/i.test(tot)) {
+    if (/(?:营业收入|总计营业收入|^收入$|revenue)/i.test(cand)) return false;
+  }
+  // A Shareholders' Equity total does NOT own Liabilities or Mezzanine Preferred Stock
+  if (/(?:equity|股东权益|所有者权益)/i.test(tot)) {
+    if (/(?:liabilit|mezzanine|redeemable.*preferred|负债|夹层)/i.test(cand)) return false;
+  }
+  return true;
+}
+
+function resolveCellBaseAmount(
+  cell: { value: number; unitScale: number | null; hasApprox: boolean } | null | undefined,
+  colScale: number,
+): number | null {
+  if (!cell) return null;
+  return cell.value * (cell.unitScale ?? colScale);
+}
+
 const TABLE_BACKSOLVE_OR_APPROX_RE =
-  /(?:差额倒推|差额|倒推|估算|推算|校准|分摊|(?<!股份|股票|股权|拆股)拆分(?!后口径)|(?<!股份|股票|股权)分拆|待补齐|待.*原件|(?<![合签履违预解续要特])约(?=\s*(?:为|计|莫|略)?\s*(?:[¥￥$€£]|US\$|HK\$|RMB|CNY)?\s*\d)|左右|上下|~|≈|backsolv|back-solv|plug|estimated?|approx|\broughly\b|\babout\s+(?:[A-Z]{0,3}\$?\s*)?\d|\bderived\s+from\b|\bcalculated\s+as\b|\btotal\s+less\b|pro\s*rata|implied|interpolat)/i;
+  /(?:差额倒推|(?<!汇兑|折算|外币)差额|倒推|估算|推算|校准|(?<!未)分摊(?:至|口径|比例)?|按.*分摊|(?<!股份|股票|股权|拆股)拆分(?!后口径)|(?<!股份|股票|股权)分拆|待补齐|待.*原件|(?<![合签履违预解续要特节制公条誓爽邀婉简])约(?=\s*(?:为|计|莫|略)?\s*(?:[¥￥$€£]|US\$|HK\$|RMB|CNY)?\s*\d)|大致|粗略|左右|(?<=\d\s*)上下(?!游)|~|≈|backsolv|back-solv|plug|\bestimated?\b(?!\s+useful\s+li(?:fe|ves)|\s+credit\s+loss)|approx|\broughly\b|\babout\s+(?:[A-Z]{0,3}\$?\s*)?\d|\bderived\s+from\b|\bcalculated\s+as\b|\btotal\s+less\b|allocated?\s+pro\s*rata|pro\s*rata\s+by\s+(?:gross|cost|share|weight)|implied|interpolat)/i;
 
 /**
- * Generic, ZERO-HARDCODING financial Markdown & Pack magnitude/provenance auditor (B7.1, R3, B3 & N3):
- * Works on ANY company, ANY metric names, and ANY Chinese/English table formatting:
- * 1. Infers monetary scale from table cell-0, ANY column header (`FY25A（亿元）`, `(US$ bn)`, `HK$m`),
- *    ANY preceding line within the current section (`单位：人民币千元`, `(in $ millions)`), or section headings;
- * 2. NEVER gates same-table `child > parent` or column-jump checks on unit detection (unitless relative
- *    comparison works even when unit is omitted or exotic);
- * 3. Recognizes ALL common parent-child table hierarchies: tree symbols (`├└↳`), bullets (`- `, `• `),
- *    Chinese/English sub-item prefixes (`其中：`, `含：`, `包括：`, `of which:`, `o/w`, `incl.`),
- *    numbered sub-items (`（1）`, `(2)`, `①`), leading whitespace/NBSP indentation, AND bottom Total rows
- *    (`营业收入合计` / `Total`) placed AFTER their component rows;
- * 4. Detects `child > 1.05 * parent` AND `sum(positive sibling children) > 1.05 * parent`;
- * 5. Detects unexplained `≈10×` (`[7.5x, 13.5x]`) AND `≈100×` (`[75x, 135x]`) adjacent-column jumps;
- * 6. Detects back-solved / approximate (`约 12`, `30左右`, `roughly`, `about $3B`, `derived from`, `~`, `≈`,
- *    `差额`, `estimated`) claims laundered under `[官方披露]` / `[审计实数]` / `official` / `audited`,
- *    with ZERO false positives on `合约负债` / `签约` / `股份拆分`!
+ * Generic, ZERO-HARDCODING financial Markdown & Pack magnitude/provenance auditor (B7.1, R3, B3, NB5 & N3):
+ * Works on ANY company, ANY metric names, and ANY Chinese/English table formatting — with ZERO false
+ * positives on real SEC Form 10-Q / HKEX Interim Reports / standard GAAP & Chinese income statements!
  */
 export function auditMagnitudeAndProvenance(
   markdownText: string,
@@ -1027,7 +1098,7 @@ export function auditMagnitudeAndProvenance(
           currentParentIdx !== null &&
           /^(?:[（(]\s*\d+\s*[）)]|[①②③④⑤⑥⑦⑧⑨⑩])/.test(cleanLabel);
         const isLabeledChild =
-          /^(?:[├└↳]|├─|└─|-\s+|•\s+|其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|o\/w[:：]?\s+|incl(?:uding)?\.?\s*[:：]?)/i.test(
+          /^(?:[├└↳]|├─|└─|[-–—•·▪▫]\s+|其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|o\/w[:：]?\s+|incl(?:uding)?\.?\s*[:：]?)/i.test(
             cleanLabel,
           ) || isNumberedSubItem;
         const isIndentedChild =
@@ -1035,7 +1106,7 @@ export function auditMagnitudeAndProvenance(
         const isChildRow = isLabeledChild || isIndentedChild;
         const stripTreeLabel = cleanLabel
           .replace(
-            /^(?:[├└↳]|├─|└─|-\s+|•\s+|其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|o\/w[:：]?\s+|incl(?:uding)?\.?\s*[:：]?|[（(]\s*\d+\s*[）)]\s*|[①②③④⑤⑥⑦⑧⑨⑩]\s*)/i,
+            /^(?:[├└↳]|├─|└─|[-–—•·▪▫]\s+|其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|o\/w[:：]?\s+|incl(?:uding)?\.?\s*[:：]?|[（(]\s*\d+\s*[）)]\s*|[①②③④⑤⑥⑦⑧⑨⑩]\s*)/i,
             '',
           )
           .trim();
@@ -1068,7 +1139,7 @@ export function auditMagnitudeAndProvenance(
         idx++;
       }
 
-      // Audit 1: Provenance / backsolve / approximate laundering in table rows (R3 & B3)
+      // Audit 1: Provenance / backsolve / approximate laundering in table rows (R3, B3 & NB5)
       for (const row of parsedRows) {
         const combinedBadgeScope = `${row.noteText} ${row.rawLabel}`;
         const hasOfficialBadge = /\[(?:官方披露|审计实数)\]|\b(?:official|audited)\b/i.test(
@@ -1085,8 +1156,42 @@ export function auditMagnitudeAndProvenance(
         }
       }
 
+      // Audit 1b: Transposed table hierarchy (e.g. | 年度 | 营业收入（亿元） | 其中：人形机器人（亿元） |)
+      for (let c = 1; c < periodCols.length; c++) {
+        const curHdr = periodCols[c]!.rawHeader;
+        const isTransposedChildCol =
+          /^(?:其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|o\/w[:：]?\s+)/i.test(curHdr);
+        if (!isTransposedChildCol) continue;
+        // Find nearest preceding non-child column header
+        let parentColIdx = c - 1;
+        while (
+          parentColIdx >= 0 &&
+          /^(?:其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|o\/w[:：]?\s+)/i.test(
+            periodCols[parentColIdx]!.rawHeader,
+          )
+        ) {
+          parentColIdx--;
+        }
+        if (parentColIdx < 0) continue;
+        const parentCol = periodCols[parentColIdx]!;
+        const childCol = periodCols[c]!;
+        const pScale = parentCol.colUnitScale ?? tableUnitScale ?? 1;
+        const cScale = childCol.colUnitScale ?? tableUnitScale ?? 1;
+        for (const row of parsedRows) {
+          const pBase = resolveCellBaseAmount(row.valuesByCol[parentCol.colIdx], pScale);
+          const cBase = resolveCellBaseAmount(row.valuesByCol[childCol.colIdx], cScale);
+          if (pBase !== null && cBase !== null && pBase > 0 && cBase > pBase * 1.05) {
+            const ratio = cBase / pBase;
+            findings.push({
+              id: `md_transposed_child_gt_parent_r${row.rowIndex}_c${c}`,
+              code: ratio >= 2.5 && ratio <= 25 ? 'child_exceeds_parent_10x' : 'child_exceeds_parent',
+              message: `转置表行 "${row.cleanLabel}" 子列 "${childCol.rawHeader}" (${cBase.toExponential(3)}) > 父列 "${parentCol.rawHeader}" (${pBase.toExponential(3)}) (${ratio.toFixed(2)}x)`,
+            });
+          }
+        }
+      }
+
       // Audit 2: Table hierarchy child > parent & sibling sum > parent
-      // Runs REGARDLESS of whether an explicit monetary unit was parsed (unitless same-column comparison!)
       const childrenByParent = new Map<number, ParsedMarkdownRow[]>();
       for (const row of parsedRows) {
         if (row.isChildRow && row.parentRowIndex !== null) {
@@ -1096,27 +1201,162 @@ export function auditMagnitudeAndProvenance(
         }
       }
 
-      // Support Bottom-Total layout (e.g. component rows followed by "营业收入合计" / "Total"):
-      // When a non-child bottom-total row has no downward children, bind preceding sibling rows in the block!
+      // NB5 Clean Bottom-Total Binding (Zero false positives on real 10-Q/GAAP/CN statements!):
+      // Only binds a semantically compatible contiguous suffix whose sum reconciles to the Total row
+      // in >= 1 column (within +-3%) OR forms a valid <=105% partition in >= 1 column!
+      const evalSubsetMatch = (
+        subset: readonly ParsedMarkdownRow[],
+        totalRow: ParsedMarkdownRow,
+      ): { exactMatchCols: number; validPartitionCols: number } => {
+        let exactMatchCols = 0;
+        let validPartitionCols = 0;
+        for (const pCol of periodCols) {
+          const colScale = pCol.colUnitScale ?? tableUnitScale ?? 1;
+          const tBase = resolveCellBaseAmount(totalRow.valuesByCol[pCol.colIdx], colScale);
+          if (tBase === null || tBase <= 0) continue;
+          let sum = 0;
+          let count = 0;
+          let hasNeg = false;
+          let maxPos = 0;
+          for (const r of subset) {
+            const v = resolveCellBaseAmount(r.valuesByCol[pCol.colIdx], colScale);
+            if (v !== null) {
+              sum += v;
+              count++;
+              if (v < 0) hasNeg = true;
+              else if (v > maxPos) maxPos = v;
+            }
+          }
+          if (count === 0) continue;
+          if (Math.abs(sum - tBase) <= Math.max(1e-6, Math.abs(tBase) * 0.03)) {
+            exactMatchCols++;
+            validPartitionCols++;
+          } else if (!hasNeg && sum > 0 && sum <= tBase * 1.05 && maxPos <= tBase * 1.05) {
+            validPartitionCols++;
+          }
+        }
+        return { exactMatchCols, validPartitionCols };
+      };
+
+      const bottomTotalIndices: number[] = [];
       let blockStartIdx = 0;
       for (let rIdx = 0; rIdx < parsedRows.length; rIdx++) {
         const row = parsedRows[rIdx]!;
-        if (!row.isChildRow && isBottomTotalRowLabel(row.cleanLabel)) {
-          if (!childrenByParent.has(rIdx)) {
-            const precedingSiblings = parsedRows
+        if (!row.isChildRow && isBottomTotalRowLabel(row.cleanLabel) && !isSubtotalLineLabel(row.cleanLabel)) {
+          bottomTotalIndices.push(rIdx);
+          if (!childrenByParent.has(rIdx) && rIdx > blockStartIdx) {
+            const rawBlock = parsedRows
               .slice(blockStartIdx, rIdx)
               .filter(
                 (prev) =>
                   !prev.isChildRow &&
                   prev.isMonetaryAggregateRow &&
                   !isBottomTotalRowLabel(prev.cleanLabel) &&
-                  !childrenByParent.has(prev.rowIndex),
+                  !childrenByParent.has(prev.rowIndex) &&
+                  isRowSemanticallyCompatibleWithTotal(prev.cleanLabel, row.cleanLabel),
               );
-            if (precedingSiblings.length >= 1) {
-              childrenByParent.set(rIdx, precedingSiblings);
+            const noSubtotals = rawBlock.filter((r) => !isSubtotalLineLabel(r.cleanLabel));
+
+            // Generate candidate contiguous suffixes from noSubtotals (and if there was an earlier
+            // bottom-total in this table, also test [prevTotal, ...noSubtotals] for Grand Total rows!)
+            const candidates: ParsedMarkdownRow[][] = [];
+            for (let start = 0; start < noSubtotals.length; start++) {
+              candidates.push(noSubtotals.slice(start));
+            }
+            if (bottomTotalIndices.length >= 2) {
+              const prevTotRow = parsedRows[bottomTotalIndices[bottomTotalIndices.length - 2]!]!;
+              if (
+                prevTotRow.isMonetaryAggregateRow &&
+                isRowSemanticallyCompatibleWithTotal(prevTotRow.cleanLabel, row.cleanLabel)
+              ) {
+                candidates.push([prevTotRow, ...noSubtotals]);
+              }
+            }
+
+            let bestExact: { subset: ParsedMarkdownRow[]; score: number } | null = null;
+            let bestPartition: { subset: ParsedMarkdownRow[]; score: number } | null = null;
+
+            for (const cand of candidates) {
+              if (cand.length === 0) continue;
+              const stats = evalSubsetMatch(cand, row);
+              if (
+                stats.exactMatchCols > 0 &&
+                (!bestExact ||
+                  stats.exactMatchCols > bestExact.score ||
+                  (stats.exactMatchCols === bestExact.score &&
+                    cand.length > bestExact.subset.length))
+              ) {
+                bestExact = { subset: cand, score: stats.exactMatchCols };
+              }
+              if (
+                stats.validPartitionCols > 0 &&
+                (!bestPartition ||
+                  cand.length > bestPartition.subset.length ||
+                  (cand.length === bestPartition.subset.length &&
+                    stats.validPartitionCols > bestPartition.score))
+              ) {
+                bestPartition = { subset: cand, score: stats.validPartitionCols };
+              }
+            }
+
+            const chosen = bestExact?.subset ?? bestPartition?.subset ?? null;
+            if (chosen && chosen.length >= 1) {
+              childrenByParent.set(rIdx, chosen);
             }
           }
           blockStartIdx = rIdx + 1;
+        }
+      }
+
+      // Audit 2b: Flat Top-Total Revenue 10x detector (catches N6_flat_top_total when flat segment rows
+      // sit under a top "营业收入" / "Total revenue" row without indentation/bullets and blow up 2.5x–25x!)
+      if (
+        childrenByParent.size === 0 &&
+        bottomTotalIndices.length === 0 &&
+        parsedRows.length >= 2
+      ) {
+        const firstRow = parsedRows[0]!;
+        const isExplicitTopRev =
+          !firstRow.isChildRow &&
+          firstRow.isMonetaryAggregateRow &&
+          /^(?:集团合并总营业收入|营业总收入|营业收入|总收入|总计营业收入|Total\s+revenue|Revenue)$/i.test(
+            firstRow.cleanLabel,
+          );
+        if (isExplicitTopRev) {
+          for (let rIdx = 1; rIdx < parsedRows.length; rIdx++) {
+            const cand = parsedRows[rIdx]!;
+            if (
+              !cand.isMonetaryAggregateRow ||
+              /(?:资产|负债|权益|市值|估值|流水|GMV|订单|Backlog|Asset|Liabilit|Equity|Cap)/i.test(
+                cand.cleanLabel,
+              )
+            ) {
+              continue;
+            }
+            let comparableCols = 0;
+            let tenXCols = 0;
+            let firstHit: { header: string; cBase: number; pBase: number; ratio: number } | null = null;
+            for (const pCol of periodCols) {
+              const colScale = pCol.colUnitScale ?? tableUnitScale ?? 1;
+              const pBase = resolveCellBaseAmount(firstRow.valuesByCol[pCol.colIdx], colScale);
+              const cBase = resolveCellBaseAmount(cand.valuesByCol[pCol.colIdx], colScale);
+              if (pBase !== null && cBase !== null && pBase > 0 && cBase > 0) {
+                comparableCols++;
+                const ratio = cBase / pBase;
+                if (ratio >= 2.5 && ratio <= 25) {
+                  tenXCols++;
+                  if (!firstHit) firstHit = { header: pCol.rawHeader, cBase, pBase, ratio };
+                }
+              }
+            }
+            if (comparableCols >= 1 && tenXCols === comparableCols && firstHit) {
+              findings.push({
+                id: `md_flat_top_total_10x_${cand.rowIndex}_${firstHit.header}`,
+                code: 'child_exceeds_parent_10x',
+                message: `${firstHit.header} 平铺分部行 "${cand.cleanLabel}" (${firstHit.cBase.toExponential(3)}) 超过顶部总营收 "${firstRow.cleanLabel}" (${firstHit.pBase.toExponential(3)}) 达 ${firstHit.ratio.toFixed(2)}x（疑似 ×10 量纲错位）`,
+              });
+            }
+          }
         }
       }
 
@@ -1126,26 +1366,34 @@ export function auditMagnitudeAndProvenance(
 
         for (const pCol of periodCols) {
           const colScale = pCol.colUnitScale ?? tableUnitScale ?? 1;
-          const pCell = parentRow.valuesByCol[pCol.colIdx];
-          if (!pCell || pCell.value <= 0) continue;
-          const parentBase = pCell.value * colScale;
+          const parentBase = resolveCellBaseAmount(parentRow.valuesByCol[pCol.colIdx], colScale);
+          if (parentBase === null || parentBase <= 0) continue;
 
-          let positiveChildrenSum = 0;
-          let allChildrenPositive = true;
+          let netChildrenSum = 0;
+          let absNegativeSiblings = 0;
           let hasAnyChild = false;
+          const childEntries: Array<{ child: ParsedMarkdownRow; childBase: number }> = [];
 
           for (const child of children) {
             if (!child.isMonetaryAggregateRow) continue;
-            const cCell = child.valuesByCol[pCol.colIdx];
-            if (!cCell) continue;
+            const childBase = resolveCellBaseAmount(child.valuesByCol[pCol.colIdx], colScale);
+            if (childBase === null) continue;
             hasAnyChild = true;
-            const childBase = cCell.value * colScale;
+            netChildrenSum += childBase;
             if (childBase < 0) {
-              allChildrenPositive = false;
-            } else {
-              positiveChildrenSum += childBase;
+              absNegativeSiblings += Math.abs(childBase);
             }
-            if (childBase > parentBase * 1.05) {
+            childEntries.push({ child, childBase });
+          }
+
+          // NB5 Exact Algebraic Negative-Sibling Guard:
+          // Individual child may legitimately exceed parentBase by up to |sum(negative siblings)|
+          // (e.g. APIC 212.55B > Equity 176.77B because Accumulated Deficit is -37.45B -> 212.55 <= 214.22!).
+          // Meanwhile a 10x typo like Starlink 14,900 with Launch -400 vs Operating Income 1,500 STILL fails
+          // because 14,900 > (1,500 + 400) * 1.05 = 1,995 AND netChildrenSum 14,500 > 1,500 * 1.05!
+          const maxLegitimateSingleChild = parentBase + absNegativeSiblings;
+          for (const { child, childBase } of childEntries) {
+            if (childBase > maxLegitimateSingleChild * 1.05) {
               const ratio = childBase / parentBase;
               findings.push({
                 id: `md_table_child_gt_parent_${child.rowIndex}_${pCol.rawHeader}`,
@@ -1155,63 +1403,88 @@ export function auditMagnitudeAndProvenance(
             }
           }
 
-          if (
-            hasAnyChild &&
-            allChildrenPositive &&
-            positiveChildrenSum > parentBase * 1.05
-          ) {
-            const ratio = positiveChildrenSum / parentBase;
+          if (hasAnyChild && netChildrenSum > parentBase * 1.05) {
+            const ratio = netChildrenSum / parentBase;
             findings.push({
               id: `md_table_children_sum_gt_parent_${pIdx}_${pCol.rawHeader}`,
               code: ratio >= 2.5 && ratio <= 25 ? 'child_exceeds_parent_10x' : 'child_exceeds_parent',
-              message: `${pCol.rawHeader} "${parentRow.cleanLabel}" 下属子分部之和 (${positiveChildrenSum.toExponential(3)}) 超过父项合计 (${parentBase.toExponential(3)}) 达 ${ratio.toFixed(2)}x`,
+              message: `${pCol.rawHeader} "${parentRow.cleanLabel}" 下属子分部净和 (${netChildrenSum.toExponential(3)}) 超过父项合计 (${parentBase.toExponential(3)}) 达 ${ratio.toFixed(2)}x`,
             });
           }
         }
       }
 
-      // Audit 3: Adjacent comparable column unexplained ≈10× OR ≈100× jump in same row
+      // Audit 3: Adjacent comparable column unexplained power-of-10 (10x/100x/1000x/10000x)
+      // OR transient spike-and-revert (>= 5x up AND >= 5x back down) jump!
       for (const row of parsedRows) {
-        for (let c = 1; c < periodCols.length; c++) {
-          const prevCol = periodCols[c - 1]!;
-          const curCol = periodCols[c]!;
+        // Note: Do NOT exempt standard statement names ("合并报表"/"合并利润表")!
+        const hasBusinessJumpExplanation =
+          /(?:并表|收购|并购|重组|跃升|爆发|扭亏|首年|爬坡|扩产|commenced|ramped|acquisit|merged|launch(?:ed)?\s+in)/i.test(
+            row.noteText,
+          );
+        if (hasBusinessJumpExplanation) continue;
+
+        const comparableVals: Array<{ col: (typeof periodCols)[number]; valBase: number; rawVal: number }> = [];
+        for (const col of periodCols) {
+          if (col.bucketKind === 'other' || col.bucketKind === 'ttm') continue;
+          const cell = row.valuesByCol[col.colIdx];
+          const valBase = resolveCellBaseAmount(cell, col.colUnitScale ?? tableUnitScale ?? 1);
+          if (cell && valBase !== null && valBase > 0) {
+            comparableVals.push({ col, valBase, rawVal: cell.value });
+          }
+        }
+
+        const flaggedPairs = new Set<string>();
+        for (let i = 1; i < comparableVals.length; i++) {
+          const prev = comparableVals[i - 1]!;
+          const cur = comparableVals[i]!;
+          if (prev.col.bucketKind !== cur.col.bucketKind) continue;
+          const ratio = Math.max(cur.valBase / prev.valBase, prev.valBase / cur.valBase);
+          if (ratio < 7.2) continue;
+          const log10 = Math.log10(ratio);
+          const nearestPow = Math.round(log10);
+          if (nearestPow >= 1 && Math.abs(log10 - nearestPow) <= 0.14) {
+            const pairKey = `${prev.col.rawHeader}_${cur.col.rawHeader}`;
+            flaggedPairs.add(pairKey);
+            const code =
+              nearestPow === 1
+                ? 'unexplained_10x_column_jump'
+                : nearestPow === 2
+                  ? 'unexplained_100x_column_jump'
+                  : 'unexplained_order_of_magnitude_jump';
+            findings.push({
+              id: `md_col_pow10_jump_${row.rowIndex}_${pairKey}`,
+              code,
+              message: `表格行 "${row.cleanLabel}" 在相邻同口径期间 ${prev.col.rawHeader} (${prev.rawVal}) -> ${cur.col.rawHeader} (${cur.rawVal}) 发生未解释的 ${ratio.toFixed(2)}x (≈10^${nearestPow}×) 量级跳变`,
+            });
+          }
+        }
+
+        // Transient spike-and-revert check (e.g. 5.2 -> 104.0 -> 6.1 = 20x spike that immediately reverts!)
+        for (let i = 1; i + 1 < comparableVals.length; i++) {
+          const prev = comparableVals[i - 1]!;
+          const cur = comparableVals[i]!;
+          const next = comparableVals[i + 1]!;
           if (
-            prevCol.bucketKind === 'other' ||
-            prevCol.bucketKind === 'ttm' ||
-            prevCol.bucketKind !== curCol.bucketKind
+            prev.col.bucketKind !== cur.col.bucketKind ||
+            cur.col.bucketKind !== next.col.bucketKind
           ) {
             continue;
           }
-          const prevCell = row.valuesByCol[prevCol.colIdx];
-          const curCell = row.valuesByCol[curCol.colIdx];
-          if (!prevCell || !curCell || prevCell.value <= 0 || curCell.value <= 0) continue;
-          const prevScale = prevCol.colUnitScale ?? tableUnitScale ?? 1;
-          const curScale = curCol.colUnitScale ?? tableUnitScale ?? 1;
-          const prevValBase = prevCell.value * prevScale;
-          const curValBase = curCell.value * curScale;
-          const ratio = Math.max(curValBase / prevValBase, prevValBase / curValBase);
-          const hasBusinessJumpExplanation =
-            /(?:并表|合并|收购|重组|跃升|爆发|扭亏|首年|爬坡|扩产)/i.test(row.noteText);
-          if (!hasBusinessJumpExplanation) {
-            if (ratio >= 7.5 && ratio <= 13.5) {
-              findings.push({
-                id: `md_col_10x_jump_${row.rowIndex}_${prevCol.rawHeader}_${curCol.rawHeader}`,
-                code: 'unexplained_10x_column_jump',
-                message: `表格行 "${row.cleanLabel}" 在相邻同口径期间 ${prevCol.rawHeader} (${prevCell.value}) -> ${curCol.rawHeader} (${curCell.value}) 发生未解释的 ${ratio.toFixed(2)}x (≈10×) 量级跳变`,
-              });
-            } else if (ratio >= 75 && ratio <= 135) {
-              findings.push({
-                id: `md_col_100x_jump_${row.rowIndex}_${prevCol.rawHeader}_${curCol.rawHeader}`,
-                code: 'unexplained_100x_column_jump',
-                message: `表格行 "${row.cleanLabel}" 在相邻同口径期间 ${prevCol.rawHeader} (${prevCell.value}) -> ${curCol.rawHeader} (${curCell.value}) 发生未解释的 ${ratio.toFixed(2)}x (≈100×) 量级跳变`,
-              });
-            }
+          const upRatio = cur.valBase / prev.valBase;
+          const downRatio = cur.valBase / next.valBase;
+          const pairKey = `${prev.col.rawHeader}_${cur.col.rawHeader}`;
+          if (upRatio >= 5.0 && downRatio >= 5.0 && !flaggedPairs.has(pairKey)) {
+            findings.push({
+              id: `md_col_spike_revert_${row.rowIndex}_${pairKey}`,
+              code: 'unexplained_order_of_magnitude_jump',
+              message: `表格行 "${row.cleanLabel}" 在 ${cur.col.rawHeader} (${cur.rawVal}) 相对前后期间 (${prev.rawVal} / ${next.rawVal}) 发生未解释的 ${upRatio.toFixed(1)}x 孤立尖峰回落`,
+            });
           }
         }
       }
 
       // Audit 4: Inline note sub-item unit-translation mismatch against table parent values
-      // (Requires a resolved monetary unit scale on the column to compare against explicit $B/亿元 mentions)
       const effectiveTableHasScale =
         tableUnitScale !== null || periodCols.some((pc) => pc.colUnitScale !== null);
       if (effectiveTableHasScale) {
@@ -1236,7 +1509,6 @@ export function auditMagnitudeAndProvenance(
           for (const clause of clauses) {
             if (/(?:指引|预测|目标|市值|估值|募资|发行|订单|Backlog)/i.test(clause)) continue;
 
-            // Locate which period alias in this table is referenced by this clause
             let matchedCol: (typeof periodCols)[number] | undefined;
             for (const [alias, colObj] of aliasToCol.entries()) {
               if (alias.length < 3) continue;
@@ -1284,10 +1556,10 @@ export function auditMagnitudeAndProvenance(
               }
 
               const parentCell = parentCandidateRow?.valuesByCol[matchedCol.colIdx];
-              if (!parentCandidateRow || !parentCell || parentCell.value <= 0) continue;
+              const parentBase = resolveCellBaseAmount(parentCell, matchedColScale);
+              if (!parentCandidateRow || parentBase === null || parentBase <= 0) continue;
 
               const childBase = rawNum * mentionScale;
-              const parentBase = parentCell.value * matchedColScale;
               if (childBase > parentBase * 1.05) {
                 const ratio = childBase / parentBase;
                 findings.push({
@@ -1326,26 +1598,84 @@ export function scanSpaceXFaultyMarkdownForAnomalies(markdownText: string): Anom
 }
 
 const BACKSOLVE_OR_ESTIMATE_NOTE_RE =
-  /(?:差额倒推|差额|倒推|估算|推算|校准|分摊|按.*拆分|(?<!股份|股票|股权|拆股)拆分(?!后口径)|(?<!股份|股票|股权)分拆|按.*周转率|待.*10-Q.*补齐|待.*原件.*补齐|待补齐|(?<![合签履违预解续要特])约(?=\s*(?:为|计|莫|略)?\s*(?:[¥￥$€£]|US\$|HK\$|RMB|CNY)?\s*\d)|左右|上下|~|≈|人为编造|backsolv|back-solv|plug|estimated?|approx|\broughly\b|\bderived\s+from\b|pro\s*rata|allocated\s+(?:pro\s*rata|by)|implied|interpolat)/i;
+  /(?:差额倒推|(?<!汇兑|折算|外币)差额|倒推|估算|推算|校准|(?<!未)分摊(?:至|口径|比例)?|按.*分摊|按.*拆分|(?<!股份|股票|股权|拆股)拆分(?!后口径)|(?<!股份|股票|股权)分拆|按.*周转率|待.*10-Q.*补齐|待.*原件.*补齐|待补齐|(?<![合签履违预解续要特节制公条誓爽邀婉简])约(?=\s*(?:为|计|莫|略)?\s*(?:[¥￥$€£]|US\$|HK\$|RMB|CNY)?\s*\d)|大致|粗略|左右|(?<=\d\s*)上下(?!游)|~|≈|人为编造|backsolv|back-solv|plug|\bestimated?\b(?!\s+useful\s+li(?:fe|ves)|\s+credit\s+loss)|approx|\broughly\b|\bderived\s+from\b|allocated?\s+pro\s*rata|pro\s*rata\s+by\s+(?:gross|cost|share|weight)|allocated\s+by|implied|interpolat)/i;
+
+const SUSPECT_NON_REGULATORY_PROVIDER_RE =
+  /(?:证券|研究所|研报|broker|blog|自媒体|亿信数科|FIN\s*开放平台|ominigraph|modeling\s+framework|quantitative\s+modeling)/i;
+
+const VALID_FILING_FORM_RE =
+  /(?:10-[KQ]|20-F|40-F|S-1|424B|6-K|8-K|Annual\s+Report|Interim\s+Report|Prospectus|Monthly\s+Return|FF301|年报|中期报告|招股书|公告)/i;
 
 function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyFinding[] {
   const findings: AnomalyFinding[] = [];
   const { meta, model } = pack;
   const benchmark = VERIFIED_PRIMARY_BENCHMARKS[meta.slug];
+  const sourceById = new Map(meta.sources.map((s) => [s.source_id, s]));
   const sourceTierById = new Map(meta.sources.map((s) => [s.source_id, s.authority_tier]));
-  const regSources = new Set(benchmark?.regulatoryFilingSourceIds ?? []);
+
+  // NB3: INTERSECTION trust model — NEVER trust self-declared authority_tier='regulatory_filing' blindly!
+  // On benchmarked packs, a source is trusted as regulatory_filing IF AND ONLY IF BOTH declared in meta.sources
+  // AND explicitly listed in benchmark.regulatoryFilingSourceIds. Any unapproved source claiming regulatory_filing fails!
+  const benchRegSet = benchmark ? new Set(benchmark.regulatoryFilingSourceIds) : null;
+  const trustedRegSources = new Set<string>();
   for (const s of meta.sources) {
-    if (s.authority_tier === 'regulatory_filing') regSources.add(s.source_id);
+    if (s.authority_tier !== 'regulatory_filing') continue;
+    if (benchRegSet !== null) {
+      if (!benchRegSet.has(s.source_id)) {
+        findings.push({
+          id: `${meta.slug}:source:${s.source_id}:unapproved_regulatory_tier`,
+          code: 'backsolved_laundered_as_official',
+          message: `[${meta.slug}] 来源 "${s.source_id}" (${s.provider}) 自声明为 regulatory_filing，但不在一手核验法定原件白名单 [${Array.from(benchRegSet).join(', ')}] 内`,
+        });
+      } else {
+        trustedRegSources.add(s.source_id);
+      }
+    } else {
+      // Unbenchmarked future pack: enforce filing_form & reject broker/blog/FIN-API providers
+      const isSuspectProvider = SUSPECT_NON_REGULATORY_PROVIDER_RE.test(
+        `${s.provider} ${s.title}`,
+      );
+      const hasValidForm = VALID_FILING_FORM_RE.test(s.filing_form ?? '');
+      if (isSuspectProvider || !hasValidForm) {
+        findings.push({
+          id: `${meta.slug}:source:${s.source_id}:invalid_regulatory_filing_card`,
+          code: 'backsolved_laundered_as_official',
+          message: `[${meta.slug}] 来源 "${s.source_id}" 自声明为 regulatory_filing 但提供方/文书类型不合法 (provider="${s.provider}", filing_form="${s.filing_form ?? ''}")`,
+        });
+      } else {
+        trustedRegSources.add(s.source_id);
+      }
+    }
   }
+
   const disclosedAssetClassNbvs = new Set(benchmark?.disclosedAssetClassNbvs ?? []);
   const valveByDriver = new Map(model.drivers.valves.map((v) => [v.target_driver_id, v]));
 
   const checkCell = (
     cell: CellMetadata | undefined,
     loc: string,
-    opts?: { allowCompanyOfficialForSpot?: boolean },
+    opts?: {
+      allowCompanyOfficialForSpot?: boolean;
+      expectedUnit?: string;
+      expectedCurrency?: string | null;
+      expectedScale?: number;
+    },
   ) => {
     if (!cell) return;
+    // NB1: Structural unit/currency/scale consistency check on accounting & node cells
+    if (cell.value !== null && opts?.expectedScale !== undefined) {
+      if (
+        (opts.expectedUnit !== undefined && cell.unit !== opts.expectedUnit) ||
+        (opts.expectedCurrency !== undefined && cell.currency !== opts.expectedCurrency) ||
+        Math.abs(cell.scale - opts.expectedScale) > 1e-6
+      ) {
+        findings.push({
+          id: `${meta.slug}:${loc}:unit_scale_mismatch`,
+          code: 'child_exceeds_parent',
+          message: `[${meta.slug}] ${loc}: 量纲/币种错位 (实际 unit="${cell.unit}", currency="${cell.currency}", scale=${cell.scale}；期望 unit="${opts.expectedUnit ?? cell.unit}", currency="${opts.expectedCurrency === undefined ? cell.currency : opts.expectedCurrency}", scale=${opts.expectedScale})`,
+        });
+      }
+    }
     if (cell.is_backsolved && cell.tag !== 'modeled') {
       findings.push({
         id: `${meta.slug}:${loc}:backsolve_tag`,
@@ -1354,19 +1684,21 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
       });
     }
     if (cell.tag === 'audited' || cell.tag === 'official') {
-      // B1: Enforce authority_tier — broker_research NEVER allowed to carry audited/official!
+      // NB3: Intersection authority_tier check — ONLY verified primary regulatory filings allowed!
       const srcTier = sourceTierById.get(cell.source_id);
+      const isTrustedReg = trustedRegSources.has(cell.source_id);
       const isAllowedTier =
         cell.tag === 'audited'
-          ? srcTier === 'regulatory_filing'
-          : srcTier === 'regulatory_filing' ||
+          ? isTrustedReg
+          : isTrustedReg ||
             (opts?.allowCompanyOfficialForSpot === true &&
               (srcTier === 'company_official' || srcTier === 'fin_api'));
       if (!isAllowedTier) {
+        const srcCard = sourceById.get(cell.source_id);
         findings.push({
           id: `${meta.slug}:${loc}:authority_tier_violation`,
           code: 'backsolved_laundered_as_official',
-          message: `[${meta.slug}] ${loc}: 来源 "${cell.source_id}" 权威等级为 "${srcTier ?? 'unknown'}"，严禁标为 "${cell.tag}"（仅 regulatory_filing 允许标 audited/official）`,
+          message: `[${meta.slug}] ${loc}: 来源 "${cell.source_id}" (${srcCard?.provider ?? 'unknown'}, tier="${srcTier ?? 'unknown'}") 非核验法定原件，严禁标为 "${cell.tag}"`,
         });
       }
       if (BACKSOLVE_OR_ESTIMATE_NOTE_RE.test(cell.note ?? '')) {
@@ -1379,6 +1711,12 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
     }
   };
 
+  const accMonetaryOpts = {
+    expectedUnit: 'currency',
+    expectedCurrency: model.accounting.currency,
+    expectedScale: model.accounting.monetary_scale,
+  };
+
   for (const snap of meta.calendar.snapshots) {
     for (const [k, c] of Object.entries(snap.metrics)) {
       checkCell(c, `meta.snapshots.${snap.snapshot_id}.${k}`);
@@ -1387,7 +1725,7 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
 
   for (const [k, c] of Object.entries(model.accounting.anchor_balance_sheet)) {
     if (c && typeof c === 'object' && 'tag' in c) {
-      checkCell(c as CellMetadata, `accounting.anchor_balance_sheet.${k}`);
+      checkCell(c as CellMetadata, `accounting.anchor_balance_sheet.${k}`, accMonetaryOpts);
     }
   }
 
@@ -1396,7 +1734,11 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
   let assetClassNbvSum = 0;
   let liveDriverNbvSum = 0;
   for (const ac of model.accounting.asset_classes) {
-    checkCell(ac.anchor_net_book_value, `accounting.asset_classes.${ac.id}.anchor_net_book_value`);
+    checkCell(
+      ac.anchor_net_book_value,
+      `accounting.asset_classes.${ac.id}.anchor_net_book_value`,
+      accMonetaryOpts,
+    );
     if (
       (ac.anchor_net_book_value.tag === 'official' || ac.anchor_net_book_value.tag === 'audited') &&
       !disclosedAssetClassNbvs.has(ac.id)
@@ -1447,13 +1789,17 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
   if (model.accounting.stub_realized_statements) {
     for (const [k, c] of Object.entries(model.accounting.stub_realized_statements)) {
       if (c && typeof c === 'object' && 'tag' in c) {
-        checkCell(c as CellMetadata, `accounting.stub_realized.${k}`);
+        checkCell(c as CellMetadata, `accounting.stub_realized.${k}`, accMonetaryOpts);
       }
     }
     for (const seg of model.accounting.stub_realized_statements.realized_segments ?? []) {
       for (const [k, c] of Object.entries(seg)) {
         if (c && typeof c === 'object' && 'tag' in c) {
-          checkCell(c as CellMetadata, `accounting.stub_realized.segments.${seg.segment_id}.${k}`);
+          checkCell(
+            c as CellMetadata,
+            `accounting.stub_realized.segments.${seg.segment_id}.${k}`,
+            accMonetaryOpts,
+          );
         }
       }
     }
@@ -1462,7 +1808,7 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
   for (const [pId, hStmt] of Object.entries(model.accounting.historical_periods)) {
     for (const [fKey, c] of Object.entries(hStmt)) {
       if (c && typeof c === 'object' && 'tag' in c) {
-        checkCell(c as CellMetadata, `accounting.historical.${pId}.${fKey}`);
+        checkCell(c as CellMetadata, `accounting.historical.${pId}.${fKey}`, accMonetaryOpts);
       }
     }
   }
@@ -1471,11 +1817,15 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
     model.accounting.historical_product_line_gross_profits ?? {},
   )) {
     for (const [segId, gpCell] of Object.entries(segMap)) {
-      checkCell(gpCell, `accounting.product_line_gp.${pId}.${segId}`);
+      checkCell(gpCell, `accounting.product_line_gp.${pId}.${segId}`, accMonetaryOpts);
     }
   }
 
-  checkCell(model.accounting.tax_and_interest.opening_nol_balance, 'accounting.opening_nol_balance');
+  checkCell(
+    model.accounting.tax_and_interest.opening_nol_balance,
+    'accounting.opening_nol_balance',
+    accMonetaryOpts,
+  );
   checkCell(meta.spot_price, 'meta.spot_price', { allowCompanyOfficialForSpot: true });
   checkCell(meta.current_diluted_shares, 'meta.current_diluted_shares');
   for (const offMetric of meta.off_statement_metrics) {
@@ -1483,8 +1833,36 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
       checkCell(opCell, `meta.off_statement_metrics.${offMetric.id}.${opKey}`);
     }
   }
+
+  // NB2: General EV-to-Equity bridge slot uniqueness, sign polarity & monetary scale audit
+  const seenBridgeIds = new Set<string>();
+  const seenBridgeSlots = new Set<string>();
   for (const bItem of model.valuation.ev_to_equity_bridge) {
-    checkCell(bItem.cell, `valuation.ev_to_equity_bridge.${bItem.id}`);
+    checkCell(bItem.cell, `valuation.ev_to_equity_bridge.${bItem.id}`, accMonetaryOpts);
+    if (seenBridgeIds.has(bItem.id)) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:duplicate_id`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] EV->Equity 股权桥存在重复 ID "${bItem.id}"`,
+      });
+    }
+    seenBridgeIds.add(bItem.id);
+    if (seenBridgeSlots.has(bItem.balance_sheet_slot)) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:duplicate_slot`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] EV->Equity 股权桥槽位 "${bItem.balance_sheet_slot}" 被重复计入 ("${bItem.id}")`,
+      });
+    }
+    seenBridgeSlots.add(bItem.balance_sheet_slot);
+    const expSign = EV_BRIDGE_SLOT_EXPECTED_SIGN[bItem.balance_sheet_slot];
+    if (bItem.sign !== expSign) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:wrong_sign`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] EV->Equity 股权桥 "${bItem.id}" 槽位 "${bItem.balance_sheet_slot}" 符号应为 ${expSign}（实际 ${bItem.sign}）`,
+      });
+    }
   }
 
   const pureModelParamRe = /(?:wacc|terminal_growth|steady_margin|steady_roic|steady_capex|fade|anchor_rem)/i;
@@ -1497,12 +1875,11 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
       const fullDriverText = `${node.note ?? ''} ${node.mechanism ?? ''} ${valveDocText}`;
 
       if (node.tag === 'audited' || node.tag === 'official') {
-        const srcTier = sourceTierById.get(node.source_id);
-        if (srcTier !== 'regulatory_filing') {
+        if (!trustedRegSources.has(node.source_id)) {
           findings.push({
             id: `${meta.slug}:driver:${node.id}:authority_tier_violation`,
             code: 'backsolved_laundered_as_official',
-            message: `[${meta.slug}] 驱动节点 ${node.id} 来源 "${node.source_id}" 等级为 "${srcTier ?? 'unknown'}"，严禁标为 "${node.tag}"`,
+            message: `[${meta.slug}] 驱动节点 ${node.id} 来源 "${node.source_id}" 非核验法定原件，严禁标为 "${node.tag}"`,
           });
         }
         if (BACKSOLVE_OR_ESTIMATE_NOTE_RE.test(fullDriverText)) {
@@ -1513,9 +1890,6 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
           });
         }
 
-        // B1 (No self-declared history bypass!):
-        // On benchmarked packs, ONLY verified `disclosedOfficialDrivers` with exact value match may carry
-        // official/audited on default_value. On unbenchmarked packs, disallow future-target/non-filing drivers.
         if (benchmark) {
           const drvBench = benchmark.disclosedOfficialDrivers[node.id];
           if (!drvBench) {
@@ -1525,11 +1899,18 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
               message: `[${meta.slug}] 预测/假设驱动节点 ${node.id} (val=${node.default_value}) 不在一手财报核验锚定驱动清单内，严禁标为 "${node.tag}"（禁止通过自填历史单元格绕过）`,
             });
           } else {
-            if (Math.abs(node.default_value - drvBench.value) > drvBench.tolerance) {
+            const expScale = drvBench.expectedScale ?? 1;
+            const scaledDiff = Math.abs(node.default_value * node.scale - drvBench.value * expScale);
+            if (
+              Math.abs(node.scale - expScale) > 1e-6 ||
+              (drvBench.expectedUnit !== undefined && node.unit !== drvBench.expectedUnit) ||
+              (drvBench.expectedCurrency !== undefined && node.currency !== drvBench.expectedCurrency) ||
+              scaledDiff > drvBench.tolerance * expScale
+            ) {
               findings.push({
                 id: `${meta.slug}:driver:${node.id}:official_driver_value_mismatch`,
                 code: 'backsolved_laundered_as_official',
-                message: `[${meta.slug}] 官方锚定驱动 ${node.id} 值 (${node.default_value}) != 一手法定真值 (${drvBench.value} ± ${drvBench.tolerance}, ${drvBench.citation})`,
+                message: `[${meta.slug}] 官方锚定驱动 ${node.id} (${node.default_value} @ scale=${node.scale}, unit=${node.unit}) != 一手法定真值 (${drvBench.value} @ scale=${expScale}, ±${drvBench.tolerance}, ${drvBench.citation})`,
               });
             }
             if (!drvBench.allowedTags.includes(node.tag)) {
@@ -1555,7 +1936,7 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
         }
       }
 
-      if (pureModelParamRe.test(node.id) && regSources.has(node.source_id)) {
+      if (pureModelParamRe.test(node.id) && trustedRegSources.has(node.source_id)) {
         findings.push({
           id: `${meta.slug}:driver:${node.id}:model_param_reg_source`,
           code: 'backsolved_laundered_as_official',
@@ -1564,11 +1945,16 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
       }
     }
     if (node.kind === 'qualitative') continue;
+    const nodeScaleOpts = {
+      expectedUnit: node.unit,
+      expectedCurrency: node.currency,
+      expectedScale: node.scale,
+    };
     for (const [p, c] of Object.entries(node.historical_cells)) {
-      checkCell(c, `node.${node.id}@${p}`);
+      checkCell(c, `node.${node.id}@${p}`, nodeScaleOpts);
     }
     if (node.kind === 'series' && node.stub_realized_cell) {
-      checkCell(node.stub_realized_cell, `node.${node.id}@stub_realized`);
+      checkCell(node.stub_realized_cell, `node.${node.id}@stub_realized`, nodeScaleOpts);
     }
   }
 
@@ -1620,13 +2006,19 @@ export function runGateA16(
       }
     }
 
-    // 2. Independent Primary-Source Benchmark Reconciliation (B7.3 — never comparing a cell against itself!)
+    // 2. Independent Primary-Source Benchmark Reconciliation (B7.3, NB1 & NB2 — value * scale + closed-set bridge!)
     const bench = VERIFIED_PRIMARY_BENCHMARKS[meta.slug];
     if (bench) {
+      const defaultMon = {
+        scale: bench.monetaryScale,
+        unit: 'currency',
+        currency: bench.reportingCurrency,
+      };
       const verifyBenchCell = (
         cell: CellMetadata | undefined,
         spec: VerifiedScalarBenchmark,
         loc: string,
+        fallbackMonetary: { scale: number; unit: string; currency: string } | null = defaultMon,
       ) => {
         assertions++;
         if (!cell || cell.value === null) {
@@ -1635,9 +2027,33 @@ export function runGateA16(
           );
           return;
         }
-        if (Math.abs(cell.value - spec.value) > spec.tolerance) {
+        const expScale = spec.expectedScale ?? fallbackMonetary?.scale;
+        const expUnit = spec.expectedUnit ?? fallbackMonetary?.unit;
+        const expCurrency =
+          spec.expectedCurrency !== undefined ? spec.expectedCurrency : fallbackMonetary?.currency;
+
+        if (expScale !== undefined && Math.abs(cell.scale - expScale) > 1e-6) {
           errors.push(
-            `[primary_benchmark_mismatch] [${meta.slug}] ${loc} 值 (${cell.value}) != 官方一手真值 (${spec.value} ± ${spec.tolerance}, ${spec.citation})`,
+            `[primary_benchmark_scale_mismatch] [${meta.slug}] ${loc} scale (${cell.scale}) != 官方期望 scale (${expScale}, ${spec.citation})`,
+          );
+        }
+        if (expUnit !== undefined && cell.unit !== expUnit) {
+          errors.push(
+            `[primary_benchmark_scale_mismatch] [${meta.slug}] ${loc} unit ("${cell.unit}") != 官方期望 unit ("${expUnit}", ${spec.citation})`,
+          );
+        }
+        if (expCurrency !== undefined && cell.currency !== expCurrency) {
+          errors.push(
+            `[primary_benchmark_scale_mismatch] [${meta.slug}] ${loc} currency ("${cell.currency}") != 官方期望 currency ("${expCurrency}", ${spec.citation})`,
+          );
+        }
+
+        const effScale = expScale ?? cell.scale;
+        const scaledObs = cell.value * cell.scale;
+        const scaledExp = spec.value * effScale;
+        if (Math.abs(scaledObs - scaledExp) > spec.tolerance * effScale) {
+          errors.push(
+            `[primary_benchmark_mismatch] [${meta.slug}] ${loc} 值 (${cell.value} @ scale=${cell.scale}) != 官方一手真值 (${spec.value} @ scale=${effScale} ± ${spec.tolerance}, ${spec.citation})`,
           );
         }
         if (!spec.allowedTags.includes(cell.tag)) {
@@ -1656,7 +2072,21 @@ export function runGateA16(
         meta.current_diluted_shares,
         bench.dilutedShares,
         'meta.current_diluted_shares',
+        null,
       );
+
+      if (bench.snapshotMetrics) {
+        for (const [snapId, snapSpecs] of Object.entries(bench.snapshotMetrics)) {
+          const foundSnap = meta.calendar.snapshots.find((s) => s.snapshot_id === snapId);
+          for (const [metricKey, spec] of Object.entries(snapSpecs)) {
+            verifyBenchCell(
+              foundSnap?.metrics[metricKey],
+              spec,
+              `meta.snapshots.${snapId}.${metricKey}`,
+            );
+          }
+        }
+      }
 
       const abRec = model.accounting.anchor_balance_sheet as unknown as Record<
         string,
@@ -1720,9 +2150,19 @@ export function runGateA16(
           );
           continue;
         }
-        if (Math.abs(node.default_value - spec.value) > spec.tolerance) {
+        const expScale = spec.expectedScale ?? 1;
+        if (
+          Math.abs(node.scale - expScale) > 1e-6 ||
+          (spec.expectedUnit !== undefined && node.unit !== spec.expectedUnit) ||
+          (spec.expectedCurrency !== undefined && node.currency !== spec.expectedCurrency)
+        ) {
           errors.push(
-            `[primary_benchmark_mismatch] [${meta.slug}] driver.${drvId} 值 (${node.default_value}) != 官方一手真值 (${spec.value} ± ${spec.tolerance}, ${spec.citation})`,
+            `[primary_benchmark_scale_mismatch] [${meta.slug}] driver.${drvId} 量纲/单位 (unit=${node.unit}, currency=${node.currency}, scale=${node.scale}) != 期望 (unit=${spec.expectedUnit}, currency=${spec.expectedCurrency}, scale=${expScale})`,
+          );
+        }
+        if (Math.abs(node.default_value * node.scale - spec.value * expScale) > spec.tolerance * expScale) {
+          errors.push(
+            `[primary_benchmark_mismatch] [${meta.slug}] driver.${drvId} 值 (${node.default_value} @ scale=${node.scale}) != 官方一手真值 (${spec.value} @ scale=${expScale} ± ${spec.tolerance}, ${spec.citation})`,
           );
         }
         if (!spec.allowedTags.includes(node.tag)) {
@@ -1732,14 +2172,25 @@ export function runGateA16(
         }
       }
 
+      // NB2: Closed-Set EV-to-Equity Bridge Verification (rejects ANY extra, duplicate, or missing bridge item!)
       if (bench.evBridgeItems) {
-        for (const [bridgeId, spec] of Object.entries(bench.evBridgeItems)) {
-          const found = model.valuation.ev_to_equity_bridge.find((b) => b.id === bridgeId);
-          if (found && Math.abs(found.cell.scale - model.accounting.monetary_scale) > 1e-6) {
+        const expectedBridgeIds = new Set(Object.keys(bench.evBridgeItems));
+        for (const actualItem of model.valuation.ev_to_equity_bridge) {
+          assertions++;
+          if (!expectedBridgeIds.has(actualItem.id)) {
             errors.push(
-              `[primary_benchmark_mismatch] [${meta.slug}] valuation.ev_to_equity_bridge.${bridgeId} 量纲 scale (${found.cell.scale}) != accounting.monetary_scale (${model.accounting.monetary_scale})`,
+              `[ev_bridge_unapproved_item] [${meta.slug}] EV->Equity 股权桥包含未在一手基准清单核验的额外项 "${actualItem.id}" (val=${actualItem.sign * (actualItem.cell.value ?? 0)})`,
             );
           }
+        }
+        for (const [bridgeId, spec] of Object.entries(bench.evBridgeItems)) {
+          const matches = model.valuation.ev_to_equity_bridge.filter((b) => b.id === bridgeId);
+          if (matches.length > 1) {
+            errors.push(
+              `[ev_bridge_duplicate_item] [${meta.slug}] EV->Equity 股权桥项 "${bridgeId}" 重复出现 ${matches.length} 次`,
+            );
+          }
+          const found = matches[0];
           const signedCell =
             found && found.cell.value !== null
               ? { ...found.cell, value: found.sign * found.cell.value }
