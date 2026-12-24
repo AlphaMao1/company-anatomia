@@ -10,22 +10,35 @@ import {
   compileCompanyPack,
   computeCieDeltaE,
   computeExplodedPartTranslationPx,
-  computeS6DrawingNormalizedRect,
+  computeS6MasterSheetFitInPane,
+  computeS6TargetRectIn3DCanvas,
   evaluateMatchCutRegistration,
   evaluateSceneDslExpression,
   ExplodedPartSpec,
   GenericSerializableWorkbenchState,
   getS5HotspotWorldAnchor,
+  LEFT_RAIL_COLLAPSED_PX,
+  LEFT_RAIL_EXPANDED_PX,
   loadCompanyPack,
   loadCompanyPackFromBundle,
   multiplyBlendHex,
   parseGenericWorkbenchQuery,
   runGateA15,
   runGateA16,
+  S6_BOM_LEDGER_WIDTH_PX,
+  S6_CANVAS_PANE_HEIGHT_PX,
+  S6_GRID_GAP_PX,
+  S6_MASTER_SHEET_H,
+  S6_MASTER_SHEET_W,
+  S6_STAGE_GAP_PX,
+  S6_STAGE_PAD_TOP_PX,
+  S6_STAGE_PAD_X_PX,
+  S6_TOOLBAR_HEIGHT_PX,
   serializeGenericWorkbenchQuery,
   sliceExplodedMasterSheetByAlpha,
   solveMatchCutOrthographicPose,
   THEME_PALETTES,
+  WORKBENCH_TOP_BAR_PX,
 } from '../src/index.js';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
@@ -202,12 +215,18 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
           : undefined;
 
         for (const [vpW, vpH] of [
-          [860, 520],
-          [1025, 520],
-          [720, 520],
+          [697, 520], // 1280x800 live 3D canvas size
+          [857, 520], // 1440x900 live 3D canvas size
+          [1337, 520], // 1920x1080 live 3D canvas size
         ] as const) {
           const aspect = vpW / vpH;
-          const targetRect = computeS6DrawingNormalizedRect(vpW, vpH);
+          const layout = {
+            canvasLeftPx: LEFT_RAIL_EXPANDED_PX,
+            canvasTopPx: WORKBENCH_TOP_BAR_PX,
+            canvasWidthPx: vpW,
+            canvasHeightPx: vpH,
+          };
+          const targetRect = computeS6TargetRectIn3DCanvas(layout);
           const pose = solveMatchCutOrthographicPose(capsule, aspect, 4.0, {
             viewportHeightPx: vpH,
             targetViewportRect: targetRect,
@@ -227,7 +246,7 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
           assert.ok(metrics.maxKeypointUvError <= 0.02);
           assert.ok(Math.abs(metrics.sizeScaleRatio - 1) <= 0.05);
 
-          // Cross-verify projection via actual THREE.OrthographicCamera (matching drei frustum +-W/2, +-H/2, zoom=appZoom)
+          // Cross-verify EXACT SCREEN PIXEL parity: 3D THREE.OrthographicCamera end-frame === S6 2.5D first-frame (< 1.0px!)
           const cam = new THREE.OrthographicCamera(-vpW / 2, vpW / 2, vpH / 2, -vpH / 2, -80, 160);
           cam.position.set(pose.position[0], pose.position[1], pose.position[2]);
           cam.up.set(pose.up[0], pose.up[1], pose.up[2]);
@@ -236,16 +255,30 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
           cam.updateMatrixWorld(true);
           cam.updateProjectionMatrix();
 
+          const s6ScrollClientW = vpW + (LEFT_RAIL_EXPANDED_PX - LEFT_RAIL_COLLAPSED_PX);
+          const s6PaneOuterW = Math.max(
+            360,
+            s6ScrollClientW - S6_STAGE_PAD_X_PX * 2 - S6_GRID_GAP_PX - S6_BOM_LEDGER_WIDTH_PX,
+          );
+          const s6InnerLeft = LEFT_RAIL_COLLAPSED_PX + S6_STAGE_PAD_X_PX + 1;
+          const s6InnerTop =
+            WORKBENCH_TOP_BAR_PX + S6_STAGE_PAD_TOP_PX + S6_TOOLBAR_HEIGHT_PX + S6_STAGE_GAP_PX + 1;
+          const s6Fit = computeS6MasterSheetFitInPane(s6PaneOuterW - 2, S6_CANVAS_PANE_HEIGHT_PX - 2);
+
           for (const kp of capsule.registration_keypoints) {
             const p = new THREE.Vector3(...kp.proxy_pos_3d).project(cam);
             const uVp = (p.x + 1) * 0.5;
             const vVp = (1 - p.y) * 0.5;
-            const uMaster = (uVp - targetRect.x) / targetRect.w;
-            const vMaster = (vVp - targetRect.y) / targetRect.h;
-            const err = Math.hypot(uMaster - kp.master_uv_2d[0], vMaster - kp.master_uv_2d[1]);
+            const screenX3d = layout.canvasLeftPx + uVp * vpW;
+            const screenY3d = layout.canvasTopPx + vVp * vpH;
+            const screenX25d =
+              s6InnerLeft + s6Fit.sheetLeft + kp.master_uv_2d[0] * S6_MASTER_SHEET_W * s6Fit.fitScale;
+            const screenY25d =
+              s6InnerTop + s6Fit.sheetTop + kp.master_uv_2d[1] * S6_MASTER_SHEET_H * s6Fit.fitScale;
+            const pxErr = Math.hypot(screenX3d - screenX25d, screenY3d - screenY25d);
             assert.ok(
-              err <= 0.02,
-              `THREE.OrthographicCamera reprojection error ${err.toFixed(4)} > 0.02 on ${capsule.capsule_id}/${kp.keypoint_id}`,
+              pxErr <= 1.0,
+              `Screen-pixel 3D vs S6 mismatch ${pxErr.toFixed(2)}px > 1.0px on ${capsule.capsule_id}/${kp.keypoint_id}@${vpW}x${vpH}`,
             );
           }
 

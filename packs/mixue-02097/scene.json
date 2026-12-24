@@ -710,11 +710,11 @@
             "depth_sort_order": 0,
             "explode_offset_uv": [
               0,
-              -0.1
+              -0.125
             ],
             "leader_anchor_uv": [
-              0.48,
-              0.22
+              0.5,
+              0.33
             ],
             "outline": true,
             "bom_cost_dsl_expression": "mixue_self_supply_cost_per_cup_yuan * 0.18",
@@ -732,7 +732,7 @@
               0
             ],
             "leader_anchor_uv": [
-              0.48,
+              0.5,
               0.5
             ],
             "outline": true,
@@ -750,11 +750,11 @@
             "depth_sort_order": 2,
             "explode_offset_uv": [
               0,
-              0.1
+              0.125
             ],
             "leader_anchor_uv": [
-              0.48,
-              0.8
+              0.5,
+              0.67
             ],
             "outline": true,
             "bom_cost_dsl_expression": "d_cup_price_yuan - hq_b2b_rev_per_cup_yuan",

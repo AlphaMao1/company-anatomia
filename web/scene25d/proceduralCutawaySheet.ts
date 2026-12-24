@@ -518,11 +518,11 @@ function drawVerticalVesselCutaway(
       }
     }
   } else if (variant === 'cup_lid') {
-    // Angled straw emerging from Snow King heat-seal top film
+    // Angled straw emerging cleanly from Snow King heat-seal top film (stays >= 32px inside sheet top edge!)
     ctx.beginPath();
     ctx.moveTo(cx + topR * 0.12, yTop);
-    ctx.lineTo(cx + topR * 0.28, yTop - height * 0.55);
-    ctx.lineTo(cx + topR * 0.42, yTop - height * 0.52);
+    ctx.lineTo(cx + topR * 0.28, yTop - height * 0.42);
+    ctx.lineTo(cx + topR * 0.42, yTop - height * 0.39);
     ctx.lineTo(cx + topR * 0.26, yTop + 4);
     ctx.closePath();
     ctx.fillStyle = '#E2E8F0';
@@ -602,13 +602,13 @@ function drawPartIllustration(
   const rocketAngle = Math.atan2(-Math.sin((30 * Math.PI) / 180) * 620, Math.cos((30 * Math.PI) / 180) * 880);
 
   if (pid === 'stage1_merlin_octaweb') {
-    drawRocketStageCutaway(ctx, cx, cy, 52 * s, 126 * s, rocketAngle, '#EBF1F8', accent, 'stage1');
+    drawRocketStageCutaway(ctx, cx, cy, 56 * s, 130 * s, rocketAngle, '#EBF1F8', accent, 'stage1');
   } else if (pid === 'interstage_grid_fins') {
-    drawRocketStageCutaway(ctx, cx, cy, 50 * s, 86 * s, rocketAngle, '#E2E8F0', accent, 'interstage');
+    drawRocketStageCutaway(ctx, cx, cy, 54 * s, 88 * s, rocketAngle, '#E2E8F0', accent, 'interstage');
   } else if (pid === 'stage2_mvac_expendable') {
-    drawRocketStageCutaway(ctx, cx, cy, 50 * s, 92 * s, rocketAngle, '#F3E8E8', accent, 'stage2');
+    drawRocketStageCutaway(ctx, cx, cy, 54 * s, 94 * s, rocketAngle, '#F3E8E8', accent, 'stage2');
   } else if (pid === 'fairing_half_shells') {
-    drawRocketStageCutaway(ctx, cx, cy, 52 * s, 102 * s, rocketAngle, '#F8FAFC', accent, 'fairing');
+    drawRocketStageCutaway(ctx, cx, cy, 56 * s, 104 * s, rocketAngle, '#F8FAFC', accent, 'fairing');
   } else if (pid === 'sat_phased_array') {
     drawDetailedIsoModule(ctx, cx, cy, 206 * s, 46 * s, 152 * s, '#E2ECF8', '#CBD5E1', '#94A3B8', accent, 'phased_array');
   } else if (pid === 'sat_isl_and_bus') {
@@ -616,11 +616,11 @@ function drawPartIllustration(
   } else if (pid === 'sat_launch_allocation') {
     drawDetailedIsoModule(ctx, cx, cy, 198 * s, 38 * s, 120 * s, '#EAF0F8', '#DCE4EE', '#CBD5E1', accent, 'solar_wing');
   } else if (pid === 'raptor_turbopumps') {
-    drawDetailedIsoModule(ctx, cx, cy, 160 * s, 88 * s, 116 * s, '#EBF1F7', '#CBD5E1', '#94A3B8', accent, 'turbopump');
+    drawDetailedIsoModule(ctx, cx, cy, 154 * s, 72 * s, 110 * s, '#EBF1F7', '#CBD5E1', '#94A3B8', accent, 'turbopump');
   } else if (pid === 'raptor_ffsc_chamber') {
-    drawVerticalVesselCutaway(ctx, cx, cy, 74 * s, 58 * s, 152 * s, '#E2E8F0', accent, 'chamber');
+    drawVerticalVesselCutaway(ctx, cx, cy, 70 * s, 54 * s, 124 * s, '#E2E8F0', accent, 'chamber');
   } else if (pid === 'raptor_nozzle_gimbal') {
-    drawVerticalVesselCutaway(ctx, cx, cy, 58 * s, 104 * s, 156 * s, '#F1F5F9', accent, 'nozzle');
+    drawVerticalVesselCutaway(ctx, cx, cy, 54 * s, 96 * s, 128 * s, '#F1F5F9', accent, 'nozzle');
   } else if (pid === 'ai_power_megapack') {
     drawDetailedIsoModule(ctx, cx, cy, 198 * s, 100 * s, 146 * s, '#F1F5F9', '#DCE5EF', '#CBD5E1', accent, 'megapack');
   } else if (pid === 'ai_gb300_liquid_rack') {
@@ -634,11 +634,11 @@ function drawPartIllustration(
   } else if (pid === 'store_rear_cold_stock') {
     drawDetailedIsoModule(ctx, cx, cy, 194 * s, 98 * s, 140 * s, '#EDF4F0', '#DCE7E2', '#CBD5E1', accent, 'cold_room');
   } else if (pid === 'cup_lid_straw_pack') {
-    drawVerticalVesselCutaway(ctx, cx, cy, 94 * s, 100 * s, 84 * s, '#F8FAFC', accent, 'cup_lid');
+    drawVerticalVesselCutaway(ctx, cx, cy, 88 * s, 94 * s, 70 * s, '#F8FAFC', accent, 'cup_lid');
   } else if (pid === 'cup_fresh_fruit_syrup') {
-    drawVerticalVesselCutaway(ctx, cx, cy, 98 * s, 82 * s, 154 * s, '#EAF4EE', accent, 'cup_core');
+    drawVerticalVesselCutaway(ctx, cx, cy, 92 * s, 76 * s, 124 * s, '#EAF4EE', accent, 'cup_core');
   } else if (pid === 'cup_store_value_retention') {
-    drawVerticalVesselCutaway(ctx, cx, cy, 84 * s, 68 * s, 142 * s, '#EEF2F6', accent, 'cup_base');
+    drawVerticalVesselCutaway(ctx, cx, cy, 78 * s, 64 * s, 118 * s, '#EEF2F6', accent, 'cup_base');
   } else {
     drawDetailedIsoModule(ctx, cx, cy, 168 * s, 82 * s, 124 * s, '#F8FAFC', '#E2E8F0', '#CBD5E1', accent, 'gpu_rack');
   }
@@ -665,11 +665,11 @@ function computeIllustrationScaleForCapsule(
       if (d < minPairDist) minPairDist = d;
     }
   }
-  // Generous B-01 proportioning: keeps >= 12px transparent separation at 100% explode (exact BFS!)
-  // while ensuring adjacent assemblies genuinely mate & overlap at 0% with zero occlusion holes!
+  // Generous B-01 proportioning capped cleanly so ALL parts retain >= 16px transparent margin on 880x620
+  // while keeping >= 12px inter-part gap at 100% explode and genuine physical docking overlap at 0% (B8)!
   return Number.isFinite(minPairDist)
-    ? Math.min(1.38, Math.max(0.82, (minPairDist * 0.44) / 86))
-    : 1.08;
+    ? Math.min(1.06, Math.max(0.82, (minPairDist * 0.44) / 86))
+    : 1.0;
 }
 
 /**

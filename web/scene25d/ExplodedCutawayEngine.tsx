@@ -1,6 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { S6UnitCapsule } from '../../src/schema/scene.js';
-import { computeS6DrawingNormalizedRect } from '../../src/stage2/s5Anchors.js';
+import {
+  S6_CANVAS_PANE_HEIGHT_PX,
+  S6_MASTER_SHEET_H,
+  S6_MASTER_SHEET_W,
+  computeS6MasterSheetFitInPane,
+} from '../../src/stage2/s5Anchors.js';
 import { ThemeId } from '../lib/colorTokens.js';
 import {
   computeExplodedPartTranslationPx,
@@ -29,8 +34,8 @@ export interface ExplodedCutawayEngineProps {
   readonly onSelectPart: (partId: string | null) => void;
 }
 
-const SHEET_W = 880;
-const SHEET_H = 620;
+const SHEET_W = S6_MASTER_SHEET_W;
+const SHEET_H = S6_MASTER_SHEET_H;
 
 interface ContentBbox {
   readonly minX: number;
@@ -86,14 +91,11 @@ function computeAlphaBbox(rgba: Uint8ClampedArray, w: number, h: number): Conten
 }
 
 /**
- * Computes tight viewport transform fitting `contentBbox` (not empty margins!) cleanly into the
- * shared S6 drawing-pane sub-rectangle right of the left-locked leader lane (B1, B8).
+ * Exact uniform aspect-preserving (880:620) transform shared identically with the 3D Match-Cut
+ * solver (`computeS6TargetRectIn3DCanvas` in `src/stage2/s5Anchors.ts`), guaranteeing < 1px
+ * screen-pixel alignment between the 3D end-frame and S6 2.5D first-frame at 1280/1440/1920px (B1).
  */
-function computeStageFitTransform(
-  boxW: number,
-  boxH: number,
-  contentBbox: ContentBbox,
-): {
+function computeStageFitTransform(boxW: number, boxH: number): {
   readonly fitScale: number;
   readonly originX: number;
   readonly originY: number;
@@ -101,20 +103,19 @@ function computeStageFitTransform(
   readonly drawTop: number;
   readonly drawW: number;
   readonly drawH: number;
+  readonly cardWidthPx: number;
 } {
-  const normRect = computeS6DrawingNormalizedRect(boxW, boxH);
-  const drawLeft = normRect.x * boxW;
-  const drawTop = normRect.y * boxH;
-  const drawW = normRect.w * boxW;
-  const drawH = normRect.h * boxH;
-
-  const fitScale = Math.min(drawW / contentBbox.width, drawH / contentBbox.height);
-  const scaledW = contentBbox.width * fitScale;
-  const scaledH = contentBbox.height * fitScale;
-  const originX = drawLeft + (drawW - scaledW) * 0.5 - contentBbox.minX * fitScale;
-  const originY = drawTop + (drawH - scaledH) * 0.5 - contentBbox.minY * fitScale;
-
-  return { fitScale, originX, originY, drawLeft, drawTop, drawW, drawH };
+  const f = computeS6MasterSheetFitInPane(boxW, boxH);
+  return {
+    fitScale: f.fitScale,
+    originX: f.sheetLeft,
+    originY: f.sheetTop,
+    drawLeft: f.drawLeft,
+    drawTop: f.drawTop,
+    drawW: f.drawW,
+    drawH: f.drawH,
+    cardWidthPx: f.cardWidthPx,
+  };
 }
 
 /**
@@ -274,10 +275,14 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     };
   }, [capsule]);
 
-  // Responsive container observer (verifies >= 360px net drawing width at 1280/1440/1920, A-21)
+  // Responsive container observer (exact inner boxSize matching computeS6TargetRectIn3DCanvas, B1/A-21)
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    if (!el) return undefined;
+    if (el.clientWidth > 0 && el.clientHeight > 0) {
+      setBoxSize({ w: el.clientWidth, h: el.clientHeight });
+    }
+    if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver((entries) => {
       const r = entries[0]?.contentRect;
       if (r && r.width > 0 && r.height > 0) {
@@ -291,13 +296,8 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
   const activeFocusPartId = hoveredPartId ?? selectedPartId;
 
   const fit = useMemo(
-    () =>
-      computeStageFitTransform(
-        boxSize.w,
-        boxSize.h,
-        bundle?.contentBbox ?? { minX: 0, minY: 0, width: SHEET_W, height: SHEET_H },
-      ),
-    [boxSize.w, boxSize.h, bundle?.contentBbox],
+    () => computeStageFitTransform(boxSize.w, boxSize.h),
+    [boxSize.w, boxSize.h],
   );
 
   // Draw depth-sorted pre-cached ImageBitmaps (or dual-sheet fallback crossfade + hotspots) at 60fps
@@ -514,7 +514,8 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
         position: 'relative',
         width: '100%',
         minWidth: 360,
-        height: 490,
+        height: S6_CANVAS_PANE_HEIGHT_PX,
+        boxSizing: 'border-box',
         backgroundColor: 'var(--surface)',
         backgroundImage: 'var(--paper-dot-bg)',
         backgroundSize: '16px 16px',
@@ -572,6 +573,7 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
         items={calloutItems}
         widthPx={boxSize.w}
         heightPx={boxSize.h}
+        cardWidthOverridePx={fit.cardWidthPx}
         topSafeInsetPx={44}
         onHoverItem={onHoverPart}
       />

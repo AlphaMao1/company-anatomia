@@ -564,7 +564,14 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
 
   const [draftText, setDraftText] = useState<string | null>(null);
   const [clampHint, setClampHint] = useState<string | null>(null);
+  const draftTextRef = useRef<string | null>(null);
+  const skipNextBlurCommitRef = useRef<boolean>(false);
   const shiftHeldRef = useRef<boolean>(false);
+
+  const updateDraft = (next: string | null) => {
+    draftTextRef.current = next;
+    setDraftText(next);
+  };
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
@@ -581,20 +588,34 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
     };
   }, []);
 
-  const commitDraftInput = () => {
-    if (draftText === null) return;
-    const trimmed = draftText.trim();
-    setDraftText(null);
+  const commitDraftInput = (source: 'enter' | 'blur' = 'blur') => {
+    if (source === 'blur' && skipNextBlurCommitRef.current) {
+      skipNextBlurCommitRef.current = false;
+      return;
+    }
+    if (source === 'enter') {
+      skipNextBlurCommitRef.current = false;
+    }
+    const rawDraft = draftTextRef.current;
+    if (rawDraft === null) return;
+    updateDraft(null);
+    const trimmed = rawDraft.trim();
     if (trimmed === '') return;
     const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed)) return;
-    if (parsed < valve.min || parsed > valve.max) {
+    if (!Number.isFinite(parsed)) {
+      setClampHint(null);
+      return;
+    }
+    const clamped = Math.max(valve.min, Math.min(valve.max, parsed));
+    if (clamped !== parsed) {
       setClampHint(`已钳位至 [${valve.min}, ${valve.max}]`);
       setTimeout(() => setClampHint(null), 2200);
     } else {
       setClampHint(null);
     }
-    onSetValve(valve.id, parsed);
+    if (Math.abs(clamped - currentSliderValue) > 1e-9) {
+      onSetValve(valve.id, clamped);
+    }
   };
 
   const trackRatio = valueToSliderTrack(valve, currentSliderValue);
@@ -781,21 +802,25 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
           aria-label={`${valve.label} 数值直输`}
           value={draftText !== null ? draftText : String(Number(currentSliderValue.toFixed(4)))}
           onFocus={(e) => {
-            setDraftText(String(Number(currentSliderValue.toFixed(4))));
+            skipNextBlurCommitRef.current = false;
+            updateDraft(String(Number(currentSliderValue.toFixed(4))));
             e.currentTarget.select();
           }}
           onChange={(e) => {
-            setDraftText(e.target.value);
+            skipNextBlurCommitRef.current = false;
+            updateDraft(e.target.value);
           }}
-          onBlur={commitDraftInput}
+          onBlur={() => commitDraftInput('blur')}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              commitDraftInput();
+              commitDraftInput('enter');
+              skipNextBlurCommitRef.current = true;
               e.currentTarget.blur();
             } else if (e.key === 'Escape') {
               e.preventDefault();
-              setDraftText(null);
+              skipNextBlurCommitRef.current = true;
+              updateDraft(null);
               setClampHint(null);
               e.currentTarget.blur();
             }

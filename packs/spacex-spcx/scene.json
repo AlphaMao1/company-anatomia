@@ -1062,11 +1062,11 @@
             "depth_sort_order": 0,
             "explode_offset_uv": [
               0,
-              -0.1
+              -0.11
             ],
             "leader_anchor_uv": [
-              0.46,
-              0.22
+              0.5,
+              0.31
             ],
             "outline": true,
             "bom_cost_dsl_expression": "d_raptor_unit_cost_m * 0.46",
@@ -1084,8 +1084,8 @@
               0
             ],
             "leader_anchor_uv": [
-              0.48,
-              0.52
+              0.5,
+              0.5
             ],
             "outline": true,
             "bom_cost_dsl_expression": "d_raptor_unit_cost_m * 0.36",
@@ -1100,11 +1100,11 @@
             "depth_sort_order": 2,
             "explode_offset_uv": [
               0,
-              0.1
+              0.11
             ],
             "leader_anchor_uv": [
               0.5,
-              0.8
+              0.69
             ],
             "outline": true,
             "bom_cost_dsl_expression": "d_raptor_unit_cost_m * 0.18",

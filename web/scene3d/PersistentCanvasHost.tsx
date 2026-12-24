@@ -19,6 +19,10 @@ import {
   LeaderLineOverlay,
 } from '../components/common/LeaderLineOverlay.js';
 import { BLUEPRINT_MORPH_TIMELINE } from '../lib/uiPhysics.js';
+import {
+  CanvasScreenLayout,
+  WORKBENCH_TOP_BAR_PX,
+} from '../../src/stage2/s5Anchors.js';
 
 /**
  * Single Persistent `<Canvas>` Host & Scene Switcher (Battle #1, A-11, A-12, A-19, A-21, A-23):
@@ -53,6 +57,7 @@ export const PersistentCanvasHost: React.FC = () => {
   const isDraggingSlider = useWorkbenchStore((s) => s.isDraggingSlider);
   const morphState = useWorkbenchStore((s) => s.morphState);
   const triggerBlueprintMorphToS6 = useWorkbenchStore((s) => s.triggerBlueprintMorphToS6);
+  const setCanvasLayout = useWorkbenchStore((s) => s.setCanvasLayout);
   const updateDiagnostics = useWorkbenchStore((s) => s.updateDiagnostics);
 
   const prefersReducedMotion = useMediaMotion();
@@ -112,13 +117,27 @@ export const PersistentCanvasHost: React.FC = () => {
     const el = hostRef.current;
     if (!el || typeof window === 'undefined') return undefined;
 
-    const ro = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect;
-      if (rect && rect.width > 0 && rect.height > 0) {
-        setHostSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
+    const syncHostLayout = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        const w = Math.round(r.width);
+        const h = Math.round(r.height);
+        setHostSize({ w, h });
+        setCanvasLayout({
+          canvasLeftPx: Math.round(r.left),
+          canvasTopPx: WORKBENCH_TOP_BAR_PX,
+          canvasWidthPx: w,
+          canvasHeightPx: h,
+        });
       }
+    };
+
+    syncHostLayout();
+    const ro = new ResizeObserver(() => {
+      syncHostLayout();
     });
     ro.observe(el);
+    window.addEventListener('resize', syncHostLayout);
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -147,10 +166,11 @@ export const PersistentCanvasHost: React.FC = () => {
     return () => {
       ro.disconnect();
       io.disconnect();
+      window.removeEventListener('resize', syncHostLayout);
       document.removeEventListener('visibilitychange', onVis);
       el.removeEventListener('wheel', onWheel);
     };
-  }, []);
+  }, [setCanvasLayout]);
 
   // Evaluate visual_bindings for current period via whitelisted DSL evaluator
   const visualBindings = useMemo(() => {
@@ -181,17 +201,51 @@ export const PersistentCanvasHost: React.FC = () => {
         out[b.visual_prop] = evaluated.value;
       }
     }
+    // Also expose S2 margin_capture_comparison integrated unit cost so SpaceX & Mixue S2 both react to sandbox
+    if (activeLayer === 'S2' && Object.keys(out).length === 0) {
+      const mc = scene.s2_value_chain.margin_capture_comparison;
+      const evaluated = evaluateSceneDslExpression(
+        mc.integrated_cost_dsl_expression,
+        evaluation.modelEval,
+        cal,
+        activePeriodId,
+        { unitDisplay: mc.outsourced_unit_cost.unit, packMonetaryScale: scale },
+      );
+      if (evaluated.value !== null) {
+        out['integrated_unit_cost'] = evaluated.value;
+      }
+    }
     return out;
   }, [compiledPack, evaluation, activeLayer, activePeriodId]);
 
   const handleTriggerDrilldown = useCallback(
     (capsuleId: string) => {
-      const aspect = hostSize.h > 0 ? hostSize.w / hostSize.h : 1.65;
+      if (typeof document !== 'undefined') {
+        const scrollEl = document.querySelector('[data-testid="center-stage-scroll"]');
+        if (scrollEl) scrollEl.scrollTop = 0;
+      }
+      const r = hostRef.current?.getBoundingClientRect();
+      const layout: CanvasScreenLayout =
+        r && r.width > 0 && r.height > 0
+          ? {
+              canvasLeftPx: Math.round(r.left),
+              canvasTopPx: WORKBENCH_TOP_BAR_PX,
+              canvasWidthPx: Math.round(r.width),
+              canvasHeightPx: Math.round(r.height),
+            }
+          : {
+              canvasLeftPx: 228,
+              canvasTopPx: WORKBENCH_TOP_BAR_PX,
+              canvasWidthPx: hostSize.w,
+              canvasHeightPx: hostSize.h,
+            };
+      const aspect = layout.canvasHeightPx > 0 ? layout.canvasWidthPx / layout.canvasHeightPx : 1.65;
       triggerBlueprintMorphToS6(capsuleId, {
         reducedMotion: prefersReducedMotion,
         viewportAspect: aspect,
-        viewportWidth: hostSize.w,
-        viewportHeight: hostSize.h,
+        viewportWidth: layout.canvasWidthPx,
+        viewportHeight: layout.canvasHeightPx,
+        canvasLayout: layout,
       });
     },
     [hostSize, prefersReducedMotion, triggerBlueprintMorphToS6],
@@ -406,7 +460,22 @@ export const PersistentCanvasHost: React.FC = () => {
             backgroundSize: '24px 24px',
             backgroundColor: 'rgba(248, 250, 252, 0.55)',
           }}
-        />
+        >
+          {morphState.targetPose && (
+            <div
+              data-testid="blueprint-morph-target-box"
+              style={{
+                position: 'absolute',
+                left: `${morphState.targetPose.targetViewportRect.x * 100}%`,
+                top: `${morphState.targetPose.targetViewportRect.y * 100}%`,
+                width: `${morphState.targetPose.targetViewportRect.w * 100}%`,
+                height: `${morphState.targetPose.targetViewportRect.h * 100}%`,
+                border: '1px dashed rgba(0, 71, 171, 0.65)',
+                boxSizing: 'border-box',
+              }}
+            />
+          )}
+        </div>
       )}
     </div>
   );
@@ -422,6 +491,13 @@ const StageCameraRig: React.FC<{
   const invalidate = useThree((s) => s.invalidate);
   const size = useThree((s) => s.size);
   const frameCounterRef = useRef<number>(0);
+  const morphStartRef = useRef<{
+    startedAtMs: number;
+    pos: THREE.Vector3;
+    up: THREE.Vector3;
+    target: THREE.Vector3;
+    zoom: number;
+  } | null>(null);
 
   const defaultLayerCam = useMemo(() => {
     if (activeLayer === 'S1') {
@@ -453,29 +529,58 @@ const StageCameraRig: React.FC<{
       onFrameTimeMs(Number(Math.min(33, delta * 1000).toFixed(2)));
     }
 
-    // 0–220ms Inverse-Solved Match-Cut Orthographic Camera Glide
-    if (morphState.active && morphState.phase === 'camera_align' && morphState.targetPose && camRef.current) {
+    // 0–220ms Inverse-Solved Match-Cut Orthographic Camera Glide + Exact Lock during 220–340ms blueprint_grid
+    if (morphState.active && morphState.targetPose && camRef.current) {
       const cam = camRef.current;
-      const elapsed = performance.now() - morphState.startedAtMs;
-      const t = Math.min(1, Math.max(0, elapsed / BLUEPRINT_MORPH_TIMELINE.cameraAlignEndMs));
-      const ease = 1 - Math.pow(1 - t, 3);
-
       const pose = morphState.targetPose;
-      const targetZoom = pose.appZoom;
 
-      cam.position.lerp(
-        new THREE.Vector3(pose.position[0], pose.position[1], pose.position[2]),
-        ease,
-      );
-      cam.up.lerp(new THREE.Vector3(pose.up[0], pose.up[1], pose.up[2]), ease).normalize();
-      const lookTarget = new THREE.Vector3(
-        defaultLayerCam.target[0] + (pose.target[0] - defaultLayerCam.target[0]) * ease,
-        defaultLayerCam.target[1] + (pose.target[1] - defaultLayerCam.target[1]) * ease,
-        defaultLayerCam.target[2] + (pose.target[2] - defaultLayerCam.target[2]) * ease,
-      );
-      cam.lookAt(lookTarget);
-      cam.zoom = defaultLayerCam.zoom + (targetZoom - defaultLayerCam.zoom) * ease;
-      cam.updateProjectionMatrix();
+      if (morphState.phase === 'blueprint_grid') {
+        cam.position.set(pose.position[0], pose.position[1], pose.position[2]);
+        cam.up.set(pose.up[0], pose.up[1], pose.up[2]);
+        cam.lookAt(pose.target[0], pose.target[1], pose.target[2]);
+        cam.zoom = pose.appZoom;
+        cam.updateProjectionMatrix();
+        return;
+      }
+
+      if (morphState.phase === 'camera_align') {
+        if (!morphStartRef.current || morphStartRef.current.startedAtMs !== morphState.startedAtMs) {
+          morphStartRef.current = {
+            startedAtMs: morphState.startedAtMs,
+            pos: cam.position.clone(),
+            up: cam.up.clone(),
+            target: new THREE.Vector3(
+              defaultLayerCam.target[0],
+              defaultLayerCam.target[1],
+              defaultLayerCam.target[2],
+            ),
+            zoom: cam.zoom,
+          };
+        }
+        const start = morphStartRef.current;
+        const elapsed = performance.now() - morphState.startedAtMs;
+        const t = Math.min(1, Math.max(0, elapsed / BLUEPRINT_MORPH_TIMELINE.cameraAlignEndMs));
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        cam.position.lerpVectors(
+          start.pos,
+          new THREE.Vector3(pose.position[0], pose.position[1], pose.position[2]),
+          ease,
+        );
+        cam.up
+          .lerpVectors(start.up, new THREE.Vector3(pose.up[0], pose.up[1], pose.up[2]), ease)
+          .normalize();
+        const lookTarget = new THREE.Vector3().lerpVectors(
+          start.target,
+          new THREE.Vector3(pose.target[0], pose.target[1], pose.target[2]),
+          ease,
+        );
+        cam.lookAt(lookTarget);
+        cam.zoom = start.zoom + (pose.appZoom - start.zoom) * ease;
+        cam.updateProjectionMatrix();
+      }
+    } else {
+      morphStartRef.current = null;
     }
   });
 

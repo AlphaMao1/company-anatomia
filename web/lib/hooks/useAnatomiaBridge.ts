@@ -18,6 +18,8 @@ export interface AnatomiaGlobalBridge {
     readonly expectedFairValuePerShare: number;
     readonly spotPrice: number;
     readonly asOfPriceDate: string;
+    readonly hoveredPartId: string | null;
+    readonly selectedPartId: string | null;
   };
   setCompany: (slug: string) => void;
   setLayer: (layerId: StandardLayerId) => void;
@@ -59,6 +61,8 @@ export function useAnatomiaBridge(): void {
           ),
           spotPrice: s.evaluation.sotpValuation.spotPriceTrading,
           asOfPriceDate: s.evaluation.sotpValuation.asOfPriceDate,
+          hoveredPartId: s.hoveredPartId,
+          selectedPartId: s.selectedPartId,
         };
       },
       setCompany: (slug: string) => {

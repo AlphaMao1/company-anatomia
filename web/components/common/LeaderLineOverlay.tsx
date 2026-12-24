@@ -27,6 +27,7 @@ export interface LeaderLineOverlayProps {
   readonly widthPx: number;
   readonly heightPx: number;
   readonly forceLeftSideOnly?: boolean;
+  readonly cardWidthOverridePx?: number;
   readonly topSafeInsetPx?: number;
   readonly bottomSafeInsetPx?: number;
   readonly onHoverItem?: (id: string | null) => void;
@@ -84,6 +85,7 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
   widthPx,
   heightPx,
   forceLeftSideOnly = false,
+  cardWidthOverridePx,
   topSafeInsetPx = 76,
   bottomSafeInsetPx = 18,
   onHoverItem,
@@ -92,9 +94,12 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
   const placed = useMemo((): PlacedCallout[] => {
     if (widthPx < 200 || heightPx < 160 || items.length === 0) return [];
 
-    const cardWidth = forceLeftSideOnly
-      ? Math.min(188, Math.max(138, Math.floor(widthPx * 0.34)))
-      : Math.min(220, Math.max(156, Math.floor(widthPx * 0.24)));
+    const cardWidth =
+      cardWidthOverridePx !== undefined
+        ? cardWidthOverridePx
+        : forceLeftSideOnly
+          ? Math.min(188, Math.max(138, Math.floor(widthPx * 0.34)))
+          : Math.min(220, Math.max(156, Math.floor(widthPx * 0.24)));
     const cardHeight = 46;
     const marginX = 12;
 
@@ -166,7 +171,15 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
       });
     });
     return out;
-  }, [items, widthPx, heightPx, forceLeftSideOnly, topSafeInsetPx, bottomSafeInsetPx]);
+  }, [
+    items,
+    widthPx,
+    heightPx,
+    forceLeftSideOnly,
+    cardWidthOverridePx,
+    topSafeInsetPx,
+    bottomSafeInsetPx,
+  ]);
 
   if (placed.length === 0) return null;
 

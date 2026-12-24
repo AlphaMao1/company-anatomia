@@ -27,7 +27,10 @@ import {
   solveMatchCutOrthographicPose,
 } from '../scene3d/transitions/blueprintMorph.js';
 import {
-  computeS6DrawingNormalizedRect,
+  CanvasScreenLayout,
+  LEFT_RAIL_EXPANDED_PX,
+  WORKBENCH_TOP_BAR_PX,
+  computeS6TargetRectIn3DCanvas,
   getS5HotspotWorldAnchor,
 } from '../../src/stage2/s5Anchors.js';
 import { BLUEPRINT_MORPH_TIMELINE } from '../lib/uiPhysics.js';
@@ -105,6 +108,7 @@ export interface WorkbenchStoreState {
   readonly matrix5x5Result: Sensitivity5x5Result | null;
 
   readonly morphState: BlueprintMorphState;
+  readonly canvasLayout: CanvasScreenLayout;
   readonly causalModal: CausalModalFocus;
   readonly sandboxNotice: string | null;
   readonly diagnostics: RuntimeDiagnosticsSnapshot;
@@ -149,6 +153,7 @@ export interface WorkbenchStoreState {
     workerMs: number,
   ) => void;
 
+  setCanvasLayout: (layout: CanvasScreenLayout) => void;
   triggerBlueprintMorphToS6: (
     capsuleId: string,
     options?: {
@@ -156,6 +161,7 @@ export interface WorkbenchStoreState {
       viewportAspect?: number;
       viewportWidth?: number;
       viewportHeight?: number;
+      canvasLayout?: CanvasScreenLayout;
     },
   ) => void;
   escapeBack: () => void;
@@ -202,18 +208,24 @@ function computeSankeyMaxErrorPx(evalRes: FullPackEvaluation, periodId: string):
   return Number(maxErr.toFixed(6));
 }
 
+const DEFAULT_CANVAS_LAYOUT: CanvasScreenLayout = {
+  canvasLeftPx: LEFT_RAIL_EXPANDED_PX,
+  canvasTopPx: WORKBENCH_TOP_BAR_PX,
+  canvasWidthPx: 857,
+  canvasHeightPx: 520,
+};
+
 function solveCapsuleMatchCut(
   cp: CompiledCompanyPack,
   capsuleId: string,
-  viewportWidth: number = 860,
-  viewportHeight: number = 520,
+  layout: CanvasScreenLayout = DEFAULT_CANVAS_LAYOUT,
 ): { pose: OrthographicCameraPose; metrics: MatchCutRegistrationMetrics } | null {
   const cap =
     cp.pack.scene.s6_unit_economics.capsules.find((c) => c.capsule_id === capsuleId) ??
     cp.pack.scene.s6_unit_economics.capsules[0];
   if (!cap) return null;
-  const aspect = viewportHeight > 0 ? viewportWidth / viewportHeight : 1.65;
-  const targetViewportRect = computeS6DrawingNormalizedRect(viewportWidth, viewportHeight);
+  const aspect = layout.canvasHeightPx > 0 ? layout.canvasWidthPx / layout.canvasHeightPx : 1.65;
+  const targetViewportRect = computeS6TargetRectIn3DCanvas(layout);
   const hsIdx = cp.pack.scene.s5_scaling_bridge.drilldown_hotspots.findIndex(
     (h) => h.target_s6_capsule_id === cap.capsule_id,
   );
@@ -228,17 +240,20 @@ function solveCapsuleMatchCut(
     : undefined;
 
   const pose = solveMatchCutOrthographicPose(cap, aspect, 4.0, {
-    viewportHeightPx: viewportHeight,
+    viewportHeightPx: layout.canvasHeightPx,
     targetViewportRect,
   });
   const metrics = evaluateMatchCutRegistration(pose, cap, { s5AnchorWorldPos });
   return { pose, metrics };
 }
 
-function computeDefaultMatchCutForPack(cp: CompiledCompanyPack): MatchCutRegistrationMetrics | null {
+function computeDefaultMatchCutForPack(
+  cp: CompiledCompanyPack,
+  layout: CanvasScreenLayout = DEFAULT_CANVAS_LAYOUT,
+): MatchCutRegistrationMetrics | null {
   const cap0 = cp.pack.scene.s6_unit_economics.capsules[0];
   if (!cap0) return null;
-  return solveCapsuleMatchCut(cp, cap0.capsule_id, 860, 520)?.metrics ?? null;
+  return solveCapsuleMatchCut(cp, cap0.capsule_id, layout)?.metrics ?? null;
 }
 
 function buildInitialState() {
@@ -336,6 +351,7 @@ function buildInitialState() {
       targetPose: null,
       startedAtMs: 0,
     },
+    canvasLayout: DEFAULT_CANVAS_LAYOUT,
     causalModal: {
       open: false,
       valveId: null,
@@ -894,7 +910,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       (c) => c.capsule_id === capsuleId,
     );
     if (!cap) return;
-    const solved = solveCapsuleMatchCut(state.compiledPack, cap.capsule_id, 860, 520);
+    const solved = solveCapsuleMatchCut(state.compiledPack, cap.capsule_id, state.canvasLayout);
     set((s) => ({
       activeCapsuleId: capsuleId,
       selectedPartId: null,
@@ -935,6 +951,27 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     }));
   },
 
+  setCanvasLayout: (layout) => {
+    const cur = get().canvasLayout;
+    if (
+      cur.canvasLeftPx === layout.canvasLeftPx &&
+      cur.canvasTopPx === layout.canvasTopPx &&
+      cur.canvasWidthPx === layout.canvasWidthPx &&
+      cur.canvasHeightPx === layout.canvasHeightPx
+    ) {
+      return;
+    }
+    const state = get();
+    const solved = solveCapsuleMatchCut(state.compiledPack, state.activeCapsuleId, layout);
+    set((s) => ({
+      canvasLayout: layout,
+      diagnostics: {
+        ...s.diagnostics,
+        matchCutMetrics: solved?.metrics ?? s.diagnostics.matchCutMetrics,
+      },
+    }));
+  },
+
   triggerBlueprintMorphToS6: (capsuleId, options) => {
     clearMorphTimers();
     const state = get();
@@ -942,10 +979,15 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       state.compiledPack.pack.scene.s6_unit_economics.capsules.find(
         (c) => c.capsule_id === capsuleId,
       ) ?? state.compiledPack.pack.scene.s6_unit_economics.capsules[0]!;
-    const vpH = options?.viewportHeight ?? 520;
-    const vpW =
-      options?.viewportWidth ?? Math.round(vpH * (options?.viewportAspect ?? 1.65));
-    const solved = solveCapsuleMatchCut(state.compiledPack, cap.capsule_id, vpW, vpH)!;
+    const layout: CanvasScreenLayout = options?.canvasLayout ?? {
+      canvasLeftPx: state.canvasLayout.canvasLeftPx,
+      canvasTopPx: WORKBENCH_TOP_BAR_PX,
+      canvasWidthPx:
+        options?.viewportWidth ??
+        Math.round((options?.viewportHeight ?? state.canvasLayout.canvasHeightPx) * (options?.viewportAspect ?? 1.65)),
+      canvasHeightPx: options?.viewportHeight ?? state.canvasLayout.canvasHeightPx,
+    };
+    const solved = solveCapsuleMatchCut(state.compiledPack, cap.capsule_id, layout)!;
     const { pose, metrics } = solved;
 
     if (options?.reducedMotion) {

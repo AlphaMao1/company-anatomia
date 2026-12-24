@@ -7,6 +7,14 @@ import {
   formatTaggedCellText,
 } from '../lib/formatters.js';
 import { ExplodedCutawayEngine } from '../scene25d/ExplodedCutawayEngine.js';
+import {
+  S6_BOM_LEDGER_WIDTH_PX,
+  S6_GRID_GAP_PX,
+  S6_STAGE_GAP_PX,
+  S6_STAGE_PAD_TOP_PX,
+  S6_STAGE_PAD_X_PX,
+  S6_TOOLBAR_HEIGHT_PX,
+} from '../../src/stage2/s5Anchors.js';
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
 import { CellStateBadge } from '../components/common/EvidenceBadge.js';
 
@@ -115,28 +123,50 @@ export const S6UnitModelStage: React.FC = () => {
   }, [partsEvaluated, partCostLabelsById, meta.sources]);
 
   return (
-    <div className="below-fold-plates" data-testid="stage-S6" style={{ paddingTop: 14 }}>
-      {/* Top Capsule Selector Bar + Explode 0%..100% Slider + Esc Back */}
+    <div
+      className="below-fold-plates"
+      data-testid="stage-S6"
+      style={{
+        padding: `${S6_STAGE_PAD_TOP_PX}px ${S6_STAGE_PAD_X_PX}px 36px`,
+        gap: S6_STAGE_GAP_PX,
+      }}
+    >
+      {/* Top Capsule Selector Bar + Explode 0%..100% Slider + Esc Back (fixed 44px single row for exact screen-pixel Match-Cut, B1) */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 10,
-          padding: '10px 14px',
+          flexWrap: 'nowrap',
+          height: S6_TOOLBAR_HEIGHT_PX,
+          minHeight: S6_TOOLBAR_HEIGHT_PX,
+          boxSizing: 'border-box',
+          gap: 8,
+          padding: '0 12px',
           backgroundColor: 'var(--surface)',
           border: '1px solid var(--border)',
           borderRadius: 'var(--radius-card)',
+          overflowX: 'auto',
+          overflowY: 'hidden',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            flexWrap: 'nowrap',
+            minWidth: 0,
+            flexShrink: 1,
+          }}
+        >
           <button
             type="button"
             className="cmd-btn"
             data-testid="s6-esc-back-btn"
             onClick={escapeBack}
             title="按 Esc 退回上一空间层级"
+            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             <ArrowLeft size={13} strokeWidth={1.5} />
             <span>Esc 返回</span>
@@ -151,18 +181,26 @@ export const S6UnitModelStage: React.FC = () => {
                 data-testid={`s6-capsule-tab-${cap.capsule_id}`}
                 className={`cmd-btn ${active ? 'active' : ''}`}
                 onClick={() => setActiveCapsuleId(cap.capsule_id)}
+                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
               >
                 <Layers size={13} strokeWidth={1.5} />
-                <span>{cap.title.slice(0, 16)}</span>
+                <span>{cap.title.slice(0, 11)}</span>
               </button>
             );
           })}
         </div>
 
         {/* Smooth 0% -> 100% Isometric Explode Slider */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-secondary)' }}>
-            轴测爆炸拆解度
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <span
+            style={{
+              fontSize: 11.5,
+              fontWeight: 600,
+              color: 'var(--ink-secondary)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            爆炸拆解
           </span>
           <input
             type="range"
@@ -172,12 +210,12 @@ export const S6UnitModelStage: React.FC = () => {
             step={1}
             value={Math.round(explodeRatio * 100)}
             onChange={(e) => setExplodeRatio(Number(e.target.value) / 100)}
-            style={{ width: 130, accentColor: 'var(--prussian)', cursor: 'pointer' }}
+            style={{ width: 108, accentColor: 'var(--prussian)', cursor: 'pointer' }}
             aria-label="轴测爆炸拆解度滑块"
           />
           <span
             className="tabular-nums-mono"
-            style={{ fontWeight: 700, fontSize: 12.5, width: 42, color: 'var(--prussian)' }}
+            style={{ fontWeight: 700, fontSize: 12, width: 36, color: 'var(--prussian)' }}
           >
             {Math.round(explodeRatio * 100)}%
           </span>
@@ -188,8 +226,8 @@ export const S6UnitModelStage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(360px, 1fr) 324px',
-          gap: 14,
+          gridTemplateColumns: `minmax(360px, 1fr) ${S6_BOM_LEDGER_WIDTH_PX}px`,
+          gap: S6_GRID_GAP_PX,
           alignItems: 'start',
         }}
       >
