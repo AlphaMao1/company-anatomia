@@ -302,7 +302,7 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
           "tag": "official",
           "note": "2026H1 全球门店 63,987 家"
         },
@@ -336,7 +336,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-MIXUE-PEERS-2612",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 14.5,
@@ -368,7 +368,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-MIXUE-PEERS-2612",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 14.8,
@@ -400,7 +400,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-MIXUE-ZYP-2609",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 13.5,
@@ -432,7 +432,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-MIXUE-PEERS-2612",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 26,

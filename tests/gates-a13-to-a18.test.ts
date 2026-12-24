@@ -49,7 +49,7 @@ describe('Dual Benchmark Packs (SpaceX & Mixue) & Automated Gates A-13 through A
     // 3. Undisclosed FY23A BS lines remain na('undisclosed'), never 0
     const spxFull = spacex.evaluateFull();
     assert.equal(spxFull.accounting.byPeriod.FY23A!.balanceSheet.totalAssets.status, 'na');
-    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY23A!.balanceSheet.totalEquity), 4.0);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY23A!.balanceSheet.totalEquity), 3.951);
 
     // 4. Setting booster max reuses = 1 (expendable rocket) triggers manufacturing cap constraint c_booster_mfg_launch_cap = 28
     const expendableEval = spacex.evaluateCore({ v_booster_max_reuses: 1 });

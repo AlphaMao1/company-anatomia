@@ -479,22 +479,22 @@
           "tag": "industry"
         },
         "FY24A": {
-          "value": 11.16,
+          "value": 11.163,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 3,
           "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited"
         },
         "FY25A": {
-          "value": 20.74,
+          "value": 20.737,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 3,
           "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited"
         }

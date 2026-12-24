@@ -295,7 +295,9 @@ export function validateAccountingNodeBindings(
     | (Pick<Exclude<AnyModelNode, { kind: 'qualitative' }>, 'id' | 'unit' | 'scale' | 'currency'> & {
         kind?: AnyModelNode['kind'];
         forecast_expr?: string;
+        stub_expr?: string;
         stub_remainder_expr?: string;
+        period_expressions?: Readonly<Record<string, string>>;
       })
     | undefined,
 ): void {
@@ -358,6 +360,11 @@ export function validateAccountingNodeBindings(
     checkMonetary(ac.da_node_id, `asset_classes[${ac.id}].da_node_id`);
     checkMonetary(ac.anchor_nbv_driver_id, `asset_classes[${ac.id}].anchor_nbv_driver_id`);
     checkNonMonetary(ac.useful_life_node_id, ['year', 'years', '1'], `asset_classes[${ac.id}].useful_life`);
+    checkNonMonetary(
+      ac.anchor_rem_factor_driver_id,
+      ['1'],
+      `asset_classes[${ac.id}].anchor_rem_factor_driver_id`,
+    );
 
     if (seenAnchorNbvDrivers.has(ac.anchor_nbv_driver_id)) {
       throw new FormulaCompileError(
@@ -367,12 +374,32 @@ export function validateAccountingNodeBindings(
     }
     seenAnchorNbvDrivers.add(ac.anchor_nbv_driver_id);
 
-    // NB4 (B2 Root AST Proof): BOTH forecast_expr AND stub_remainder_expr MUST be a single top-level
-    // vintage(capex_node_id, useful_life_node_id, max_span, anchor_nbv_driver_id, [rem_factor]) call
-    // with exact Identifier arg #4 === ac.anchor_nbv_driver_id! Kills V1-V8 (*3, +0*ref, swap, drop, double-count).
+    // NB4 Complete Structural AST Proof (closes V1-V14):
+    // 1. da_node_id MUST NOT define ANY period_expressions (forbids forecast bypasses V9-V11);
+    // 2. forecast_expr, stub_remainder_expr, and stub_expr (if present) MUST EACH be a single top-level
+    //    5-argument vintage(capex_node_id, useful_life_node_id, max_span, anchor_nbv_driver_id, anchor_rem_factor_driver_id)
+    //    where arg #4 and arg #5 are exact pure Identifier tokens matching the declared driver IDs!
     const daSpec = getNodeSpec(ac.da_node_id);
-    const assertExactVintageAst = (expr: string | undefined, exprField: string) => {
-      if (typeof expr !== 'string' || expr.trim().length === 0) return;
+    if (daSpec && daSpec.period_expressions && Object.keys(daSpec.period_expressions).length > 0) {
+      throw new FormulaCompileError(
+        'accounting_unit_scale_mismatch',
+        `资产类别 "${ac.id}" 折旧节点 "${ac.da_node_id}" 严禁配置 period_expressions 分年覆盖公式（发现期间: [${Object.keys(daSpec.period_expressions).join(', ')}]，防绕过统一 vintage 折旧证明）`,
+      );
+    }
+    const assertExactVintageAst = (
+      expr: string | undefined,
+      exprField: string,
+      required: boolean = false,
+    ) => {
+      if (typeof expr !== 'string' || expr.trim().length === 0) {
+        if (required) {
+          throw new FormulaCompileError(
+            'accounting_unit_scale_mismatch',
+            `资产类别 "${ac.id}" 折旧节点 "${ac.da_node_id}.${exprField}" 缺失必需的 vintage(...) 表达式`,
+          );
+        }
+        return;
+      }
       const ast = parseExpression(expr);
       if (ast.type !== 'CallExpr' || ast.callee !== 'vintage') {
         throw new FormulaCompileError(
@@ -380,13 +407,13 @@ export function validateAccountingNodeBindings(
           `资产类别 "${ac.id}" 折旧节点 "${ac.da_node_id}.${exprField}" 顶层必须为单个 vintage(...) 调用（严禁附加死引用或乘数项）`,
         );
       }
-      if (ast.args.length < 4) {
+      if (ast.args.length !== 5) {
         throw new FormulaCompileError(
           'accounting_unit_scale_mismatch',
-          `资产类别 "${ac.id}" 折旧节点 "${ac.da_node_id}.${exprField}" 的 vintage() 必须传入第 4 参存量锚点驱动 "${ac.anchor_nbv_driver_id}"`,
+          `资产类别 "${ac.id}" 折旧节点 "${ac.da_node_id}.${exprField}" 的 vintage() 必须严格为 5 参调用（含第 4 参 "${ac.anchor_nbv_driver_id}" 与第 5 参 "${ac.anchor_rem_factor_driver_id}"，当前 ${ast.args.length} 参）`,
         );
       }
-      const [argCapex, argLife, argSpan, argAnchor] = ast.args;
+      const [argCapex, argLife, argSpan, argAnchor, argRemFactor] = ast.args;
       if (argCapex?.type !== 'Identifier' || argCapex.name !== ac.capex_node_id) {
         throw new FormulaCompileError(
           'accounting_unit_scale_mismatch',
@@ -411,10 +438,20 @@ export function validateAccountingNodeBindings(
           `资产类别 "${ac.id}" ${ac.da_node_id}.${exprField} vintage() 第 4 参必须为纯标识符 "${ac.anchor_nbv_driver_id}"（严禁乘数、加和或替换）`,
         );
       }
+      if (
+        argRemFactor?.type !== 'Identifier' ||
+        argRemFactor.name !== ac.anchor_rem_factor_driver_id
+      ) {
+        throw new FormulaCompileError(
+          'accounting_unit_scale_mismatch',
+          `资产类别 "${ac.id}" ${ac.da_node_id}.${exprField} vintage() 第 5 参必须为纯标识符 "${ac.anchor_rem_factor_driver_id}"（严禁常数或表达式倍率篡改）`,
+        );
+      }
     };
     if (daSpec) {
-      assertExactVintageAst(daSpec.forecast_expr, 'forecast_expr');
-      assertExactVintageAst(daSpec.stub_remainder_expr, 'stub_remainder_expr');
+      assertExactVintageAst(daSpec.forecast_expr, 'forecast_expr', true);
+      assertExactVintageAst(daSpec.stub_remainder_expr, 'stub_remainder_expr', false);
+      assertExactVintageAst(daSpec.stub_expr, 'stub_expr', false);
     }
   }
 

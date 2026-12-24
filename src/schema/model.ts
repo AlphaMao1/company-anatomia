@@ -303,6 +303,7 @@ export const AssetDepreciationClassSchema = z
     useful_life_node_id: IdentifierSchema.describe('该资产类别折旧年限节点（可绑定滑块，同时驱动期初存量池与新增 Cohort）'),
     da_node_id: IdentifierSchema.describe('S5 场景与三表内核共同消费的唯一统一 vintage() 折旧流 DSL 节点 ID（B5 单一真相源）'),
     anchor_nbv_driver_id: IdentifierSchema.describe('驱动 vintage() 存量折旧池期初净值的唯一叶子驱动节点 ID（如 d_anchor_ppe_sat_b，与 anchor_net_book_value 严格一致）'),
+    anchor_rem_factor_driver_id: IdentifierSchema.describe('驱动 vintage() 存量折旧池剩余寿命折算系数的唯一叶子驱动节点 ID（第 5 参纯标识符，杜绝常数/倍率篡改）'),
     anchor_net_book_value: CellMetadataSchema.describe('锚点资产负债表日该资产池的账面净值（各池之和严格等于 anchor_balance_sheet.ppe_net）'),
     max_span: z.number().int().min(2).max(30).describe('vintage() 固定最大卷积跨度'),
     in_cogs_ratio: z.number().min(0).max(1).default(1).describe('该资产折旧计入 COGS 的比例（其余计入 OpEx）'),

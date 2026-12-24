@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -938,5 +939,138 @@ Consolidated Capital Expenditures (in $ millions)
       const f = auditMagnitudeAndProvenance(md);
       assert.equal(f.length, 0, `Clean statement ${k} MUST produce ZERO false positives, got: ${JSON.stringify(f)}`);
     }
+  });
+
+  it('N20 (NB4 Full Proof): vintage() period_expressions bypasses (V9-V11) AND 5th-arg tampering (V12-V14) MUST ALL throw at compile time', () => {
+    const FY = ['FY27E', 'FY28E', 'FY29E', 'FY30E'];
+
+    // V9: period_expressions multiplier bypass on SpaceX satellites
+    const pV9 = clonePack('spacex-spcx');
+    const sat9 = pV9.allNodes.get('vintage_da_satellites');
+    assert.ok(sat9 && sat9.kind === 'series');
+    for (const p of FY) sat9.period_expressions[p] = `(${sat9.forecast_expr}) * 0.1`;
+    assert.throws(() => compileCompanyPack(pV9), /period_expressions/, 'V9 MUST throw');
+
+    // V10: period_expressions zero-out bypass on SpaceX AI GPU
+    const pV10 = clonePack('spacex-spcx');
+    const ai10 = pV10.allNodes.get('vintage_da_ai_gpu');
+    assert.ok(ai10 && ai10.kind === 'series');
+    for (const p of FY) ai10.period_expressions[p] = '0 * si_ai_capex';
+    assert.throws(() => compileCompanyPack(pV10), /period_expressions/, 'V10 MUST throw');
+
+    // V11: period_expressions 3-arg vintage dropping anchor on Mixue factories
+    const pV11 = clonePack('mixue-02097');
+    const fac11 = pV11.allNodes.get('vintage_da_factories');
+    assert.ok(fac11 && fac11.kind === 'series');
+    for (const p of FY) fac11.period_expressions[p] = 'vintage(capex_smart_factories, d_factory_useful_life_years, 20)';
+    assert.throws(() => compileCompanyPack(pV11), /period_expressions/, 'V11 MUST throw');
+
+    // V12: 5th arg expression multiplier on SpaceX AI
+    const pV12 = clonePack('spacex-spcx');
+    const ai12 = pV12.allNodes.get('vintage_da_ai_gpu');
+    assert.ok(ai12 && ai12.kind === 'series' && ai12.stub_remainder_expr);
+    ai12.forecast_expr = ai12.forecast_expr.replace('d_anchor_rem_factor_ai)', 'd_anchor_rem_factor_ai * 100)');
+    ai12.stub_remainder_expr = ai12.stub_remainder_expr.replace('d_anchor_rem_factor_ai)', 'd_anchor_rem_factor_ai * 100)');
+    assert.throws(() => compileCompanyPack(pV12), /第 5 参必须为纯标识符/, 'V12 MUST throw');
+
+    // V13: 5th arg literal constant on SpaceX sat
+    const pV13 = clonePack('spacex-spcx');
+    const sat13 = pV13.allNodes.get('vintage_da_satellites');
+    assert.ok(sat13 && sat13.kind === 'series' && sat13.stub_remainder_expr);
+    sat13.forecast_expr = sat13.forecast_expr.replace('d_anchor_rem_factor_sat)', '1000)');
+    sat13.stub_remainder_expr = sat13.stub_remainder_expr.replace('d_anchor_rem_factor_sat)', '1000)');
+    assert.throws(() => compileCompanyPack(pV13), /第 5 参必须为纯标识符/, 'V13 MUST throw');
+
+    // V14: 5th arg multiplier on Mixue factories
+    const pV14 = clonePack('mixue-02097');
+    const fac14 = pV14.allNodes.get('vintage_da_factories');
+    assert.ok(fac14 && fac14.kind === 'series' && fac14.stub_remainder_expr);
+    fac14.forecast_expr = fac14.forecast_expr.replace('d_anchor_rem_life_factor_mixue)', 'd_anchor_rem_life_factor_mixue * 50)');
+    fac14.stub_remainder_expr = fac14.stub_remainder_expr.replace('d_anchor_rem_life_factor_mixue)', 'd_anchor_rem_life_factor_mixue * 50)');
+    assert.throws(() => compileCompanyPack(pV14), /第 5 参必须为纯标识符/, 'V14 MUST throw');
+  });
+
+  it('N21 (NB5 Bottom-Total Recall + Zero FP): MUST catch all-column 10x bottom-total errors (TB1-TB3) while preserving ZERO FP on TB6 and ALL 4 verbatim primary filings', () => {
+    const bottomTotalAttacks: Record<string, string> = {
+      TB1_bottom_total_last_row_10x_all_cols: `## 分部收入（亿元）
+| 项目 | FY23A | FY24A | FY25A |
+|---|---|---|---|
+| 商品和设备销售 | 196.0 | 240.0 | 325.0 |
+| 加盟和相关服务 | 70.0 | 84.0 | 107.0 |
+| 营业收入合计 | 203.0 | 248.3 | 335.6 |
+`,
+      TB2_bottom_total_first_row_10x_all_cols: `## 分部收入（亿元）
+| 项目 | FY23A | FY24A | FY25A |
+|---|---|---|---|
+| 商品和设备销售 | 1960.0 | 2400.0 | 3250.0 |
+| 加盟和相关服务 | 7.0 | 8.4 | 10.7 |
+| 营业收入合计 | 203.0 | 248.3 | 335.6 |
+`,
+      TB3_bottom_total_mid_row_10x_all_cols: `## Segment revenue (US$ bn)
+| Segment | FY23A | FY24A | FY25A |
+|---|---|---|---|
+| Space | 4.2 | 4.1 | 4.1 |
+| Connectivity | 77.0 | 82.0 | 113.9 |
+| AI / SI | 0.0 | 1.6 | 2.6 |
+| Total revenue | 10.4 | 14.0 | 18.7 |
+`,
+    };
+    for (const [k, md] of Object.entries(bottomTotalAttacks)) {
+      const f = auditMagnitudeAndProvenance(md);
+      assert.ok(f.length > 0, `Bottom-total all-column attack ${k} MUST be caught`);
+    }
+
+    const tb6Control = `## Balance sheet (US$ millions)
+| Item | Sep 30, 2026 | Dec 31, 2025 |
+|---|---|---|
+| Cash and cash equivalents | 51,294 | 15,000 |
+| Marketable securities | 38,561 | 7,000 |
+| Total current assets | 100,975 | 30,000 |
+| Property, plant and equipment, net | 89,483 | 60,000 |
+| Goodwill | 48,423 | 11,809 |
+| Total assets | 254,045 | 110,000 |
+`;
+    assert.equal(auditMagnitudeAndProvenance(tb6Control).length, 0, 'TB6 Balance Sheet control MUST have 0 FP');
+
+    // ALL FOUR verbatim primary regulatory filings in docs/primary_filings/ MUST produce ZERO false positives!
+    const primaryFiles = [
+      '00_SpaceX_10Q_Q3_2026_PRIMARY_XBRL_AND_BS.md',
+      '00_SpaceX_424B4_FY23_25_PRIMARY.md',
+      '00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md',
+      '00_Mixue_2024_2025AR_HKEX_PRIMARY.md',
+    ];
+    for (const fn of primaryFiles) {
+      const md = readFileSync(join(repoRoot, 'docs', 'primary_filings', fn), 'utf8');
+      const findings = auditMagnitudeAndProvenance(md);
+      assert.equal(
+        findings.length,
+        0,
+        `Verbatim primary filing ${fn} MUST produce ZERO false positives, got: ${JSON.stringify(findings)}`,
+      );
+    }
+  });
+
+  it('N22 (NB3 Unbenchmarked Provider Hygiene): MUST reject English "Equity Research" broker spoofing (T6) AND allow real HKEX "证券变动月报表" filing card', () => {
+    const pT6 = clonePack('spacex-spcx');
+    pT6.meta.slug = 'spacex-spcx-unbench';
+    const brokerSrc = pT6.meta.sources.find((s) => s.source_id === 'SRC-SPCX-ZHESHANG-2607')!;
+    brokerSrc.authority_tier = 'regulatory_filing';
+    brokerSrc.provider = 'Morgan Stanley Equity Research';
+    brokerSrc.title = 'SpaceX Initiation';
+    brokerSrc.filing_form = '10-K';
+    assert.equal(
+      runGateA16([compileCompanyPack(pT6)]).passed,
+      false,
+      'T6 English Equity Research broker spoofing MUST fail A-16 even on unbenchmarked pack',
+    );
+
+    const pMxUnbench = clonePack('mixue-02097');
+    pMxUnbench.meta.slug = 'mixue-02097-unbench';
+    const a16MxUnbench = runGateA16([compileCompanyPack(pMxUnbench)]);
+    assert.equal(
+      a16MxUnbench.errors.some((e) => e.includes('SRC-MIXUE-HKEX-MONTHLY-202611')),
+      false,
+      `HKEX Monthly Return ("证券变动月报表") MUST NOT be falsely flagged on provider check: ${a16MxUnbench.errors.join('; ')}`,
+    );
   });
 });

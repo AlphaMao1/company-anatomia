@@ -453,20 +453,20 @@
       "authority_tier": "regulatory_filing",
       "published_at": "2026-09-23",
       "accessed_at": "2026-12-24",
-      "url_or_locator": "references/mixue/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md",
+      "url_or_locator": "docs/primary_filings/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md",
       "filing_form": "HKEX 2026 Interim Report",
       "excerpt": "2026-06-30 总资产 328.7462亿 = 负债 58.1129亿 + 权益 270.6333亿（母公司 267.3099亿 + NCI 3.3234亿）；零计息银行借款；租赁负债 2.2775亿；2026H1 营收 152.1580亿、营业利润 29.7742亿、OCF 20.4982亿；2026-06-30 全球门店 63,987 家；2026-11-06 派付特别股息 10.0599亿元（每股 2.65 元）。"
     },
     {
       "source_id": "SRC-MIXUE-HKEX-2025AR",
-      "title": "蜜雪冰城股份有限公司《2025 年度报告》及《2025 全球发售招股章程》（FY2022A–FY2025A 审计财务报表与门店网络披露）",
+      "title": "蜜雪冰城股份有限公司《2025 年度报告》《2024 年度报告》及《2025 全球发售招股章程》（安永审计 FY2022A–FY2025A）",
       "provider": "香港交易所披露易 (HKEXnews Official Filing)",
       "authority_tier": "regulatory_filing",
-      "published_at": "2026-04-24",
+      "published_at": "2026-04-23",
       "accessed_at": "2026-12-24",
-      "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#hkex-2025ar-prospectus",
+      "url_or_locator": "docs/primary_filings/00_Mixue_2024_2025AR_HKEX_PRIMARY.md",
       "filing_form": "HKEX 2025 Annual Report & Global Offering Prospectus",
-      "excerpt": "FY22A–FY25A 经审计营收 135.76/203.02/248.29/335.60 亿元、毛利 38.47/59.99/80.60/104.52 亿元、净利润 19.97/31.37/44.37/58.87 亿元、OCF 24.31/37.94/60.09/60.39 亿元；期末全球门店 28,983/37,565/46,479/59,823 家。"
+      "excerpt": "安永审计 FY22A–FY25A 营收 135.7558/203.0247/248.2887/335.5992 亿元、毛利 38.4684/59.9897/80.6021/104.5176 亿元、归母净利 19.9672/31.3734/44.3650/58.8670 亿元、OCF 24.3063/37.9387/60.0871/60.3903 亿元、PP&E CapEx 9.9729/16.8529/14.3861/6.8513 亿元；FY25A 商品314.3947/设备13.2656/加盟7.9389 亿元；期末全球门店 28,983/37,565/46,479/59,823 家。"
     },
     {
       "source_id": "SRC-MIXUE-HKEX-MONTHLY-202611",
@@ -475,7 +475,7 @@
       "authority_tier": "regulatory_filing",
       "published_at": "2026-12-04",
       "accessed_at": "2026-12-24",
-      "url_or_locator": "references/mixue/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md",
+      "url_or_locator": "docs/primary_filings/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md",
       "filing_form": "HKEX Monthly Return (FF301)",
       "excerpt": "已发行股份总数精确为 379,618,800 股（上市 H 股 150,883,058 股 + 非上市内资股 228,735,742 股，库存股 0）。"
     },
@@ -582,7 +582,7 @@
           "source_id": "SRC-MIXUE-ZYP-2609",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "B2B Goods Revenue 317.10 / ~40.4% supply procurement ratio"
+          "derivation_formula": "B2B Goods Revenue 314.3947 / ~40.0% supply procurement ratio"
         }
       }
     }

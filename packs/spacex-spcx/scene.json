@@ -423,7 +423,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 600,
@@ -433,7 +433,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "annual_volume_note": "累计 11 次综合试飞，筷子夹回收验证",
         "moat_differentiation_note": "100% 一二级不锈钢全复用 + 39 台猛禽 3，一箭 60 颗 V3 星"
@@ -486,7 +486,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 1520,
@@ -496,7 +496,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "annual_volume_note": "累计 11 发 100% 成功率",
         "moat_differentiation_note": "三芯一级并联复用，高轨国防与深空主力"
@@ -518,7 +518,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 3246,
@@ -528,7 +528,7 @@
           "measure_kind": "stock",
           "precision": 0,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "official"
+          "tag": "industry"
         },
         "annual_volume_note": "2025 年 165 发（占全球入轨质量 >80%）",
         "moat_differentiation_note": "单枚最高复用 34 次，边际现金成本 $15M vs 报价 $74M"
@@ -612,7 +612,7 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPCX-HUATAI-2605",
-          "tag": "official"
+          "tag": "industry"
         },
         "unit_price_or_cost_value": {
           "value": 3846,

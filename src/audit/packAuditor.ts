@@ -673,27 +673,29 @@ export function runGateA15(compiledPacks: readonly CompiledCompanyPack[]): GateC
     }
 
     // B5.4: Useful-life slider connectivity check — perturbing useful-life valves MUST change
-    // BOTH consolidated IS PP&E D&A AND SOTP Enterprise Value!
+    // BOTH consolidated IS PP&E D&A in EVERY post-anchor forecast period AND SOTP Enterprise Value!
     const valveByDriver = new Map(model.drivers.valves.map((v) => [v.target_driver_id, v]));
+    const basePostPeriods = baseFull.accounting.periods.filter((p) => p.postAnchorStep !== null);
     let connectedLifeSliders = 0;
     for (const ac of model.accounting.asset_classes) {
       const lifeValve = valveByDriver.get(ac.useful_life_node_id);
       if (!lifeValve) continue;
       connectedLifeSliders++;
-      assertions += 2;
+      assertions += basePostPeriods.length + 1;
       const altLife =
         Math.abs(lifeValve.default_value - lifeValve.min) > 1e-6
           ? lifeValve.min
           : lifeValve.max;
       const lifePert = cp.evaluateCore({ [lifeValve.id]: altLife });
-      const baseFirstPost = baseFull.accounting.periods.find((p) => p.postAnchorStep !== null)!;
-      const pertFirstPost = lifePert.accounting.periods.find((p) => p.postAnchorStep !== null)!;
-      const baseDa = cellNumericValue(baseFirstPost.incomeStatement.daPpe) ?? 0;
-      const pertDa = cellNumericValue(pertFirstPost.incomeStatement.daPpe) ?? 0;
-      if (Math.abs(pertDa - baseDa) <= 1e-6) {
-        errors.push(
-          `[${meta.slug}] B5 折旧寿命滑块断联 (${lifeValve.id}): 改变折旧年限未影响三表 PP&E 折旧 (${baseDa} -> ${pertDa})`,
-        );
+      for (const basePost of basePostPeriods) {
+        const pertPost = lifePert.accounting.byPeriod[basePost.periodId];
+        const baseDa = cellNumericValue(basePost.incomeStatement.daPpe) ?? 0;
+        const pertDa = pertPost ? (cellNumericValue(pertPost.incomeStatement.daPpe) ?? 0) : 0;
+        if (Math.abs(pertDa - baseDa) <= 1e-6) {
+          errors.push(
+            `[${meta.slug}] B5 折旧寿命滑块断联 (${lifeValve.id}@${basePost.periodId}): 改变折旧年限未影响三表 PP&E 折旧 (${baseDa} -> ${pertDa})`,
+          );
+        }
       }
       if (
         Math.abs(
@@ -1303,6 +1305,101 @@ export function auditMagnitudeAndProvenance(
             if (chosen && chosen.length >= 1) {
               childrenByParent.set(rIdx, chosen);
             }
+
+            // NB5 Fallback for Bottom-Total Blocks without Exact Reconciliation (closes TB1/TB2/TB3!):
+            // When NO contiguous suffix sums to the Total row within ±3%, a component row whose
+            // unit was mistyped by 10^k across ALL columns gets excluded by suffix partition matching.
+            // Inspect every unbound semantically compatible row against the Total (with exact
+            // negative-sibling algebraic guard so real GAAP equity/deficit tables stay 0 FP!).
+            if (!bestExact && noSubtotals.length >= 1) {
+              const boundSet = new Set((chosen ?? []).map((r) => r.rowIndex));
+              for (const cand of noSubtotals) {
+                if (boundSet.has(cand.rowIndex)) continue;
+                let comparableCols = 0;
+                let pow10ExceedCols = 0;
+                let firstHit: { header: string; cBase: number; tBase: number; ratio: number } | null =
+                  null;
+                for (const pCol of periodCols) {
+                  const colScale = pCol.colUnitScale ?? tableUnitScale ?? 1;
+                  const tBase = resolveCellBaseAmount(row.valuesByCol[pCol.colIdx], colScale);
+                  const cBase = resolveCellBaseAmount(cand.valuesByCol[pCol.colIdx], colScale);
+                  if (tBase === null || cBase === null || tBase <= 0 || cBase <= 0) continue;
+                  let absNegSibs = 0;
+                  for (const sib of noSubtotals) {
+                    const sv = resolveCellBaseAmount(sib.valuesByCol[pCol.colIdx], colScale);
+                    if (sv !== null && sv < 0) absNegSibs += Math.abs(sv);
+                  }
+                  comparableCols++;
+                  const ratio = cBase / tBase;
+                  const log10 = Math.log10(ratio);
+                  const nearPow10 =
+                    ratio >= 2.5 &&
+                    (ratio <= 25 || Math.abs(log10 - Math.round(log10)) <= 0.16);
+                  if (cBase > (tBase + absNegSibs) * 1.05 && nearPow10) {
+                    pow10ExceedCols++;
+                    if (!firstHit) {
+                      firstHit = { header: pCol.rawHeader, cBase, tBase, ratio };
+                    }
+                  }
+                }
+                if (comparableCols >= 1 && pow10ExceedCols === comparableCols && firstHit) {
+                  findings.push({
+                    id: `md_bottom_total_unbound_10x_${cand.rowIndex}_${firstHit.header}`,
+                    code: 'child_exceeds_parent_10x',
+                    message: `${firstHit.header} 未配平明细行 "${cand.cleanLabel}" (${firstHit.cBase.toExponential(3)}) 超过底部合计 "${row.cleanLabel}" (${firstHit.tBase.toExponential(3)}) 达 ${firstHit.ratio.toFixed(2)}x（疑似整行 10^k 量纲错位）`,
+                  });
+                }
+              }
+
+              // Also catch single-section pure segment tables (like TB1) where every row is positive,
+              // no subtotals exist, no suffix reconciles to Total, and the full block sum > Total * 1.05
+              // in EVERY comparable column!
+              if (
+                noSubtotals.length >= 2 &&
+                rawBlock.length === noSubtotals.length &&
+                bottomTotalIndices.length === 1 &&
+                (!chosen || chosen.length < noSubtotals.length)
+              ) {
+                let compCols = 0;
+                let exceedCols = 0;
+                let firstSumHit: { header: string; sum: number; tBase: number; ratio: number } | null =
+                  null;
+                for (const pCol of periodCols) {
+                  const colScale = pCol.colUnitScale ?? tableUnitScale ?? 1;
+                  const tBase = resolveCellBaseAmount(row.valuesByCol[pCol.colIdx], colScale);
+                  if (tBase === null || tBase <= 0) continue;
+                  let sum = 0;
+                  let cnt = 0;
+                  let hasNeg = false;
+                  for (const r of noSubtotals) {
+                    const v = resolveCellBaseAmount(r.valuesByCol[pCol.colIdx], colScale);
+                    if (v !== null) {
+                      sum += v;
+                      cnt++;
+                      if (v < 0) hasNeg = true;
+                    }
+                  }
+                  if (cnt < noSubtotals.length || hasNeg) continue;
+                  compCols++;
+                  if (sum > tBase * 1.05) {
+                    exceedCols++;
+                    if (!firstSumHit) {
+                      firstSumHit = { header: pCol.rawHeader, sum, tBase, ratio: sum / tBase };
+                    }
+                  }
+                }
+                if (compCols >= 1 && exceedCols === compCols && firstSumHit) {
+                  findings.push({
+                    id: `md_bottom_total_full_sum_gt_parent_${rIdx}_${firstSumHit.header}`,
+                    code:
+                      firstSumHit.ratio >= 2.5 && firstSumHit.ratio <= 25
+                        ? 'child_exceeds_parent_10x'
+                        : 'child_exceeds_parent',
+                    message: `${firstSumHit.header} 底部合计 "${row.cleanLabel}" 全明细行之和 (${firstSumHit.sum.toExponential(3)}) 超过合计值 (${firstSumHit.tBase.toExponential(3)}) 达 ${firstSumHit.ratio.toFixed(2)}x`,
+                  });
+                }
+              }
+            }
           }
           blockStartIdx = rIdx + 1;
         }
@@ -1601,7 +1698,10 @@ const BACKSOLVE_OR_ESTIMATE_NOTE_RE =
   /(?:差额倒推|(?<!汇兑|折算|外币)差额|倒推|估算|推算|校准|(?<!未)分摊(?:至|口径|比例)?|按.*分摊|按.*拆分|(?<!股份|股票|股权|拆股)拆分(?!后口径)|(?<!股份|股票|股权)分拆|按.*周转率|待.*10-Q.*补齐|待.*原件.*补齐|待补齐|(?<![合签履违预解续要特节制公条誓爽邀婉简])约(?=\s*(?:为|计|莫|略)?\s*(?:[¥￥$€£]|US\$|HK\$|RMB|CNY)?\s*\d)|大致|粗略|左右|(?<=\d\s*)上下(?!游)|~|≈|人为编造|backsolv|back-solv|plug|\bestimated?\b(?!\s+useful\s+li(?:fe|ves)|\s+credit\s+loss)|approx|\broughly\b|\bderived\s+from\b|allocated?\s+pro\s*rata|pro\s*rata\s+by\s+(?:gross|cost|share|weight)|allocated\s+by|implied|interpolat)/i;
 
 const SUSPECT_NON_REGULATORY_PROVIDER_RE =
-  /(?:证券|研究所|研报|broker|blog|自媒体|亿信数科|FIN\s*开放平台|ominigraph|modeling\s+framework|quantitative\s+modeling)/i;
+  /(?:证券|研究所|研报|broker|blog|自媒体|equity\s+research|\bresearch\b|亿信数科|FIN\s*开放平台|ominigraph|modeling\s+framework|quantitative\s+modeling|secondary\s+filings?\s+analysis)/i;
+
+const SUSPECT_SECONDARY_LOCATOR_RE =
+  /(?:FIN_API_SUMMARY|01_SpaceX_SEC_Q3_2026_Full_Financials\.md)/i;
 
 const VALID_FILING_FORM_RE =
   /(?:10-[KQ]|20-F|40-F|S-1|424B|6-K|8-K|Annual\s+Report|Interim\s+Report|Prospectus|Monthly\s+Return|FF301|年报|中期报告|招股书|公告)/i;
@@ -1614,12 +1714,19 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
   const sourceTierById = new Map(meta.sources.map((s) => [s.source_id, s.authority_tier]));
 
   // NB3: INTERSECTION trust model — NEVER trust self-declared authority_tier='regulatory_filing' blindly!
-  // On benchmarked packs, a source is trusted as regulatory_filing IF AND ONLY IF BOTH declared in meta.sources
-  // AND explicitly listed in benchmark.regulatoryFilingSourceIds. Any unapproved source claiming regulatory_filing fails!
+  // Also reject ANY regulatory_filing card whose locator points to a secondary FIN API / analysis file.
   const benchRegSet = benchmark ? new Set(benchmark.regulatoryFilingSourceIds) : null;
   const trustedRegSources = new Set<string>();
   for (const s of meta.sources) {
     if (s.authority_tier !== 'regulatory_filing') continue;
+    if (SUSPECT_SECONDARY_LOCATOR_RE.test(s.url_or_locator ?? '')) {
+      findings.push({
+        id: `${meta.slug}:source:${s.source_id}:secondary_locator_on_regulatory_card`,
+        code: 'backsolved_laundered_as_official',
+        message: `[${meta.slug}] 法定来源卡 "${s.source_id}" 指向二手摘要/FIN API 文件 ("${s.url_or_locator}")，严禁以二手文件冒充一手原件`,
+      });
+      continue;
+    }
     if (benchRegSet !== null) {
       if (!benchRegSet.has(s.source_id)) {
         findings.push({
@@ -1631,10 +1738,8 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
         trustedRegSources.add(s.source_id);
       }
     } else {
-      // Unbenchmarked future pack: enforce filing_form & reject broker/blog/FIN-API providers
-      const isSuspectProvider = SUSPECT_NON_REGULATORY_PROVIDER_RE.test(
-        `${s.provider} ${s.title}`,
-      );
+      // Unbenchmarked future pack: enforce filing_form & check provider (NOT filing title, avoiding false positives on "证券变动月报表")
+      const isSuspectProvider = SUSPECT_NON_REGULATORY_PROVIDER_RE.test(s.provider);
       const hasValidForm = VALID_FILING_FORM_RE.test(s.filing_form ?? '');
       if (isSuspectProvider || !hasValidForm) {
         findings.push({
@@ -1832,6 +1937,13 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
     for (const [opKey, opCell] of Object.entries(offMetric.values_by_period)) {
       checkCell(opCell, `meta.off_statement_metrics.${offMetric.id}.${opKey}`);
     }
+  }
+  for (const peer of pack.scene.s3_peer_arena.peers) {
+    checkCell(peer.capacity_metric_value, `scene.s3_peer_arena.${peer.id}.capacity_metric_value`);
+    checkCell(
+      peer.unit_price_or_cost_value,
+      `scene.s3_peer_arena.${peer.id}.unit_price_or_cost_value`,
+    );
   }
 
   // NB2: General EV-to-Equity bridge slot uniqueness, sign polarity & monetary scale audit

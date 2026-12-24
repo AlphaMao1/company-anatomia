@@ -5,12 +5,14 @@ import { EvidenceTag } from '../schema/cell.js';
  * Directly transcribed from official regulatory filings — NEVER derived from or shared with Pack JSONs:
  * 1. SpaceX (`spacex-spcx`):
  *    - SEC Form 10-Q for Q3 2026 ended 2026-09-30 (CIK 0001181412, File 001-43344,
- *      Accession 0001628280-26-066880, filed 2026-10-22)
- *    - SEC Form S-1/A (filed 2026-06-03)
+ *      Accession 0001628280-26-066880, filed 2026-10-22; docs/primary_filings/00_SpaceX_10Q_Q3_2026_PRIMARY_XBRL_AND_BS.md)
+ *    - SEC Form 424B4 Final Prospectus (CIK 0001181412, Accession 0001628280-26-042639,
+ *      filed 2026-06-12, PwC audited; docs/primary_filings/00_SpaceX_424B4_FY23_25_PRIMARY.md)
  * 2. Mixue Group (`mixue-02097`):
- *    - HKEX 2026 Interim Report (EY reviewed, approved 2026-08-27, published 2026-09-23)
- *    - HKEX Monthly Return of Equity Issuer for November 2026 (submitted 2026-12-04)
- *    - HKEX 2025 Annual Report
+ *    - HKEX 2026 Interim Report (EY reviewed, published 2026-09-23) & Nov 2026 Monthly Return (2026-12-04)
+ *      (docs/primary_filings/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md)
+ *    - HKEX 2025 Annual Report (2026-04-23), 2024 Annual Report (2025-04-23) & 2025 Global Offering Prospectus (2025-02-21)
+ *      (EY audited; docs/primary_filings/00_Mixue_2024_2025AR_HKEX_PRIMARY.md)
  */
 
 export interface VerifiedScalarBenchmark {
@@ -250,46 +252,54 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
     },
     historicalPeriods: {
       FY23A: {
-        revenue: aud(10.387, 'SEC S-1/A FY2023 Revenue', 0.05),
-        operating_income: aud(-3.51, 'SEC S-1/A FY2023 Consolidated Operating loss', 0.05),
-        net_income: aud(-4.63, 'SEC S-1/A FY2023 Net loss', 0.02),
+        revenue: aud(10.387, 'SEC Form 424B4 F-6 FY2023 Audited Revenue ($10,387M)', 0.002),
+        gross_profit: aud(4.277, 'SEC Form 424B4 F-6 FY2023 Gross Profit ($10,387M - $6,110M)', 0.002),
+        operating_income: aud(-3.505, 'SEC Form 424B4 F-6 FY2023 Operating loss (-$3,505M)', 0.002),
+        net_income: aud(-4.628, 'SEC Form 424B4 F-6 FY2023 Net loss (-$4,628M)', 0.002),
+        gaap_ocf: aud(4.52, 'SEC Form 424B4 F-9 FY2023 OCF ($4,520M)', 0.002),
+        capex: aud(4.415, 'SEC Form 424B4 F-9 FY2023 PP&E CapEx ($4,415M)', 0.002),
       },
       FY24A: {
-        revenue: aud(14.015, 'SEC S-1/A FY2024 Revenue', 0.05),
-        operating_income: aud(0.47, 'SEC S-1/A FY2024 Consolidated Operating income', 0.05),
-        net_income: aud(0.79, 'SEC S-1/A FY2024 Net income', 0.02),
+        revenue: aud(14.015, 'SEC Form 424B4 F-6 FY2024 Audited Revenue ($14,015M)', 0.002),
+        gross_profit: aud(6.019, 'SEC Form 424B4 F-6 FY2024 Gross Profit ($14,015M - $7,996M)', 0.002),
+        operating_income: aud(0.466, 'SEC Form 424B4 F-6 FY2024 Operating income ($466M)', 0.002),
+        net_income: aud(0.791, 'SEC Form 424B4 F-6 FY2024 Net income ($791M)', 0.002),
+        gaap_ocf: aud(5.776, 'SEC Form 424B4 F-9 FY2024 OCF ($5,776M)', 0.002),
+        capex: aud(11.163, 'SEC Form 424B4 F-9 FY2024 PP&E CapEx ($11,163M)', 0.002),
       },
       FY25A: {
-        revenue: aud(18.674, 'SEC S-1/A FY2025 Revenue', 0.005),
-        operating_income: aud(-2.59, 'SEC S-1/A FY2025 Consolidated Operating loss', 0.005),
-        net_income: aud(-4.937, 'SEC S-1/A FY2025 Net loss', 0.005),
-        capex: aud(20.7, 'SEC S-1/A FY2025 CapEx', 0.05),
-        cash_and_investments: aud(24.747, 'SEC 10-Q Q3 2026 Comparative 2025-12-31 Cash', 0.005),
-        total_debt: aud(22.896, 'SEC 10-Q Q3 2026 Note 9 Comparative 2025-12-31 Debt & Leases', 0.005),
-        total_assets: aud(92.079, 'SEC 10-Q Q3 2026 Comparative 2025-12-31 Total assets', 0.005),
+        revenue: aud(18.674, 'SEC Form 424B4 F-6 FY2025 Audited Revenue ($18,674M)', 0.002),
+        gross_profit: aud(9.223, 'SEC Form 424B4 F-6 FY2025 Gross Profit ($18,674M - $9,451M)', 0.002),
+        operating_income: aud(-2.589, 'SEC Form 424B4 F-6 FY2025 Operating loss (-$2,589M)', 0.002),
+        net_income: aud(-4.937, 'SEC Form 424B4 F-6 FY2025 Net loss (-$4,937M)', 0.002),
+        gaap_ocf: aud(6.785, 'SEC Form 424B4 F-9 FY2025 OCF ($6,785M)', 0.002),
+        capex: aud(20.737, 'SEC Form 424B4 F-9 FY2025 PP&E CapEx ($20,737M)', 0.002),
+        cash_and_investments: aud(24.747, 'SEC 10-Q Q3 2026 & 424B4 Comparative 2025-12-31 Cash', 0.002),
+        total_debt: aud(22.896, 'SEC 10-Q Q3 2026 Note 9 & 424B4 2025-12-31 Debt & Leases', 0.002),
+        total_assets: aud(92.079, 'SEC 10-Q Q3 2026 & 424B4 2025-12-31 Total assets', 0.002),
         total_liabilities: aud(
           50.754,
-          'SEC 10-Q Q3 2026 Comparative 2025-12-31 Liabilities (excl. $38.752B mezzanine preferred)',
-          0.005,
+          'SEC 10-Q Q3 2026 & 424B4 2025-12-31 Liabilities (excl. $38.752B mezzanine preferred)',
+          0.002,
         ),
       },
     },
     nodeHistoricalCells: {
-      'connectivity_revenue@FY23A': aud(3.9, 'SEC S-1/A Connectivity FY23A revenue', 0.05),
+      'connectivity_revenue@FY23A': aud(3.869, 'SEC Form 424B4 Note 3/20 Connectivity FY23A revenue ($3,869M)', 0.002),
       'connectivity_revenue@FY24A': {
         value: 7.599,
-        tolerance: 0.25,
-        allowedTags: ['industry', 'modeled'],
-        citation: 'Broker/industry approximate FY24A Starlink revenue (~$7.6-7.8B, NOT audited)',
+        tolerance: 0.002,
+        allowedTags: ['industry', 'modeled', 'audited'],
+        citation: 'SEC Form 424B4 Note 3/20 Connectivity FY24A revenue ($7,599M)',
       },
-      'connectivity_revenue@FY25A': aud(11.387, 'SEC S-1/A Connectivity FY25A revenue', 0.005),
-      'space_external_revenue@FY25A': aud(4.086, 'SEC S-1/A Space FY25A external revenue', 0.005),
+      'connectivity_revenue@FY25A': aud(11.387, 'SEC Form 424B4 Note 3/20 Connectivity FY25A revenue ($11,387M)', 0.002),
+      'space_external_revenue@FY25A': aud(4.086, 'SEC Form 424B4 Note 3/20 Space FY25A revenue ($4,086M)', 0.002),
       'si_revenue@FY25A': {
         value: 3.201,
-        tolerance: 0.005,
+        tolerance: 0.002,
         allowedTags: ['modeled'],
         mustBeBacksolved: true,
-        citation: 'Back-solved FY25A SI revenue = 18.674 - 4.086 - 11.387 (MUST be modeled)',
+        citation: 'Back-solved FY25A SI revenue = 18.674 - 4.086 - 11.387 (kept modeled per N2/Stage 1 contract; matches 424B4 AI $3,201M)',
       },
       'd_starlink_subscribers_m@FY25A': {
         value: 8.9,
@@ -298,7 +308,7 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         expectedScale: 1e6,
         expectedUnit: '1',
         expectedCurrency: null,
-        citation: 'SEC Form S-1/424B4 MD&A FY2025 Period-End Starlink Consumer Subscribers (8.9M)',
+        citation: 'SEC Form 424B4 MD&A FY2025 Period-End Starlink Subscribers (8.9M)',
       },
       'd_starlink_consumer_arpu@FY25A': {
         value: 81.0,
@@ -307,7 +317,7 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         expectedScale: 1,
         expectedUnit: 'currency',
         expectedCurrency: 'USD',
-        citation: 'SEC Form S-1/424B4 MD&A FY2025 Starlink Consumer ARPU ($81/mo)',
+        citation: 'SEC Form 424B4 MD&A FY2025 Starlink ARPU ($81/mo)',
       },
     },
     evBridgeItems: {
@@ -642,60 +652,77 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
     },
     historicalPeriods: {
       FY22A: {
-        revenue: aud(135.7558, 'HKEX Prospectus FY2022 Audited Revenue', 0.05),
-        gross_profit: aud(38.4684, 'HKEX Prospectus FY2022 Audited Gross profit', 0.05),
-        net_income: aud(19.9672, 'HKEX Prospectus FY2022 Audited Net profit', 0.05),
-        gaap_ocf: aud(24.3063, 'HKEX Prospectus FY2022 Audited OCF', 0.05),
+        revenue: aud(135.7558, 'HKEX 2025 Prospectus App I p.I-5 FY2022 Audited Revenue (13,575,577 RMB\'000)', 0.002),
+        gross_profit: aud(38.4684, 'HKEX 2025 Prospectus App I p.I-5 FY2022 Audited Gross profit (3,846,837)', 0.002),
+        net_income: aud(19.9672, 'HKEX 2025 Prospectus App I p.I-5 FY2022 Audited Parent Net profit (1,996,715)', 0.002),
+        gaap_ocf: aud(24.3063, 'HKEX 2025 Prospectus App I p.I-15 FY2022 Audited OCF (2,430,631)', 0.002),
+        capex: aud(9.9729, 'HKEX 2025 Prospectus App I p.I-16 FY2022 Audited PP&E CapEx (997,293)', 0.002),
       },
       FY23A: {
-        revenue: aud(203.0247, 'HKEX Prospectus FY2023 Audited Revenue', 0.05),
-        gross_profit: aud(59.9897, 'HKEX Prospectus FY2023 Audited Gross profit', 0.05),
-        net_income: aud(31.3734, 'HKEX Prospectus FY2023 Audited Net profit', 0.05),
-        gaap_ocf: aud(37.9387, 'HKEX Prospectus FY2023 Audited OCF', 0.05),
+        revenue: aud(203.0247, 'HKEX 2024AR p.99 & Prospectus FY2023 Audited Revenue (20,302,465)', 0.002),
+        gross_profit: aud(59.9897, 'HKEX 2024AR p.99 & Prospectus FY2023 Audited Gross profit (5,998,967)', 0.002),
+        net_income: aud(31.3734, 'HKEX 2024AR p.99 & Prospectus FY2023 Audited Parent Net profit (3,137,341)', 0.002),
+        gaap_ocf: aud(37.9387, 'HKEX 2024AR p.106 & Prospectus FY2023 Audited OCF (3,793,872)', 0.002),
+        capex: aud(16.8529, 'HKEX 2024AR p.107 & Prospectus FY2023 Audited PP&E CapEx (1,685,292)', 0.002),
       },
       FY24A: {
-        revenue: aud(248.2887, 'HKEX Prospectus FY2024 Audited Revenue', 0.05),
-        gross_profit: aud(80.6021, 'HKEX Prospectus FY2024 Audited Gross profit', 0.05),
-        net_income: aud(44.365, 'HKEX Prospectus FY2024 Audited Net profit', 0.05),
-        gaap_ocf: aud(60.0871, 'HKEX Prospectus FY2024 Audited OCF', 0.05),
+        revenue: aud(248.2887, 'HKEX 2025AR p.107 FY2024 Audited Revenue (24,828,874)', 0.002),
+        gross_profit: aud(80.6021, 'HKEX 2025AR p.107 FY2024 Audited Gross profit (8,060,207)', 0.002),
+        net_income: aud(44.365, 'HKEX 2025AR p.107 FY2024 Audited Parent Net profit (4,436,504)', 0.002),
+        gaap_ocf: aud(60.0871, 'HKEX 2025AR p.114 FY2024 Audited OCF (6,008,708)', 0.002),
+        capex: aud(14.3861, 'HKEX 2025AR p.115 FY2024 Audited PP&E CapEx (1,438,614)', 0.002),
       },
       FY25A: {
-        revenue: aud(335.5992, 'HKEX 2025 Annual Report Revenue', 0.05),
-        gross_profit: aud(104.5176, 'HKEX 2025 Annual Report Gross profit', 0.05),
-        net_income: aud(58.867, 'HKEX 2025 Annual Report Profit', 0.05),
-        gaap_ocf: aud(60.3903, 'HKEX 2025 Annual Report OCF', 0.05),
+        revenue: aud(335.5992, 'HKEX 2025AR p.107 FY2025 Audited Revenue (33,559,923)', 0.002),
+        gross_profit: aud(104.5176, 'HKEX 2025AR p.107 FY2025 Audited Gross profit (10,451,762)', 0.002),
+        net_income: aud(58.867, 'HKEX 2025AR p.107 FY2025 Audited Parent Net profit (5,886,704)', 0.002),
+        gaap_ocf: aud(60.3903, 'HKEX 2025AR p.114 FY2025 Audited OCF (6,039,033)', 0.002),
+        capex: aud(6.8513, 'HKEX 2025AR p.115 FY2025 Audited PP&E CapEx (685,130)', 0.002),
         cash_and_equivalents: aud(
           74.291,
           'HKEX 2026 Interim Comparative 2025-12-31 Cash & cash equivalents',
-          0.01,
+          0.002,
         ),
         cash_and_investments: aud(
           173.1866,
           'HKEX 2026 Interim Comparative 2025-12-31 Cash & current financial assets (74.2910 + 98.8956)',
-          0.05,
+          0.005,
         ),
-        total_debt: aud(0.2817, 'HKEX 2026 Interim Comparative 2025-12-31 Bank borrowings', 0.01),
-        total_assets: aud(307.9363, 'HKEX 2026 Interim Comparative 2025-12-31 Total assets', 0.01),
+        total_debt: aud(0.2817, 'HKEX 2026 Interim Comparative 2025-12-31 Bank borrowings', 0.002),
+        total_assets: aud(307.9363, 'HKEX 2026 Interim Comparative 2025-12-31 Total assets', 0.002),
         total_liabilities: aud(
           60.2487,
           'HKEX 2026 Interim Comparative 2025-12-31 Total liabilities',
-          0.01,
+          0.002,
         ),
-        total_equity: aud(247.6876, 'HKEX 2026 Interim Comparative 2025-12-31 Total equity', 0.01),
+        total_equity: aud(247.6876, 'HKEX 2026 Interim Comparative 2025-12-31 Total equity', 0.002),
       },
     },
     nodeHistoricalCells: {
-      'rev_supply_chain_goods@FY25A': aud(317.1, 'HKEX 2025 Annual Report Note 4 Goods revenue', 0.05),
-      'rev_equipment_sales@FY25A': aud(
-        10.2,
-        'HKEX 2025 Annual Report Note 4 Equipment revenue',
-        0.05,
-      ),
-      'rev_franchise_services@FY25A': aud(
-        8.2992,
-        'HKEX 2025 Annual Report Note 4 Franchise revenue',
-        0.05,
-      ),
+      'rev_supply_chain_goods@FY25A': aud(314.3947, 'HKEX 2025AR/Results Note 3 Goods revenue (31,439,469 RMB\'000)', 0.002),
+      'rev_equipment_sales@FY25A': aud(13.2656, 'HKEX 2025AR/Results Note 3 Equipment revenue (1,326,564 RMB\'000)', 0.002),
+      'rev_franchise_services@FY25A': aud(7.9389, 'HKEX 2025AR/Results Note 3 Franchise revenue (793,890 RMB\'000)', 0.002),
+      'rev_supply_chain_goods@FY24A': aud(234.5246, 'HKEX 2025AR/Results Note 3 FY24 Goods revenue (23,452,457)', 0.002),
+      'rev_equipment_sales@FY24A': aud(7.5637, 'HKEX 2025AR/Results Note 3 FY24 Equipment revenue (756,372)', 0.002),
+      'rev_franchise_services@FY24A': aud(6.2005, 'HKEX 2025AR/Results Note 3 FY24 Franchise revenue (620,045)', 0.002),
+      'c_stores_tier12@FY22A': {
+        value: 11639,
+        tolerance: 1,
+        allowedTags: ['audited', 'official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2025 Prospectus Summary p.6 2022-12-31 Tier 1/New-T1/Tier 2 stores (1,190+5,710+4,739)',
+      },
+      'c_stores_tier3@FY22A': {
+        value: 15549,
+        tolerance: 1,
+        allowedTags: ['audited', 'official'],
+        expectedScale: 1,
+        expectedUnit: '1',
+        expectedCurrency: null,
+        citation: 'HKEX 2025 Prospectus Summary p.6 2022-12-31 Tier 3 & below stores',
+      },
       'c_stores_tier12@FY25A': {
         value: 23237,
         tolerance: 1,
@@ -703,7 +730,7 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         expectedScale: 1,
         expectedUnit: '1',
         expectedCurrency: null,
-        citation: 'HKEX 2025 Annual Report 2025-12-31 Tier 1/New-Tier-1/Tier 2 stores',
+        citation: 'HKEX 2025 Annual Report p.11 2025-12-31 Tier 1/New-Tier-1/Tier 2 stores (2,635+10,036+10,566)',
       },
       'c_stores_tier3@FY25A': {
         value: 32119,
@@ -712,7 +739,7 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         expectedScale: 1,
         expectedUnit: '1',
         expectedCurrency: null,
-        citation: 'HKEX 2025 Annual Report 2025-12-31 Tier 3 & below stores',
+        citation: 'HKEX 2025 Annual Report p.11 2025-12-31 Tier 3 & below stores',
       },
       'c_stores_overseas@FY25A': {
         value: 4467,
@@ -721,7 +748,7 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         expectedScale: 1,
         expectedUnit: '1',
         expectedCurrency: null,
-        citation: 'HKEX 2025 Annual Report 2025-12-31 Overseas stores',
+        citation: 'HKEX 2025 Annual Report p.11 2025-12-31 Overseas stores',
       },
       'global_stores_total@FY25A': {
         value: 59823,
@@ -730,7 +757,7 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
         expectedScale: 1,
         expectedUnit: '1',
         expectedCurrency: null,
-        citation: 'HKEX 2025 Annual Report 2025-12-31 Global total stores',
+        citation: 'HKEX 2025 Annual Report p.11 2025-12-31 Global total stores',
       },
     },
     evBridgeItems: {

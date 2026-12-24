@@ -321,7 +321,7 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited"
         },
         "FY24A": {

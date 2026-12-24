@@ -12,42 +12,42 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 125.78,
+          "value": 125.5104,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
-          "value": 191.6,
+          "value": 191.6021,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
-          "value": 234.49,
+          "value": 234.5246,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
-          "value": 317.1,
+          "value": 314.3947,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
@@ -79,42 +79,42 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 7.22,
+          "value": 7.4839,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
-          "value": 7.36,
+          "value": 7.3654,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
-          "value": 7.6,
+          "value": 7.5637,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
-          "value": 10.2,
+          "value": 13.2656,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
@@ -146,42 +146,42 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 2.7558,
+          "value": 2.7615,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
-          "value": 4.0647,
+          "value": 4.0572,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
-          "value": 6.1987,
+          "value": 6.2005,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
-          "value": 8.2992,
+          "value": 7.9389,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }
@@ -296,52 +296,52 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 7.02,
+          "value": 6.4824,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "10.80 * 65%"
+          "derivation_formula": "Audited PP&E CapEx 9.9729 * 65%"
         },
         "FY23A": {
-          "value": 8.19,
+          "value": 10.9544,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "12.60 * 65%"
+          "derivation_formula": "Audited PP&E CapEx 16.8529 * 65%"
         },
         "FY24A": {
-          "value": 9.425,
+          "value": 9.351,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "14.50 * 65%"
+          "derivation_formula": "Audited PP&E CapEx 14.3861 * 65%"
         },
         "FY25A": {
-          "value": 10.92,
+          "value": 4.4533,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "16.80 * 65%"
+          "derivation_formula": "Audited PP&E CapEx 6.8513 * 65%"
         }
       },
       "stub_realized_cell": {
@@ -372,52 +372,52 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 3.78,
+          "value": 3.4905,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "10.80 * 35%"
+          "derivation_formula": "Audited PP&E CapEx 9.9729 * 35%"
         },
         "FY23A": {
-          "value": 4.41,
+          "value": 5.8985,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "12.60 * 35%"
+          "derivation_formula": "Audited PP&E CapEx 16.8529 * 35%"
         },
         "FY24A": {
-          "value": 5.075,
+          "value": 5.0351,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "14.50 * 35%"
+          "derivation_formula": "Audited PP&E CapEx 14.3861 * 35%"
         },
         "FY25A": {
-          "value": 5.88,
+          "value": 2.398,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-FINDB-26H1",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "16.80 * 35%"
+          "derivation_formula": "Audited PP&E CapEx 6.8513 * 35%"
         }
       },
       "stub_realized_cell": {
@@ -448,42 +448,42 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 10.8,
+          "value": 9.9729,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY23A": {
-          "value": 12.6,
+          "value": 16.8529,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY24A": {
-          "value": 14.5,
+          "value": 14.3861,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         },
         "FY25A": {
-          "value": 16.8,
+          "value": 6.8513,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 4,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
           "tag": "audited"
         }

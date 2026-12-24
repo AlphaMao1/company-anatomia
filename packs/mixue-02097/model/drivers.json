@@ -927,7 +927,9 @@
           "measure_kind": "flow",
           "precision": 2,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
-          "tag": "official"
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "HKEX 2025AR p.107 R&D 101,348 / Revenue 33,559,923 = 0.302%"
         }
       },
       "mechanism": "2026H1 研发开支 40.4 百万元，稳定占总营收 0.3%。",
@@ -1145,24 +1147,28 @@
       "default_value": 20.6,
       "historical_cells": {
         "FY24A": {
-          "value": 20.9,
+          "value": 23.3,
           "unit": "%",
           "scale": 1,
           "currency": null,
           "measure_kind": "flow",
           "precision": 1,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
-          "tag": "audited"
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "HKEX 2025AR p.107 Tax 1,356,380 / PBT 5,810,583 = 23.34%"
         },
         "FY25A": {
-          "value": 20.6,
+          "value": 21.5,
           "unit": "%",
           "scale": 1,
           "currency": null,
           "measure_kind": "flow",
           "precision": 1,
           "source_id": "SRC-MIXUE-HKEX-2025AR",
-          "tag": "audited"
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "HKEX 2025AR p.107 Tax 1,623,087 / PBT 7,550,164 = 21.50%"
         }
       },
       "mechanism": "农产品初加工免税/西部大开发及高新子公司优惠后的综合税率 ~20.6%。",
@@ -1564,7 +1570,7 @@
       "measure_kind": "stock",
       "historical_cells": {
         "FY22A": {
-          "value": 11550,
+          "value": 11639,
           "unit": "1",
           "scale": 1,
           "currency": null,
@@ -1621,7 +1627,7 @@
       "measure_kind": "stock",
       "historical_cells": {
         "FY22A": {
-          "value": 15638,
+          "value": 15549,
           "unit": "1",
           "scale": 1,
           "currency": null,

@@ -93,7 +93,7 @@ export function loadCompanyPack(dir: string): LoadedCompanyPack {
     valuation,
   };
 
-  validateCrossShardIntegrity(meta, model, scene);
+  validateCrossShardIntegrity(meta, model, scene, packDir);
 
   const allNodes = new Map<string, AnyModelNode>();
   for (const d of drivers.drivers) allNodes.set(d.id, d);
@@ -117,9 +117,29 @@ export function validateCrossShardIntegrity(
   meta: MetaJson,
   model: MergedModel,
   scene: SceneJson,
+  packDir?: string,
 ): void {
   const sourceIds = new Set(meta.sources.map((s) => s.source_id));
   const fiscalYears = new Set(meta.calendar.fiscal_years);
+
+  // NB3 Primary Filing Locator Integrity: regulatory_filing cards pointing to repo docs/primary_filings/*
+  // MUST resolve to an actual primary filing extract file on disk (never nonexistent anchors or secondary FIN summaries).
+  if (packDir) {
+    const repoRoot = resolve(packDir, '..', '..');
+    for (const s of meta.sources) {
+      if (s.authority_tier !== 'regulatory_filing') continue;
+      const locPath = (s.url_or_locator ?? '').split('#')[0]!.trim();
+      if (locPath.startsWith('docs/')) {
+        const fullPath = resolve(repoRoot, locPath);
+        if (!existsSync(fullPath)) {
+          throw new PackLoadError(
+            'missing_primary_filing_extract',
+            `法定一手来源 "${s.source_id}" 指向的文件 "${locPath}" 不存在`,
+          );
+        }
+      }
+    }
+  }
 
   const assertSource = (sid: string, where: string) => {
     if (!sourceIds.has(sid)) {
@@ -274,6 +294,13 @@ export function validateCrossShardIntegrity(
       throw new PackLoadError(
         'unknown_asset_anchor_nbv_driver',
         `资产类别 "${ac.id}" 引用的 anchor_nbv_driver_id="${ac.anchor_nbv_driver_id}" 不存在或非 driver 节点`,
+      );
+    }
+    const anchorRemNode = allNodes.get(ac.anchor_rem_factor_driver_id);
+    if (!anchorRemNode || anchorRemNode.kind !== 'driver') {
+      throw new PackLoadError(
+        'unknown_asset_anchor_rem_factor_driver',
+        `资产类别 "${ac.id}" 引用的 anchor_rem_factor_driver_id="${ac.anchor_rem_factor_driver_id}" 不存在或非 driver 节点`,
       );
     }
   }

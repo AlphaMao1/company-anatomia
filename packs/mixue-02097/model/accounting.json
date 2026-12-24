@@ -67,7 +67,8 @@
         "tag": "modeled",
         "is_backsolved": true,
         "derivation_formula": "2026-06-30 PP&E net 54.8950亿 allocated to smart_factories"
-      }
+      },
+      "anchor_rem_factor_driver_id": "d_anchor_rem_life_factor_mixue"
     },
     {
       "id": "cold_chain_warehouses",
@@ -90,7 +91,8 @@
         "tag": "modeled",
         "is_backsolved": true,
         "derivation_formula": "2026-06-30 PP&E net 54.8950亿 allocated to cold_chain_warehouses"
-      }
+      },
+      "anchor_rem_factor_driver_id": "d_anchor_rem_life_factor_mixue"
     }
   ],
   "working_capital": {
@@ -667,26 +669,26 @@
         "tag": "audited"
       },
       "capex": {
-        "value": 10.8,
+        "value": 9.9729,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "industry"
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
       },
       "fcf": {
-        "value": 13.5063,
+        "value": 14.3334,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
+        "precision": 4,
         "source_id": "SRC-MIXUE-FINDB-26H1",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "OCF 24.3063 - CapEx 10.80"
+        "derivation_formula": "OCF 24.3063 - Audited PP&E CapEx 9.9729"
       },
       "cash_and_investments": {
         "value": null,
@@ -914,26 +916,26 @@
         "tag": "audited"
       },
       "capex": {
-        "value": 12.6,
+        "value": 16.8529,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "industry"
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
       },
       "fcf": {
-        "value": 25.3387,
+        "value": 21.0858,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
+        "precision": 4,
         "source_id": "SRC-MIXUE-FINDB-26H1",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "OCF 37.9387 - CapEx 12.60"
+        "derivation_formula": "OCF 37.9387 - Audited PP&E CapEx 16.8529"
       },
       "cash_and_investments": {
         "value": null,
@@ -1163,26 +1165,26 @@
         "tag": "audited"
       },
       "capex": {
-        "value": 14.5,
+        "value": 14.3861,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "industry"
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
       },
       "fcf": {
-        "value": 45.5871,
+        "value": 45.701,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
+        "precision": 4,
         "source_id": "SRC-MIXUE-FINDB-26H1",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "OCF 60.0871 - CapEx 14.50"
+        "derivation_formula": "OCF 60.0871 - Audited PP&E CapEx 14.3861"
       },
       "cash_and_investments": {
         "value": null,
@@ -1412,26 +1414,26 @@
         "tag": "audited"
       },
       "capex": {
-        "value": 16.8,
+        "value": 6.8513,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-ZYP-2609",
-        "tag": "industry"
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
       },
       "fcf": {
-        "value": 43.5903,
+        "value": 53.539,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
+        "precision": 4,
         "source_id": "SRC-MIXUE-FINDB-26H1",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "OCF 60.3903 - CapEx 16.80"
+        "derivation_formula": "OCF 60.3903 - Audited PP&E CapEx 6.8513"
       },
       "cash_and_investments": {
         "value": 173.1866,

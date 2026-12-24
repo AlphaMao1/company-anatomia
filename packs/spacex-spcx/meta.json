@@ -463,20 +463,20 @@
       "authority_tier": "regulatory_filing",
       "published_at": "2026-10-22",
       "accessed_at": "2026-12-24",
-      "url_or_locator": "references/spacex/00_SpaceX_10Q_Q3_2026_PRIMARY_XBRL_AND_BS.md",
+      "url_or_locator": "docs/primary_filings/00_SpaceX_10Q_Q3_2026_PRIMARY_XBRL_AND_BS.md",
       "filing_form": "Form 10-Q (Q3 2026)",
       "excerpt": "2026-09-30 Total Assets $254,045M = Liabilities $77,277M + Equity $176,768M; Cash $51,294M + Mkt Sec $38,561M = $89,855M; PP&E Net $89,483M; Debt & Finance Leases $38,844M; Oct 15 basic shares 13,581.064M + 533M TSM dilutive = 14.114B."
     },
     {
       "source_id": "SRC-SPACEX-SEC-S1A-2026",
-      "title": "Space Exploration Technologies Corp. Form S-1/A & Form 424B4 Final Prospectus (CIK 0001181412, Audited FY2023–FY2025 Financial Statements)",
+      "title": "Space Exploration Technologies Corp. Form 424B4 Final Prospectus (CIK 0001181412, Accession 0001628280-26-042639, PwC Audited FY2023–FY2025)",
       "provider": "U.S. SEC EDGAR Official Filing",
       "authority_tier": "regulatory_filing",
-      "published_at": "2026-06-03",
+      "published_at": "2026-06-12",
       "accessed_at": "2026-12-24",
-      "url_or_locator": "references/spacex/01_SpaceX_SEC_Q3_2026_Full_Financials.md#sec-s1a-424b4-audited",
-      "filing_form": "Form S-1/A & Form 424B4 Prospectus",
-      "excerpt": "Audited FY23A/FY24A/FY25A consolidated revenue $10.387B/$14.015B/$18.674B, operating income -$3.51B/+$0.47B/-$2.59B, net income -$4.63B/+$0.79B/-$4.937B, CapEx $4.42B/$11.16B/$20.74B, FY25A Starlink 8.9M subscribers & $81 ARPU."
+      "url_or_locator": "docs/primary_filings/00_SpaceX_424B4_FY23_25_PRIMARY.md",
+      "filing_form": "Form 424B4 Final Prospectus (Form S-1/A)",
+      "excerpt": "PwC-audited FY23A/FY24A/FY25A consolidated revenue $10.387B/$14.015B/$18.674B, operating income -$3.505B/+$0.466B/-$2.589B, net income -$4.628B/+$0.791B/-$4.937B, OCF $4.520B/$5.776B/$6.785B, PP&E CapEx $4.415B/$11.163B/$20.737B; MD&A FY25A Starlink 8.9M subscribers & $81 ARPU."
     },
     {
       "source_id": "SRC-SPCX-NASDAQ-QUOTE-261023",
