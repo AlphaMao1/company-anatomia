@@ -1,0 +1,1473 @@
+{
+  "shard": "accounting",
+  "monetary_unit": "currency",
+  "monetary_scale": 1000000000,
+  "currency": "USD",
+  "segments": [
+    {
+      "id": "space",
+      "label": "Space 航天发射与宇航",
+      "revenue_node_id": "space_gross_segment_revenue",
+      "cash_cogs_node_id": "space_cash_cogs",
+      "cash_rd_node_id": "space_cash_rd",
+      "cash_sga_node_id": "space_cash_sga",
+      "sbc_node_id": "space_sbc",
+      "da_allocation_asset_ids": [
+        "space_facilities"
+      ],
+      "existing_da_weight": 0.12,
+      "include_in_carveout": true
+    },
+    {
+      "id": "connectivity",
+      "label": "Connectivity 星链全球连接",
+      "revenue_node_id": "connectivity_revenue",
+      "cash_cogs_node_id": "conn_cash_cogs",
+      "cash_rd_node_id": "conn_cash_rd",
+      "cash_sga_node_id": "conn_cash_sga",
+      "sbc_node_id": "conn_sbc",
+      "da_allocation_asset_ids": [
+        "starlink_constellation"
+      ],
+      "existing_da_weight": 0.3,
+      "include_in_carveout": true
+    },
+    {
+      "id": "si",
+      "label": "SI 超算云·Grok·X·Cursor",
+      "revenue_node_id": "si_revenue",
+      "cash_cogs_node_id": "si_cash_cogs",
+      "cash_rd_node_id": "si_cash_rd",
+      "cash_sga_node_id": "si_cash_sga",
+      "sbc_node_id": "si_sbc",
+      "da_allocation_asset_ids": [
+        "ai_gpu_clusters"
+      ],
+      "existing_da_weight": 0.58,
+      "include_in_carveout": false
+    }
+  ],
+  "eliminations": {
+    "intersegment_revenue_elim_node_id": "intersegment_elim_revenue",
+    "intersegment_cogs_elim_node_id": "intersegment_elim_cogs"
+  },
+  "asset_classes": [
+    {
+      "id": "space_facilities",
+      "label": "星舰基地与发射场设施",
+      "segment_id": "space",
+      "capex_node_id": "space_facilities_capex",
+      "useful_life_node_id": "d_facility_useful_life_years",
+      "max_span": 25,
+      "in_cogs_ratio": 0.75
+    },
+    {
+      "id": "starlink_constellation",
+      "label": "Starlink 在轨卫星星座池",
+      "segment_id": "connectivity",
+      "capex_node_id": "conn_sat_capex",
+      "useful_life_node_id": "d_sat_useful_life_years",
+      "max_span": 15,
+      "in_cogs_ratio": 1
+    },
+    {
+      "id": "ai_gpu_clusters",
+      "label": "Colossus & 轨道 AI 算力集群",
+      "segment_id": "si",
+      "capex_node_id": "si_ai_capex",
+      "useful_life_node_id": "d_gpu_useful_life_years",
+      "max_span": 15,
+      "in_cogs_ratio": 0.9
+    }
+  ],
+  "existing_ppe_da_by_period": {
+    "FY26E": 3.7,
+    "FY27E": 14.2,
+    "FY28E": 13,
+    "FY29E": 11.5,
+    "FY30E": 9.8
+  },
+  "working_capital": {
+    "dso_node_id": "d_dso_days",
+    "dio_node_id": "d_dio_days",
+    "dpo_node_id": "d_dpo_days"
+  },
+  "tax_and_interest": {
+    "effective_tax_rate_node_id": "d_effective_tax_rate_pct",
+    "opening_nol_balance": {
+      "value": 9.5,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Cumulative FY23-9M26 operating/pre-tax tax loss carryforwards (~$9.5B)"
+    },
+    "nol_offset_cap_ratio": 0.8,
+    "cash_yield_rate_node_id": "d_cash_yield_rate_pct",
+    "debt_interest_rate_node_id": "d_debt_interest_rate_pct",
+    "penalty_overdraft_rate_node_id": "d_penalty_overdraft_rate_pct"
+  },
+  "bridge_items": {
+    "intangibles_goodwill": {
+      "roll": {
+        "mode": "flat"
+      },
+      "links": {
+        "income_statement": [
+          "sga_expense (amortization)",
+          "impairment_expense"
+        ],
+        "balance_sheet": [
+          "intangibles_and_goodwill"
+        ],
+        "cash_flow_statement": [
+          "daAddBack",
+          "intangiblesAcquisitions"
+        ],
+        "disclosure_notes": [
+          "US GAAP 商誉（Cursor/xAI 并购）与 FCC 无限期频谱牌照（如 EchoStar 频谱）按 flat 不摊销结转"
+        ]
+      }
+    },
+    "deferred_revenue": {
+      "roll": {
+        "mode": "ratio_of",
+        "driver_node_id": "connectivity_revenue",
+        "anchor_ratio": 0.34
+      },
+      "links": {
+        "income_statement": [
+          "revenue (recognized from unearned deposits)"
+        ],
+        "balance_sheet": [
+          "deferred_revenue"
+        ],
+        "cash_flow_statement": [
+          "workingCapitalCashChange (gaapOcf)"
+        ],
+        "disclosure_notes": [
+          "仅含表内已收款未确认合同负债，表外 $62.96B RPO/Backlog 绝不计入此科目"
+        ]
+      }
+    },
+    "lease_rou_and_liab": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "lease_interest_rate": 0.055,
+      "annual_lease_principal_payment": 0.18,
+      "annual_new_lease_additions": 0.18,
+      "links": {
+        "income_statement": [
+          "sga_expense (US_GAAP single operating lease cost)"
+        ],
+        "balance_sheet": [
+          "lease_rou_assets",
+          "lease_liabilities"
+        ],
+        "cash_flow_statement": [
+          "gaapOcf (US_GAAP operating lease cash outflow)"
+        ]
+      }
+    },
+    "sbc": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "links": {
+        "income_statement": [
+          "rd_expense",
+          "sga_expense",
+          "sbcExpense"
+        ],
+        "balance_sheet": [
+          "paid_in_capital_and_apic",
+          "retained_earnings"
+        ],
+        "cash_flow_statement": [
+          "sbcAddBack (gaapOcf only; NOT added back in DCF UFCF)"
+        ],
+        "disclosure_notes": [
+          "SBC 四处联动：损益表扣费、GAAP OCF 加回、权益 APIC 贷记、估值 UFCF 不加回"
+        ]
+      }
+    },
+    "financing_and_dividends": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "links": {
+        "income_statement": [
+          "interestExpense"
+        ],
+        "balance_sheet": [
+          "notes_and_bank_debt",
+          "paid_in_capital_and_apic",
+          "retained_earnings"
+        ],
+        "cash_flow_statement": [
+          "debtIssued",
+          "debtRepaid",
+          "equityIssued",
+          "dividendsPaid",
+          "cffTotal"
+        ]
+      }
+    },
+    "other_buckets": {
+      "roll": {
+        "mode": "flat"
+      },
+      "links": {
+        "income_statement": [],
+        "balance_sheet": [
+          "other_current_assets",
+          "other_non_current_assets",
+          "other_current_liabilities",
+          "other_non_current_liabilities",
+          "other_equity_and_oci"
+        ],
+        "cash_flow_statement": [
+          "workingCapitalCashChange"
+        ],
+        "disclosure_notes": [
+          "锚点资产负债表未枚举余项显式归入具名 other_* 桶，零暗藏 plug"
+        ]
+      }
+    }
+  },
+  "anchor_balance_sheet": {
+    "anchor_date": "2026-09-30",
+    "cash_and_equivalents": {
+      "value": 54.9,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Total Cash & Securities 89.90 - Marketable Securities 35.00"
+    },
+    "short_term_investments": {
+      "value": 35,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "IPO treasury bills & marketable securities portion of $89.9B"
+    },
+    "accounts_receivable": {
+      "value": 8.6,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Calibrated to SEC Table 2.3 DSO = 54 days at Q3 2026 run-rate"
+    },
+    "inventory": {
+      "value": 3.8,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Rocket, Starlink kit & GPU server staging inventory"
+    },
+    "other_current_assets": {
+      "value": 2.42,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "CurrentAssets(3.08 * 34.00 = 104.72) - (89.90 + 8.60 + 3.80)"
+    },
+    "ppe_net": {
+      "value": 88.5,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Cumulative Space/Starlink/Colossus PP&E net as of 2026-09-30"
+    },
+    "lease_rou_assets": {
+      "value": 0.9,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Operating lease ROU assets matching $0.90B lease liabilities"
+    },
+    "intangibles_and_goodwill": {
+      "value": 45.6,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "industry",
+      "note": "[待10-Q原件补齐明细] 含 Cursor 并购商誉、xAI/X 无形资产及 FCC/EchoStar 频谱牌照锚点估值"
+    },
+    "other_non_current_assets": {
+      "value": 13.28,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "TotalAssets(253.00) - CurrentAssets(104.72) - (88.50 + 0.90 + 45.60)",
+      "note": "含关联方投资与数字资产公允价值（SEC 摘要提及 Q3 浮盈 $561M）"
+    },
+    "total_assets": {
+      "value": 253,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Calibrated to SEC Table 2.3 Asset Turnover = 0.13x (32.0 / 0.1265)"
+    },
+    "accounts_payable": {
+      "value": 9.2,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Trade & GPU capex payables at 2026-09-30"
+    },
+    "deferred_revenue": {
+      "value": 6.8,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "On-balance-sheet unearned customer deposits & launch prepayments (~10.8% of $62.96B RPO)",
+      "note": "严禁塞入 $62.96B 表外 RPO/Backlog！"
+    },
+    "other_current_liabilities": {
+      "value": 18,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Accrued capex, payroll & current liabilities matching Current Ratio 3.08x"
+    },
+    "notes_and_bank_debt": {
+      "value": 25.1,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official",
+      "note": "Total debt principal $38.0B less $12.9B Valor sale-leaseback ($25B June 2026 notes @ 5.855%)"
+    },
+    "sale_leaseback_debt": {
+      "value": 12.9,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official",
+      "note": "SEC L101: Related-party sale-leaseback debt to Valor $12.9B"
+    },
+    "lease_liabilities": {
+      "value": 0.9,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Total Debt & Leases $38.9B (Cash $89.9B - Net Cash $51.0B) - Debt Principal $38.0B"
+    },
+    "other_non_current_liabilities": {
+      "value": 3.3,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "TotalLiabilities(253.00 - 176.80 = 76.20) - CurrentLiab(34.00) - DebtAndLeases(38.90)"
+    },
+    "total_liabilities": {
+      "value": 76.2,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "TotalAssets(253.00) - ReportedTotalEquity(176.80)"
+    },
+    "paid_in_capital_and_apic": {
+      "value": 189.4,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "IPO net proceeds $85.7B + $38.8B preferred conversion + Cursor merger equity + prior APIC"
+    },
+    "retained_earnings": {
+      "value": -12.8,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Accumulated deficit through 2026-09-30"
+    },
+    "other_equity_and_oci": {
+      "value": 0.2,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "TotalEquity(176.80) - APIC(189.40) - RetainedEarnings(-12.80)"
+    },
+    "total_equity": {
+      "value": 176.8,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official"
+    }
+  },
+  "historical_periods": {
+    "FY23A": {
+      "revenue": {
+        "value": 10.387,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 6.107,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Revenue 10.387 - GrossProfit 4.28"
+      },
+      "gross_profit": {
+        "value": 4.28,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "rd_expense": {
+        "value": 2.11,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 1.7,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "impairment_expense": {
+        "value": 3.8,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited",
+        "note": "SEC L97: $3.8bn impairment of X intangibles"
+      },
+      "operating_income": {
+        "value": -3.51,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "interest_income": {
+        "value": 0.08,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Pre-IPO cash interest estimate"
+      },
+      "interest_expense": {
+        "value": 1.18,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "X acquisition debt interest & financing cost reconciling to Net Loss -4.63"
+      },
+      "other_non_op_income": {
+        "value": 0,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "0 baseline"
+      },
+      "income_tax_expense": {
+        "value": 0.02,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "operating_income(-3.51) + 0.08 - 1.18 - net_income(-4.63)"
+      },
+      "net_income": {
+        "value": -4.63,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 2.6,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-ZHESHANG-2607",
+        "tag": "official"
+      },
+      "sbc_expense": {
+        "value": 0.7,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "gaap_ocf": {
+        "value": 4.52,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 4.42,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": 0.1,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "cash_and_investments": {
+        "value": null,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_debt": {
+        "value": null,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_assets": {
+        "value": null,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_liabilities": {
+        "value": null,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_equity": {
+        "value": 4,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      }
+    },
+    "FY24A": {
+      "revenue": {
+        "value": 14.015,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 7.995,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Revenue 14.015 - GrossProfit 6.02"
+      },
+      "gross_profit": {
+        "value": 6.02,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "rd_expense": {
+        "value": 3.46,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 1.8,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "impairment_expense": {
+        "value": 0,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "operating_income": {
+        "value": 0.47,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "interest_income": {
+        "value": 0.35,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Cash yield on $12.2B cash"
+      },
+      "interest_expense": {
+        "value": 0.83,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Debt interest on $13.8B debt"
+      },
+      "other_non_op_income": {
+        "value": 0.85,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Reconciles EBIT 0.47 to Net Income 0.79"
+      },
+      "income_tax_expense": {
+        "value": 0.05,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "0.47 + 0.35 - 0.83 + 0.85 - 0.79"
+      },
+      "net_income": {
+        "value": 0.79,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 4.08,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Adj EBITDA 5.35 - EBIT 0.47 - SBC 0.80"
+      },
+      "sbc_expense": {
+        "value": 0.8,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "gaap_ocf": {
+        "value": 5.78,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 11.16,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": -5.38,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "cash_and_investments": {
+        "value": 12.2,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "total_debt": {
+        "value": 13.8,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "total_assets": {
+        "value": 56.1,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Revenue 14.015 / AssetTurnover 0.25x (SEC Table 2.3)"
+      },
+      "total_liabilities": {
+        "value": 51.2,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "TotalAssets 56.1 - TotalEquity 4.9 (incl. redeemable preferred)"
+      },
+      "total_equity": {
+        "value": 4.9,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      }
+    },
+    "FY25A": {
+      "revenue": {
+        "value": 18.674,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 9.454,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Revenue 18.674 - GrossProfit 9.22"
+      },
+      "gross_profit": {
+        "value": 9.22,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "rd_expense": {
+        "value": 8.64,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 2.59,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "impairment_expense": {
+        "value": 0,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "operating_income": {
+        "value": -2.59,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "interest_income": {
+        "value": 0.62,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Interest on $24.7B cash"
+      },
+      "interest_expense": {
+        "value": 1.45,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Interest on $22.9B debt"
+      },
+      "other_non_op_income": {
+        "value": -1.32,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Reconciles FY25 EBIT -2.59 to Net Loss -4.94"
+      },
+      "income_tax_expense": {
+        "value": 0.2,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Foreign & state tax provision"
+      },
+      "net_income": {
+        "value": -4.94,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 6.7,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-ZHESHANG-2607",
+        "tag": "official"
+      },
+      "sbc_expense": {
+        "value": 1.94,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "gaap_ocf": {
+        "value": 6.79,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 20.74,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": -13.95,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "cash_and_investments": {
+        "value": 24.7,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "total_debt": {
+        "value": 22.9,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      },
+      "total_assets": {
+        "value": 93.4,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Revenue 18.674 / AssetTurnover 0.20x (SEC Table 2.3)"
+      },
+      "total_liabilities": {
+        "value": 90.8,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "TotalAssets 93.4 - Equity 2.6 (incl. $38.8B redeemable preferred stock pre-IPO)"
+      },
+      "total_equity": {
+        "value": 2.6,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "audited"
+      }
+    }
+  },
+  "stub_realized_statements": {
+    "revenue": {
+      "value": 27.09,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official",
+      "note": "9M26A Revenue = Space 3.35 + Connectivity 12.80 + SI 10.94"
+    },
+    "cogs": {
+      "value": 11.09,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "9M26A Revenue 27.09 - 9M26A Gross Profit 16.00"
+    },
+    "gross_profit": {
+      "value": 16,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "TTM GP 18.2 - Q4 25 GP 2.2"
+    },
+    "rd_expense": {
+      "value": 11.8,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "TTM R&D 14.5 - Q4 25 R&D 2.7"
+    },
+    "sga_expense": {
+      "value": 3.49,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "9M26A GP 16.00 - R&D 11.80 - EBIT 0.71"
+    },
+    "impairment_expense": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official"
+    },
+    "operating_income": {
+      "value": 0.71,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official",
+      "note": "9M26A EBIT = Q1(-1.94) + Q2(-0.14) + Q3(+2.79) = +$0.71B"
+    },
+    "interest_income": {
+      "value": 1.35,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "9M26A interest income incl. $0.873B in Q3 post-IPO"
+    },
+    "interest_expense": {
+      "value": 1.78,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "9M26A debt & sale-leaseback interest"
+    },
+    "other_non_op_income": {
+      "value": -0.53,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Q1 -$1.53B xAI debt extinguishment loss + Q3 +$1.00B gains"
+    },
+    "income_tax_expense": {
+      "value": 0.17,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "9M26A net tax provision reconciling to -$0.42B net loss"
+    },
+    "net_income": {
+      "value": -0.42,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official",
+      "note": "9M26A Net Income = Q1(-4.28) + Q2(-0.54) + Q3(+4.40) = -$0.42B"
+    },
+    "da_total": {
+      "value": 8.6,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "9M26A D&A ramping to $3.6B in Q3"
+    },
+    "sbc_expense": {
+      "value": 4.1,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "TTM SBC 4.7 - Q4 25 SBC 0.6"
+    },
+    "gaap_ocf": {
+      "value": 13.1,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official",
+      "note": "SEC L44: operating cash flow $13.1bn in 9M 2026"
+    },
+    "capex": {
+      "value": 48.06,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official",
+      "note": "SEC L44 & Table 1.3: capex $48.1bn in 9M 2026 (3.83 + 4.24 + 39.99)"
+    },
+    "fcf": {
+      "value": -34.96,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "9M26A OCF 13.10 - CapEx 48.06"
+    },
+    "cash_and_investments": {
+      "value": 89.9,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official"
+    },
+    "total_debt": {
+      "value": 38.9,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official"
+    },
+    "total_assets": {
+      "value": 253,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "2026-09-30 Anchor Assets"
+    },
+    "total_liabilities": {
+      "value": 76.2,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "2026-09-30 Anchor Liabilities"
+    },
+    "total_equity": {
+      "value": 176.8,
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "precision": 1,
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "official"
+    }
+  }
+}

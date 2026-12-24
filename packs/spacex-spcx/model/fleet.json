@@ -1,0 +1,478 @@
+{
+  "shard": "fleet",
+  "nodes": [
+    {
+      "id": "total_f9_launches",
+      "kind": "series",
+      "label": "猎鹰系列年度实际总发射次数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 96,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 134,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 165,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "c_booster_mfg_launch_cap",
+      "mechanism": "同时受现役机队周转周期与助推器年制造产能约束。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "internal_starlink_launches",
+      "kind": "series",
+      "label": "内部星链组网专属发射次数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 63,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "official"
+        },
+        "FY24A": {
+          "value": 89,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "official"
+        },
+        "FY25A": {
+          "value": 122,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "official"
+        }
+      },
+      "forecast_expr": "max(0, total_f9_launches - c_commercial_launches_fulfilled)",
+      "mechanism": "满足外部商业需求后的剩余机队运力全部投入内部星座部署（2025A 占 74%）。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "internal_launch_capitalized_cost_b",
+      "kind": "series",
+      "label": "内部星链发射成本资本化金额（合并报表全额抵消）",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 1.05,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "63 internal launches * ~$16.7M internal cost"
+        },
+        "FY24A": {
+          "value": 1.48,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "89 internal launches * ~$16.6M internal cost"
+        },
+        "FY25A": {
+          "value": 2.01,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "122 internal launches * ~$16.5M internal cost"
+        }
+      },
+      "stub_realized_cell": {
+        "value": 1.38,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "9M26A ~84 internal launches * $16.5M internal cost"
+      },
+      "stub_remainder_expr": "0.25 * internal_starlink_launches * d_f9_marginal_ops_cost_m",
+      "forecast_expr": "internal_starlink_launches * d_f9_marginal_ops_cost_m",
+      "mechanism": "按内部现金边际发射成本转入星链固定资产 CapEx，并在合并营收与合并成本中严格双向抵消（绝不按 $74M 报价虚增收入）。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "annual_sats_deployed",
+      "kind": "series",
+      "label": "年度新入轨部署卫星总颗数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 1980,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "industry"
+        },
+        "FY24A": {
+          "value": 2650,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 3095,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-SPCX-DONGWU-2512",
+          "tag": "official"
+        }
+      },
+      "forecast_expr": "internal_starlink_launches * 22 + where(period_year >= d_starship_v3_commercial_year, 2400, 0)",
+      "mechanism": "猎鹰每发 22 颗 V2 Mini 叠加星舰 V3 投运后年增 40 发 × 60 颗大容量星座。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "space_facilities_capex",
+      "kind": "series",
+      "label": "Space 板块星舰基地与发射工位年度 CapEx",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 1.65,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY23 Total CapEx $4.42B * 37.3% Space share"
+        },
+        "FY24A": {
+          "value": 2.86,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY24 Total CapEx $11.16B * 25.6% Space share"
+        },
+        "FY25A": {
+          "value": 3.4,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY25 Total CapEx $20.74B - AI $12.73B - Conn $4.61B"
+        }
+      },
+      "stub_realized_cell": {
+        "value": 3.83,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "official",
+        "note": "9M26A Space CapEx: Q1 1.05 + Q2 1.17 + Q3 1.61 = $3.83B"
+      },
+      "stub_remainder_expr": "d_space_q4_stub_capex_b",
+      "forecast_expr": "where(period_year >= d_starship_v3_commercial_year, d_space_capex_post_starship_b, d_space_capex_pre_starship_b)",
+      "mechanism": "9M26A 已锁定 10-Q 实数 $3.83B；星舰投运后基地土建从建设高峰转入常态扩建。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    },
+    {
+      "id": "conn_sat_capex",
+      "kind": "series",
+      "label": "Connectivity 板块卫星制造与内部资本化发射年度 CapEx",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 2.31,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY23 Total CapEx $4.42B - AI $0.46B - Space $1.65B"
+        },
+        "FY24A": {
+          "value": 4.1,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY24 Total CapEx $11.16B - AI $4.20B - Space $2.86B"
+        },
+        "FY25A": {
+          "value": 4.61,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY25 Total CapEx $20.74B * 22.2% Connectivity share"
+        }
+      },
+      "stub_realized_cell": {
+        "value": 4.24,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "official",
+        "note": "9M26A Connectivity CapEx: Q1 1.33 + Q2 1.37 + Q3 1.54 = $4.24B"
+      },
+      "stub_remainder_expr": "0.25 * (annual_sats_deployed * d_sat_unit_mfg_cost_m + internal_starlink_launches * d_f9_marginal_ops_cost_m)",
+      "forecast_expr": "annual_sats_deployed * d_sat_unit_mfg_cost_m + internal_launch_capitalized_cost_b",
+      "mechanism": "9M26A 锁定 $4.24B；预测期由年部署星数 × 单星造价 + 内部发射成本构成。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    },
+    {
+      "id": "si_ai_capex",
+      "kind": "series",
+      "label": "SI 板块超算 GPU 集群与轨道算力年度 CapEx",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 0.46,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "official",
+          "note": "2023 AI CapEx share 10.5% of $4.42B"
+        },
+        "FY24A": {
+          "value": 4.2,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Interpolated AI CapEx ramp 424% CAGR FY23-FY25"
+        },
+        "FY25A": {
+          "value": 12.73,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "official",
+          "note": "2025 AI CapEx share 61.4% of $20.74B = $12.73B (NOT $127B!)"
+        }
+      },
+      "stub_realized_cell": {
+        "value": 39.99,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "official",
+        "note": "9M26A SI CapEx: Q1 7.72 + Q2 15.83 + Q3 16.44 = $39.99B"
+      },
+      "stub_remainder_expr": "max(d_ai_q4_min_capex_b, max(0, d_ai_compute_gw - d_ai_stub_anchor_gw) * d_ai_capex_per_new_gw_b + d_ai_q4_committed_capex_b)",
+      "forecast_expr": "max(0, diff(d_ai_compute_gw, 1)) * d_ai_capex_per_new_gw_b + d_ai_compute_gw * (d_ai_capex_per_new_gw_b * 0.14)",
+      "mechanism": "9M26A 锁定 $39.99B，Q4E 对齐管理层单季 $35–40B 集团总 CapEx 指引；后续年度按新增装机 GW + 存量算力迭代计算。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    },
+    {
+      "id": "total_capex_model",
+      "kind": "series",
+      "label": "集团年度总资本开支 (三板块汇总)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY23A": {
+          "value": 4.42,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 11.16,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 20.74,
+          "unit": "currency",
+          "scale": 1000000000,
+          "currency": "USD",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "space_facilities_capex + conn_sat_capex + si_ai_capex",
+      "mechanism": "三大重资产资本开支严格加总，供 A-16 子项 <= 父项量级规则实时监控。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    },
+    {
+      "id": "vintage_da_satellites",
+      "kind": "series",
+      "label": "在轨星座多批次 vintage() 折旧流",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "vintage(conn_sat_capex, d_sat_useful_life_years, 15)",
+      "mechanism": "固定 15 年跨度直线折旧卷积核，拖动卫星在轨寿命滑块实时响应且 DAG 拓扑不变。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    },
+    {
+      "id": "vintage_da_ai_gpu",
+      "kind": "series",
+      "label": "AI 超算 GPU 集群多批次 vintage() 折旧流",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "vintage(si_ai_capex, d_gpu_useful_life_years, 15)",
+      "mechanism": "捕捉 2025–2027 巨额算力 CapEx 形成的折旧洪峰。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    },
+    {
+      "id": "vintage_da_space_facilities",
+      "kind": "series",
+      "label": "发射基地与厂房多批次 vintage() 折旧流",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "vintage(space_facilities_capex, d_facility_useful_life_years, 25)",
+      "mechanism": "长周期基础设施 20 年基准折旧队列。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    }
+  ]
+}

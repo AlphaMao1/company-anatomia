@@ -1,0 +1,320 @@
+{
+  "shard": "fleet",
+  "nodes": [
+    {
+      "id": "lagged_store_monthly_roi",
+      "kind": "series",
+      "label": "上一年度加盟商单店月度 ROI（显式跨期滞后信号）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "lag(store_monthly_roi, 1, initial=store_monthly_roi)",
+      "mechanism": "严守 v2.2 滞后反馈铁律：t 年新签约开店与闭店取决于 t-1 年老加盟商真实赚钱效应，彻底消除同期代数环！",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "flywheel_open_multiplier",
+      "kind": "series",
+      "label": "加盟商二店复投与新签开店意愿乘数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "where(lagged_store_monthly_roi < 0.0625, clamp(1 - (0.0625 - lagged_store_monthly_roi) * 11.5, 0.25, 1.0), clamp(1 + max(0, lagged_store_monthly_roi - 0.0909) * 5.0, 1.0, 1.18))",
+      "mechanism": "上期回本慢于 16 个月 (ROI < 6.25%) 时开店乘数最低收缩至 0.25x；快于 11 个月 (ROI > 9.09%) 时最高加速至 1.18x。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "flywheel_churn_adder_pct",
+      "kind": "series",
+      "label": "上期单店盈利恶化触发的额外闭店率增量",
+      "layer": "S5",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "where(lagged_store_monthly_roi < 0.0625, clamp((0.0625 - lagged_store_monthly_roi) * 1.15, 0, 0.08), 0)",
+      "mechanism": "当上期单店亏损或回本拉长时，次年闭店率最多额外抬升 +8.0pct，驱动门店总规模真实净收缩。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "effective_churn_cn_pct",
+      "kind": "series",
+      "label": "中国内地实际年化闭店率",
+      "layer": "S5",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "clamp(d_base_churn_cn_pct + flywheel_churn_adder_pct, 0.01, 0.25)",
+      "mechanism": "基准内地闭店率叠加滞后单店回报反馈。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "effective_churn_os_pct",
+      "kind": "series",
+      "label": "海外市场实际年化闭店率",
+      "layer": "S5",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "clamp(d_base_churn_os_pct + flywheel_churn_adder_pct * 0.7, 0.015, 0.28)",
+      "mechanism": "基准海外调改闭店率叠加滞后回报反馈。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "global_stores_total",
+      "kind": "series",
+      "label": "全球期末在营门店总数（家）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY22A": {
+          "value": 28983,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY23A": {
+          "value": 37565,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 46479,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 59823,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "c_stores_tier12 + c_stores_tier3 + c_stores_overseas",
+      "mechanism": "一二线 + 三线及以下县乡 + 海外三大层级受约束门店存量精确汇总。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "global_average_active_stores",
+      "kind": "series",
+      "label": "全球期内平均在营门店数（家）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY22A": {
+          "value": 24500,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "modeled",
+          "note": "2022 期初~20,000 与期末 28,983 均值"
+        },
+        "FY23A": {
+          "value": 33274,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "modeled",
+          "note": "(28,983 + 37,565) / 2"
+        },
+        "FY24A": {
+          "value": 42022,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "modeled",
+          "note": "(37,565 + 46,479) / 2"
+        },
+        "FY25A": {
+          "value": 53151,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "modeled",
+          "note": "(46,479 + 59,823) / 2"
+        }
+      },
+      "forecast_expr": "where(period_year == 2026, ((d_h1_2026_stores_tier12 + d_h1_2026_stores_tier3 + d_h1_2026_stores_overseas) + global_stores_total) / 2, (lag(global_stores_total, 1, initial=global_stores_total) + global_stores_total) / 2)",
+      "mechanism": "FY26E 残缺下半年取 2026-06-30 实数 (63,987) 与 2026 年末预测均值；后续年度取期初期末均值。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "annual_gross_new_stores",
+      "kind": "series",
+      "label": "年度新开业加盟门店总数（家/年）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY22A": {
+          "value": 9700,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY23A": {
+          "value": 9894,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 10555,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 14496,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited",
+          "note": "不含鲜啤福鹿家并购并表 1,354 家"
+        }
+      },
+      "stub_realized_cell": {
+        "value": 5455,
+        "unit": "1",
+        "scale": 1,
+        "currency": null,
+        "measure_kind": "flow",
+        "precision": 0,
+        "source_id": "SRC-MIXUE-OMNI-OPS",
+        "tag": "official",
+        "note": "2026H1 已新开加盟店 5,455 家"
+      },
+      "stub_remainder_expr": "0.5 * (d_new_tier12_stores + d_new_tier3_stores + d_new_overseas_stores) * flywheel_open_multiplier",
+      "forecast_expr": "max(0, c_stores_tier12 - lag(c_stores_tier12, 1, initial=c_stores_tier12) + lag(c_stores_tier12, 1, initial=c_stores_tier12) * effective_churn_cn_pct) + max(0, c_stores_tier3 - lag(c_stores_tier3, 1, initial=c_stores_tier3) + lag(c_stores_tier3, 1, initial=c_stores_tier3) * effective_churn_cn_pct) + max(0, c_stores_overseas - lag(c_stores_overseas, 1, initial=c_stores_overseas) + lag(c_stores_overseas, 1, initial=c_stores_overseas) * effective_churn_os_pct)",
+      "mechanism": "2026H1 锁定 5,455 家；当某线级触及饱和上限时，实际新开仅补充闭店替换需求，严防超天花板虚增新店设备收入！",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "off_statement_system_gmv_yi",
+      "kind": "series",
+      "label": "【财报边界外】全网门店终端零售总流水 GMV（亿元）",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY22A": {
+          "value": 307,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "125.78 / 41.0%"
+        },
+        "FY23A": {
+          "value": 478,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "191.60 / 40.1%"
+        },
+        "FY24A": {
+          "value": 583,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "234.49 / 40.2%"
+        },
+        "FY25A": {
+          "value": 785,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "317.10 / 40.4%"
+        }
+      },
+      "forecast_expr": "global_average_active_stores * store_annual_gmv_w",
+      "mechanism": "严格置于 S4 财报虚线框外展示（不计入合并损益表营收），仅通过进货占比传导至总部 B2B 商品收入。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    }
+  ]
+}

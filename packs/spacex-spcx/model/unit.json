@@ -1,0 +1,130 @@
+{
+  "shard": "unit",
+  "nodes": [
+    {
+      "id": "f9_hardware_amort_per_launch",
+      "kind": "series",
+      "label": "猎鹰 9 单发一级与整流罩硬件折旧摊销",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "(d_f9_marginal_ops_cost_m * 2.0) / d_booster_max_reuses + (d_f9_marginal_ops_cost_m / 3.0) / min(d_booster_max_reuses, 15)",
+      "mechanism": "一级箭体 $30M (=2×$15M) 按全寿命复用次数摊销 + 整流罩 $5M (=$15M/3) 按 min(复用次数,15) 摊销。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "f9_full_cost_per_launch",
+      "kind": "series",
+      "label": "猎鹰 9 单次发射含折旧全成本",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "d_f9_marginal_ops_cost_m + f9_hardware_amort_per_launch",
+      "mechanism": "复用 1 次时全成本 = $15M + $30M + $5M = $50.0M；复用 25 次时降至 $16.53M。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "f9_commercial_gross_margin_pct",
+      "kind": "series",
+      "label": "猎鹰 9 外部商业单发毛利率",
+      "layer": "S6",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "(d_f9_commercial_price_m - f9_full_cost_per_launch) / d_f9_commercial_price_m",
+      "mechanism": "对外报价 $74M 下，从复用 1 次 (毛利率 32.4%) 跃升至 25 次 (毛利率 77.7%)。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "starship_full_bom_m",
+      "kind": "series",
+      "label": "Starship V3 整箭全新制造总 BOM（含 39 台猛禽）",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "historical_cells": {},
+      "forecast_expr": "39 * d_raptor_unit_cost_m + d_f9_marginal_ops_cost_m * 3.4",
+      "mechanism": "39 台猛禽发动机 ($39M@基准) + 不锈钢箭体/隔热瓦/总装人工/航电 ($51M) = $90.0M 整箭 BOM。",
+      "source_id": "SRC-SPCX-DONGWU-2512"
+    },
+    {
+      "id": "starship_cost_per_launch_m",
+      "kind": "series",
+      "label": "Starship V3 全复用单次发射内部综合成本",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "starship_full_bom_m / max(10, d_booster_max_reuses) + d_f9_marginal_ops_cost_m * 0.45",
+      "mechanism": "一二级双回收摊销整箭 BOM 叠加液氧甲烷推进剂与塔架捕获运维成本（基准约 $10.35M/发）。",
+      "source_id": "SRC-SPCX-ZHONGTAI-2604"
+    },
+    {
+      "id": "internal_launch_cost_per_sat_m",
+      "kind": "series",
+      "label": "单颗星链卫星分摊内部入轨发射成本",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "where(period_year >= d_starship_v3_commercial_year, starship_cost_per_launch_m / 60, f9_full_cost_per_launch / 22)",
+      "mechanism": "猎鹰一箭 22 颗 V2 Mini (~$0.75M/颗) 切换至星舰一箭 60 颗 V3 (~$0.17M/颗)。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "single_sat_capitalized_cost_m",
+      "kind": "series",
+      "label": "单颗卫星连造带发全周期资本化总成本",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "historical_cells": {},
+      "forecast_expr": "d_sat_unit_mfg_cost_m + internal_launch_cost_per_sat_m",
+      "mechanism": "制造 BOM + 内部成本价发射入轨，对比铱星二代外包 $32.72M/颗节省 >95%。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "ai_utilized_gw",
+      "kind": "series",
+      "label": "SI 实际有效计费算力规模 (Utilized GW)",
+      "layer": "S6",
+      "unit": "GW",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY25A": {
+          "value": 0.55,
+          "unit": "GW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-SPCX-SEC-26Q3",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "0.8GW * 68.75% average ramp utilization"
+        }
+      },
+      "forecast_expr": "d_ai_compute_gw * d_ai_utilization_pct",
+      "mechanism": "装机 GW × 利用率；当 GW=0 或利用率=0 时归零，检验下游比率零除保护。",
+      "source_id": "SRC-SPCX-SEC-26Q3"
+    }
+  ]
+}

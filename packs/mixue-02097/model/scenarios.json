@@ -1,0 +1,52 @@
+{
+  "shard": "scenarios",
+  "default_preset_id": "base",
+  "presets": [
+    {
+      "id": "base",
+      "label": "26H1 单店提质基准",
+      "description": "锚定 2026 中报 63,987 家店与“真、鲜、纯”冷链升级，主动稳节奏守住 ~15 个月加盟回本周期，海外稳步调改",
+      "valve_overrides": {},
+      "table_period_overrides": {}
+    },
+    {
+      "id": "bear",
+      "label": "茶饮内卷与同店分流",
+      "description": "同商圈加密致日均杯数跌至 435 杯、原料冲击 +8%、内地闭店率升至 6.5%、WACC 升至 10.4%",
+      "valve_overrides": {
+        "v_new_tier12": 1800,
+        "v_new_tier3": 4200,
+        "v_new_overseas": 250,
+        "v_base_churn_cn": 6.5,
+        "v_base_churn_os": 12,
+        "v_cups_per_day": 420,
+        "v_cup_price": 6,
+        "v_store_monthly_fixed": 3.55,
+        "v_raw_cost_shock": 8.5,
+        "v_selling_admin_rate": 12.4,
+        "v_wacc": 11.2,
+        "v_terminal_growth": 2
+      },
+      "table_period_overrides": {}
+    },
+    {
+      "id": "bull",
+      "label": "县乡加密 + 海外与幸运咖爆发",
+      "description": "县乡与景区店齐发、日均杯数回升至 555 杯、自产率升至 74%、海外 9 国仓配支撑 2030 年开 1,800 店",
+      "valve_overrides": {
+        "v_new_tier12": 4100,
+        "v_new_tier3": 8400,
+        "v_new_overseas": 1800,
+        "v_base_churn_cn": 3.6,
+        "v_base_churn_os": 5.5,
+        "v_cups_per_day": 555,
+        "v_cup_price": 6.6,
+        "v_self_prod_rate": 74,
+        "v_raw_cost_shock": -1.5,
+        "v_selling_admin_rate": 9.6,
+        "v_wacc": 8.5
+      },
+      "table_period_overrides": {}
+    }
+  ]
+}

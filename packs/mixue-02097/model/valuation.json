@@ -1,0 +1,202 @@
+{
+  "shard": "valuation",
+  "wacc_node_id": "d_wacc_pct",
+  "terminal_growth_node_id": "d_terminal_growth_pct",
+  "fade_years_node_id": "d_fade_years",
+  "max_fade_years": 15,
+  "unlevered_tax_rate_node_id": "d_effective_tax_rate_pct",
+  "segments_sotp": [
+    {
+      "segment_id": "supply_chain_goods",
+      "label": "自产饮品食材与包材 B2B 供应链（核心护城河）",
+      "wacc_delta_bps": -30,
+      "steady_state_ebit_margin_node_id": "d_goods_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_goods_steady_capex_pct",
+      "steady_state_nwc_to_delta_rev": -0.015
+    },
+    {
+      "segment_id": "equipment_sales",
+      "label": "新店智能门店设备销售与存量升级",
+      "wacc_delta_bps": 40,
+      "steady_state_ebit_margin_node_id": "d_equip_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_equip_steady_capex_pct",
+      "steady_state_nwc_to_delta_rev": 0.01
+    },
+    {
+      "segment_id": "franchise_services",
+      "label": "加盟管理、培训与 AI 数字化赋能服务",
+      "wacc_delta_bps": -50,
+      "steady_state_ebit_margin_node_id": "d_franch_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_franch_steady_capex_pct",
+      "steady_state_nwc_to_delta_rev": -0.02
+    }
+  ],
+  "ev_to_equity_bridge": [
+    {
+      "id": "bridge_cash_deposits_wealth_mgmt",
+      "label": "加：现金、定期存款、受限制现金及理财产品 (2026-06-30)",
+      "sign": 1,
+      "cell": {
+        "value": 216.407,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "official"
+      }
+    },
+    {
+      "id": "bridge_zero_bank_debt",
+      "label": "减：计息银行借款（《2026中期報告》核验：零计息银行借款）",
+      "sign": -1,
+      "cell": {
+        "value": 0,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "official"
+      }
+    },
+    {
+      "id": "bridge_ifrs16_lease_liabilities",
+      "label": "减：IFRS 16 供应链仓库与门店租赁负债",
+      "sign": -1,
+      "cell": {
+        "value": 1.68,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2026-06-30 IFRS 16 lease liabilities matching 3.5mn H1 finance cost"
+      }
+    },
+    {
+      "id": "bridge_minority_interest_fulu",
+      "label": "减：非控股股东权益（鲜啤福鹿家等非全资附属公司）",
+      "sign": -1,
+      "cell": {
+        "value": 1.45,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2026H1 少数股东损益 23.0mn (2319.3 - 2296.3) 按 ~15x 隐含少数股东账面价值"
+      }
+    }
+  ],
+  "fx_conversion": {
+    "rate_node_id": "d_fx_cny_to_hkd",
+    "source_currency": "CNY",
+    "target_currency": "HKD",
+    "formula_expression": "fx(fair_value_per_share_cny, d_fx_cny_to_hkd, \"HKD\")"
+  },
+  "strategic_factors": [
+    {
+      "id": "factor_overseas_second_curve",
+      "label": "海外本地化仓配成熟与东南亚/美洲第二曲线",
+      "mechanism": "9 国本地仓配与原料本地建厂打通后，海外闭店率从 8.2% 降至 5.2% 且 2030E 年新开扩至 1,900 店。",
+      "outcomes": [
+        {
+          "id": "gradual_tuning_base",
+          "label": "印尼越南稳步调改（基准）",
+          "description": "存量档口提质为主，2030E 年新开 750 家",
+          "is_baseline": true,
+          "default_probability": 0.55,
+          "valve_overrides": {}
+        },
+        {
+          "id": "global_localization_breakout",
+          "label": "海外本地建厂+美洲东南亚齐爆发",
+          "description": "2030E 海外年新开 1,900 店、海外闭店率降至 5.2%",
+          "is_baseline": false,
+          "default_probability": 0.45,
+          "probability_valve_id": "v_prob_overseas_breakout",
+          "valve_overrides": {
+            "v_new_overseas": 1900,
+            "v_base_churn_os": 5.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "factor_multi_brand_and_sss",
+      "label": "幸运咖+鲜啤福鹿家多品牌协同 vs 现制茶饮同店竞争",
+      "mechanism": "涵盖多品牌拉升日杯数上行态与商圈过度加密导致同店下滑左尾态（3 态 × 其余双因子 = 12 联合状态 <= 64）。",
+      "outcomes": [
+        {
+          "id": "steady_sss_base",
+          "label": "单店 495 杯稳态（基准）",
+          "description": "主动控速守住老加盟商 ~15 个月回本线",
+          "is_baseline": true,
+          "default_probability": 0.5,
+          "valve_overrides": {}
+        },
+        {
+          "id": "coffee_beer_daypart_synergy",
+          "label": "幸运咖早咖+福鹿家夜啤全时段爆发",
+          "description": "日均出杯跃升至 555 杯、县乡新开升至 7,800 家/年",
+          "is_baseline": false,
+          "default_probability": 0.3,
+          "probability_valve_id": "v_prob_lucky_cup_matrix",
+          "valve_overrides": {
+            "v_cups_per_day": 555,
+            "v_cup_price": 6.55,
+            "v_new_tier3": 7800
+          }
+        },
+        {
+          "id": "tea_price_war_cannibalization",
+          "label": "茶饮价格战与高密分流（左尾风险）",
+          "description": "日均出杯跌至 440 杯、内地闭店率升至 6.2%（通过滞后飞轮压低次年新开店与估值）",
+          "is_baseline": false,
+          "default_probability": 0.2,
+          "valve_overrides": {
+            "v_cups_per_day": 440,
+            "v_cup_price": 6.15,
+            "v_base_churn_cn": 6.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "factor_fresh_supply_efficiency",
+      "label": "“真、鲜、纯”冷链规模摊薄与自产率跃迁",
+      "mechanism": "六大基地满产将自产率推升至 74% 并消化鲜奶冷链成本冲击，修复 B2B 商品毛利率。",
+      "outcomes": [
+        {
+          "id": "strategic_concession_base",
+          "label": "持续让利守份额（基准）",
+          "description": "自产率 68%、保留 2.5% 鲜果冷链升级成本投入",
+          "is_baseline": true,
+          "default_probability": 0.6,
+          "valve_overrides": {}
+        },
+        {
+          "id": "full_vertical_margin_harvest",
+          "label": "自产率 74% + 冷链规模降本兑现",
+          "description": "自产率升至 74%、原料冲击转负 (-1.0%)、费用率摊薄至 9.8%",
+          "is_baseline": false,
+          "default_probability": 0.4,
+          "valve_overrides": {
+            "v_self_prod_rate": 74,
+            "v_raw_cost_shock": -1,
+            "v_selling_admin_rate": 9.8
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "shard": "valuation",
+  "wacc_node_id": "d_wacc_pct",
+  "terminal_growth_node_id": "d_terminal_growth_pct",
+  "fade_years_node_id": "d_fade_years",
+  "max_fade_years": 15,
+  "unlevered_tax_rate_node_id": "d_effective_tax_rate_pct",
+  "segments_sotp": [
+    {
+      "segment_id": "space",
+      "label": "Space 航天发射与深空基础设施",
+      "wacc_delta_bps": -40,
+      "steady_state_ebit_margin_node_id": "d_space_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_space_steady_capex_pct",
+      "steady_state_nwc_to_delta_rev": 0.015
+    },
+    {
+      "segment_id": "connectivity",
+      "label": "Connectivity 星链全球宽带与直连通信网",
+      "wacc_delta_bps": -90,
+      "steady_state_ebit_margin_node_id": "d_conn_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_conn_steady_capex_pct",
+      "steady_state_nwc_to_delta_rev": -0.01
+    },
+    {
+      "segment_id": "si",
+      "label": "SI 超算云·Grok·X·Cursor 智能底座",
+      "wacc_delta_bps": 80,
+      "steady_state_ebit_margin_node_id": "d_si_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_si_steady_capex_pct",
+      "steady_state_nwc_to_delta_rev": 0.025
+    }
+  ],
+  "ev_to_equity_bridge": [
+    {
+      "id": "bridge_cash_and_securities",
+      "label": "加：账面现金及有价证券 (2026-09-30)",
+      "sign": 1,
+      "cell": {
+        "value": 89.9,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "official"
+      }
+    },
+    {
+      "id": "bridge_senior_notes_debt",
+      "label": "减：优先票据及常规有息债务 ($25B 5.855% Notes 等)",
+      "sign": -1,
+      "cell": {
+        "value": 25.1,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "official"
+      }
+    },
+    {
+      "id": "bridge_valor_sale_leaseback_debt",
+      "label": "减：Valor 关联方算力售后回租债务",
+      "sign": -1,
+      "cell": {
+        "value": 12.9,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "official"
+      }
+    },
+    {
+      "id": "bridge_lease_and_debt_adj",
+      "label": "减：经营租赁负债及债务摊销调整（对齐净现金 $51.0B）",
+      "sign": -1,
+      "cell": {
+        "value": 0.9,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 1,
+        "source_id": "SRC-SPCX-SEC-26Q3",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Cash 89.9 - DebtPrincipal 38.0 - NetCash 51.0 = 0.9"
+      }
+    }
+  ],
+  "strategic_factors": [
+    {
+      "id": "factor_starship_v3",
+      "label": "星舰 V3 完全快速复用与猛禽 3 极限降本",
+      "mechanism": "2026 底商业投运 + 猛禽 3 降至 $0.45M/台 + 机队扩至 45 枚，物理联动压低星链单星资本化 CapEx。",
+      "outcomes": [
+        {
+          "id": "gradual_base",
+          "label": "渐进商业化（基准）",
+          "description": "2027 年商业化投运，猛禽成本按基准路径演进",
+          "is_baseline": true,
+          "default_probability": 0.55,
+          "valve_overrides": {}
+        },
+        {
+          "id": "rapid_full_reuse",
+          "label": "完全快速复用突破",
+          "description": "2026 底投运、猛禽 3 降至 $0.45M、复用升至 40 次",
+          "is_baseline": false,
+          "default_probability": 0.45,
+          "probability_valve_id": "v_prob_starship_breakthrough",
+          "valve_overrides": {
+            "v_starship_v3_year": 2026,
+            "v_raptor_unit_cost": 0.45,
+            "v_booster_max_reuses": 40,
+            "v_commercial_launch_demand": 95
+          }
+        }
+      ]
+    },
+    {
+      "id": "factor_ai_orbital_cloud",
+      "label": "地面+轨道 AI 算力规模与大客户留存",
+      "mechanism": "涵盖 30GW+ 算力爆发上行态与大客户 90 天解约左尾下行态（3 互斥结果 × 其余双因子 = 12 联合状态 <= 64）。",
+      "outcomes": [
+        {
+          "id": "steady_15gw_base",
+          "label": "15GW 稳步扩张（基准）",
+          "description": "2030E 达 15GW 装机、82% 利用率",
+          "is_baseline": true,
+          "default_probability": 0.45,
+          "valve_overrides": {}
+        },
+        {
+          "id": "orbital_30gw_hypergrowth",
+          "label": "30GW 地面+轨道算力爆发",
+          "description": "2030E 装机跃升至 30GW、利用率 90%、创收 $24.5B/GW",
+          "is_baseline": false,
+          "default_probability": 0.35,
+          "probability_valve_id": "v_prob_ai_hypergrowth",
+          "valve_overrides": {
+            "v_ai_compute_gw_2030": 30,
+            "v_ai_utilization": 90,
+            "v_ai_rev_per_gw": 24.5
+          }
+        },
+        {
+          "id": "customer_b_termination_shock",
+          "label": "大客户解约与算力降温（左尾风险）",
+          "description": "Customer B 提前解约致利用率跌至 58%、2030 装机放缓至 7.5GW（产生真实负向 ΔV）",
+          "is_baseline": false,
+          "default_probability": 0.2,
+          "valve_overrides": {
+            "v_ai_compute_gw_2030": 7.5,
+            "v_ai_utilization": 58,
+            "v_ai_rev_per_gw": 15.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "factor_starlink_d2c_v3",
+      "label": "Starlink V3 千兆宽带与全球手机直连渗透",
+      "mechanism": "EchoStar 频谱整合 + V3 1Tbps 星座打开主流城市家庭与全球 80 亿终端直连增量。",
+      "outcomes": [
+        {
+          "id": "rural_and_aviation_base",
+          "label": "3,400 万户基准渗透",
+          "description": "稳居偏远宽带与航空海事龙头",
+          "is_baseline": true,
+          "default_probability": 0.6,
+          "valve_overrides": {}
+        },
+        {
+          "id": "global_telco_disruption",
+          "label": "5,200 万户 + D2C 全面爆发",
+          "description": "2030E 达 5,200 万户且政企/D2C 年收突破 $36B",
+          "is_baseline": false,
+          "default_probability": 0.4,
+          "valve_overrides": {
+            "v_starlink_subscribers_2030": 52,
+            "v_starlink_consumer_arpu": 74,
+            "v_starlink_enterprise_d2c_2030": 36
+          }
+        }
+      ]
+    }
+  ]
+}

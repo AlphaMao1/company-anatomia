@@ -1,0 +1,2654 @@
+{
+  "shard": "drivers",
+  "drivers": [
+    {
+      "id": "d_new_tier12_stores",
+      "kind": "driver",
+      "label": "内地一二线城市基准年新开门店数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 3100,
+      "historical_cells": {
+        "FY23A": {
+          "value": 3350,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY24A": {
+          "value": 4020,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 5380,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "受上一期加盟商单店月度 ROI 滞后乘数调节，并受一二线总容量天花板 (33,000 家) 具名约束钳制。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_new_tier3_stores",
+      "kind": "driver",
+      "label": "内地三线及以下县乡基准年新开门店数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 6400,
+      "historical_cells": {
+        "FY23A": {
+          "value": 3950,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY24A": {
+          "value": 5820,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 8850,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "全国 3 万乡镇目前渗透不到 6,000 个，为最大下沉腹地（天花板约束 55,000 家）。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_new_overseas_stores",
+      "kind": "driver",
+      "label": "海外市场基准年新开门店数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 480,
+      "historical_cells": {
+        "FY24A": {
+          "value": 715,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 266,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "印尼/越南存量调改期维持审慎新开，随 9 国本地化仓配完善与美洲/中亚拓展弹性放大。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_base_churn_cn_pct",
+      "kind": "driver",
+      "label": "中国内地门店基准年化闭店率",
+      "layer": "S5",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 4.3,
+      "historical_cells": {
+        "FY23A": {
+          "value": 3.8,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "official"
+        },
+        "FY24A": {
+          "value": 3.9,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "official"
+        },
+        "FY25A": {
+          "value": 4.6,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "official"
+        }
+      },
+      "mechanism": "2026H1 闭店 1,289 家对应年化闭店率约 4.2%；当上期单店回本恶化时闭店率自动抬升。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_base_churn_os_pct",
+      "kind": "driver",
+      "label": "海外市场门店基准年化闭店率",
+      "layer": "S5",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 8.2,
+      "historical_cells": {
+        "FY24A": {
+          "value": 5,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 11.4,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "反映东南亚早期粗放选址门店主动关停调改（新调改门店日销达老店 1.7x）。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_h1_2026_stores_tier12",
+      "kind": "driver",
+      "label": "2026-06-30 一二线城市实有门店基数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 25019,
+      "historical_cells": {},
+      "mechanism": "锁定 2026 中报实数（一线 2,906 + 新一线 10,696 + 二线 11,417 = 25,019 家）。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_h1_2026_stores_tier3",
+      "kind": "driver",
+      "label": "2026-06-30 三线及以下县乡实有门店基数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 34590,
+      "historical_cells": {},
+      "mechanism": "锁定 2026 中报三线及以下城市门店实数 34,590 家。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_h1_2026_stores_overseas",
+      "kind": "driver",
+      "label": "2026-06-30 海外市场实有门店基数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 4378,
+      "historical_cells": {},
+      "mechanism": "锁定 2026 中报海外门店实数 4,378 家。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_h1_2026_new_open_total",
+      "kind": "driver",
+      "label": "2026H1 已实现新开加盟门店数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 5455,
+      "historical_cells": {},
+      "mechanism": "锁定 2026H1 已新开门店 5,455 家，供 FY26E 残缺年新店设备收入精确衔接。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_h1_2026_closed_total",
+      "kind": "driver",
+      "label": "2026H1 已实现闭店数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 1289,
+      "historical_cells": {},
+      "mechanism": "锁定 2026H1 已发生闭店 1,289 家。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_min_stores_tier12",
+      "kind": "driver",
+      "label": "一二线门店存量下限保护",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 5000,
+      "historical_cells": {},
+      "mechanism": "一二线门店物理下限约束。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_ceiling_stores_tier12",
+      "kind": "driver",
+      "label": "一二线城市门店密度饱和天花板（4000+14000+15000）",
+      "layer": "S1",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 33000,
+      "historical_cells": {},
+      "mechanism": "一线 4,000 + 新一线 14,000 + 二线 15,000 = 33,000 家饱和容量上限，触顶亮约束徽标。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_min_stores_tier3",
+      "kind": "driver",
+      "label": "三线及以下门店存量下限保护",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 8000,
+      "historical_cells": {},
+      "mechanism": "县乡门店物理下限约束。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_ceiling_stores_tier3",
+      "kind": "driver",
+      "label": "三线及以下县乡门店饱和天花板",
+      "layer": "S1",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 55000,
+      "historical_cells": {},
+      "mechanism": "全国 3 万乡镇下沉网络容量上限 55,000 家，触顶亮约束徽标。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_min_stores_overseas",
+      "kind": "driver",
+      "label": "海外门店存量下限保护",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 1000,
+      "historical_cells": {},
+      "mechanism": "海外门店物理下限约束。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_ceiling_stores_overseas",
+      "kind": "driver",
+      "label": "海外已进入市场中期门店容量天花板",
+      "layer": "S1",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 16000,
+      "historical_cells": {},
+      "mechanism": "东南亚+日韩澳+美洲中亚中期容量天花板 16,000 家。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_cups_per_day",
+      "kind": "driver",
+      "label": "单店日均出杯量",
+      "layer": "S6",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 495,
+      "historical_cells": {
+        "FY22A": {
+          "value": 465,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY23A": {
+          "value": 535,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY24A": {
+          "value": 515,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 525,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "驱动单店年终端流水与向总部的食材进货量；滑块下界含 0 以检验零出杯时回本周期返回 undefined(\"never_payback\") 且不产生 99.9 假数或 NaN。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_cup_price_yuan",
+      "kind": "driver",
+      "label": "终端消费者单杯含税均价（元）",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "default_value": 6.4,
+      "historical_cells": {
+        "FY22A": {
+          "value": 6.3,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY23A": {
+          "value": 6.4,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY24A": {
+          "value": 6.4,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 6.5,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "4 元柠檬水 + 2 元冰淇淋 + 6–8 元果茶/奶茶/幸运咖综合极致平价定位。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_store_monthly_fixed_w",
+      "kind": "driver",
+      "label": "下沉标准店月固定运营成本（房租+店员薪酬+水电杂费，万元/月）",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 10000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 3.3,
+      "historical_cells": {
+        "FY22A": {
+          "value": 3.1,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY23A": {
+          "value": 3.15,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY24A": {
+          "value": 3.2,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 3.25,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "加盟商自行承担的门店月刚性支出（不进蜜雪总部财报，但通过单店 ROI 滞后驱动次年开闭店速度）。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_tier1_highrent_monthly_fixed_w",
+      "kind": "driver",
+      "label": "一线核心商圈/景区高租店月固定运营成本（万元/月）",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 10000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 5.8,
+      "historical_cells": {},
+      "mechanism": "供 S6 双店型剖面直观对比高房租对加盟商回本周期的挤压（需更高日出杯对冲）。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_store_init_invest_w",
+      "kind": "driver",
+      "label": "加盟商单店初始总投资（装修+设备+首批料+保证金，万元/店）",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 10000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "default_value": 35,
+      "historical_cells": {
+        "FY22A": {
+          "value": 36,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "FY23A": {
+          "value": 35,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "FY24A": {
+          "value": 35,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "FY25A": {
+          "value": 35,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        }
+      },
+      "mechanism": "加盟商静态回本月数分母的核心分子。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_purchase_ratio_pct",
+      "kind": "driver",
+      "label": "门店向总部采购食材包材占终端流水比",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 40.5,
+      "historical_cells": {
+        "FY22A": {
+          "value": 41,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "125.78 / 307.0"
+        },
+        "FY23A": {
+          "value": 40.1,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "191.60 / 478.0"
+        },
+        "FY24A": {
+          "value": 40.2,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "234.49 / 583.0"
+        },
+        "FY25A": {
+          "value": 40.4,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "317.10 / 785.0"
+        }
+      },
+      "mechanism": "连接表外终端零售 GMV 与蜜雪集团表内 B2B 商品营收的核心转化桥梁（提高进货占比利好总部短期营收但压缩加盟商利润）。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_equip_pack_price_w",
+      "kind": "driver",
+      "label": "新开门店向总部采购智能设备包均价（万元/新店）",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 10000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "default_value": 6.8,
+      "historical_cells": {
+        "FY22A": {
+          "value": 7.44,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "7.22亿 / 9700新店"
+        },
+        "FY23A": {
+          "value": 7.44,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "7.36亿 / 9894新店"
+        },
+        "FY24A": {
+          "value": 7.2,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "7.60亿 / 10555新店"
+        },
+        "FY25A": {
+          "value": 7.04,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "10.20亿 / 14496新店"
+        }
+      },
+      "mechanism": "智能制冰机、封口机、咖啡机等新店一次性设备销售单价。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_annual_franchise_fee_w",
+      "kind": "driver",
+      "label": "单店年均加盟管理与培训服务费（万元/店·年）",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 10000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 1.38,
+      "historical_cells": {
+        "FY22A": {
+          "value": 1.1,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "2.76亿 / 在营均店"
+        },
+        "FY23A": {
+          "value": 1.22,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "4.06亿 / 33274均店"
+        },
+        "FY24A": {
+          "value": 1.48,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "6.20亿 / 42022均店"
+        },
+        "FY25A": {
+          "value": 1.56,
+          "unit": "currency",
+          "scale": 10000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "8.30亿 / 53151均店"
+        }
+      },
+      "mechanism": "蜜雪轻抽佣基因：加盟费仅占集团营收 ~2.5%（毛利率 82.6%），绝不靠高额加盟费割韭菜。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_self_prod_rate_pct",
+      "kind": "driver",
+      "label": "核心饮品食材大咖国际自产率",
+      "layer": "S2",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 65,
+      "historical_cells": {
+        "FY23A": {
+          "value": 60,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "FY24A": {
+          "value": 63,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "FY25A": {
+          "value": 64,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        }
+      },
+      "mechanism": "六大基地糖浆、果酱、茶叶、咖啡烘焙、吸管杯具自产比例越高，B2B 商品供应链毛利率越厚。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_raw_cost_shock_pct",
+      "kind": "driver",
+      "label": "“真、鲜、纯”鲜奶鲜果升级及大宗糖乳成本波动",
+      "layer": "S2",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.5,
+      "historical_cells": {},
+      "mechanism": "2026H1 主动推进“真、鲜、纯”原料与冷链升级致毛利率阶段性下降 1.2pct 至 30.43%。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_selling_and_admin_rate_pct",
+      "kind": "driver",
+      "label": "集团现金销售分销与行政费用率（占总营收比）",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 10.6,
+      "historical_cells": {
+        "FY24A": {
+          "value": 9.8,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "FY25A": {
+          "value": 9.59,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official",
+          "note": "销售 6.07% + 管理 3.52%"
+        }
+      },
+      "mechanism": "2026H1 因雪王 IP 营销与供应链团队扩充阶段性升至 11.4%（7.4% + 4.0%），随规模效应稳步收敛。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_rd_rate_pct",
+      "kind": "driver",
+      "label": "集团现金研发费用率",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 0.3,
+      "historical_cells": {
+        "FY25A": {
+          "value": 0.3,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "tag": "official"
+        }
+      },
+      "mechanism": "2026H1 研发开支 40.4 百万元，稳定占总营收 0.3%。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_capex_intensity_pct",
+      "kind": "driver",
+      "label": "六大智能工厂与全球冷链仓配年度 CapEx 占营收比",
+      "layer": "S5",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 4.6,
+      "historical_cells": {
+        "FY22A": {
+          "value": 7.96,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "10.80 / 135.76"
+        },
+        "FY23A": {
+          "value": 6.21,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "12.60 / 203.02"
+        },
+        "FY24A": {
+          "value": 5.84,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "14.50 / 248.29"
+        },
+        "FY25A": {
+          "value": 5.01,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "16.80 / 335.60"
+        }
+      },
+      "mechanism": "65% 投向智能食材工厂基地（14年折旧）、35% 投向 31+9 国冷链立体仓设备（8年折旧）。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_factory_useful_life_years",
+      "kind": "driver",
+      "label": "智能食材生产基地厂房及产线折旧年限",
+      "layer": "S5",
+      "unit": "year",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 14,
+      "historical_cells": {},
+      "mechanism": "驱动 vintage(factory_capex, life, 20) 多批次折旧卷积。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_cold_chain_useful_life_years",
+      "kind": "driver",
+      "label": "冷链立体仓与自动化分拣设备折旧年限",
+      "layer": "S5",
+      "unit": "year",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 8,
+      "historical_cells": {},
+      "mechanism": "驱动 vintage(cold_chain_capex, life, 15) 冷链设备折旧队列。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_cup_raw_base_yuan",
+      "kind": "driver",
+      "label": "单杯核心农产原料基准采购成本（元/杯）",
+      "layer": "S2",
+      "unit": "currency",
+      "scale": 1,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 1.25,
+      "historical_cells": {},
+      "mechanism": "柠檬、茶叶、生牛乳、白砂糖产地直采基准单杯成本。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_cup_factory_base_yuan",
+      "kind": "driver",
+      "label": "大咖国际自建工厂单杯加工制造成本（元/杯）",
+      "layer": "S2",
+      "unit": "currency",
+      "scale": 1,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 0.34,
+      "historical_cells": {},
+      "mechanism": "规模化产线摊薄单杯加工费。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_cup_logistics_yuan",
+      "kind": "driver",
+      "label": "蜜雪自控仓配网络单杯物流履约成本（元/杯）",
+      "layer": "S2",
+      "unit": "currency",
+      "scale": 1,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 0.16,
+      "historical_cells": {},
+      "mechanism": "国内 31 仓免收加盟商基础配送费的高密度干支线成本。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_peer_outsourced_markup_and_log_yuan",
+      "kind": "driver",
+      "label": "传统外采茶饮品牌代工厂毛利截留+第三方冷链单杯加价（元/杯）",
+      "layer": "S2",
+      "unit": "currency",
+      "scale": 1,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 0.84,
+      "historical_cells": {},
+      "mechanism": "上游代工厂加价 0.48 元 + 第三方冷链物流 0.36 元 = 0.84 元/杯成本劣势。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_dso_days",
+      "kind": "driver",
+      "label": "应收账款周转天数 (DSO，先款后货极低应收)",
+      "layer": "VALUATION",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 2.2,
+      "historical_cells": {},
+      "mechanism": "蜜雪对加盟商执行严格先款后货结算，应收账款周转仅约 2 天。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_dio_days",
+      "kind": "driver",
+      "label": "存货周转天数 (DIO，鲜果原叶跨季战略备货)",
+      "layer": "VALUATION",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 41,
+      "historical_cells": {},
+      "mechanism": "六大生产基地与 31 个省级冷链仓跨产季农产品锁定库存。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_dpo_days",
+      "kind": "driver",
+      "label": "应付账款周转天数 (DPO)",
+      "layer": "VALUATION",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 44,
+      "historical_cells": {},
+      "mechanism": "对上游包材及大宗原料供应商健康账期。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_effective_tax_rate_pct",
+      "kind": "driver",
+      "label": "集团综合有效所得税率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 20.6,
+      "historical_cells": {
+        "FY24A": {
+          "value": 20.9,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 20.6,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-FINDB-26H1",
+          "tag": "audited"
+        }
+      },
+      "mechanism": "农产品初加工免税/西部大开发及高新子公司优惠后的综合税率 ~20.6%。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_cash_yield_rate_pct",
+      "kind": "driver",
+      "label": "216 亿现金、大额存单及低风险理财综合年化收益率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.35,
+      "historical_cells": {},
+      "mechanism": "严格按期初现金+定存理财余额计算利息收入，消除 v1 硬编码 3.2+0.35t 经验项。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_debt_interest_rate_pct",
+      "kind": "driver",
+      "label": "计息银行借款年利率（当前银行借款余额为 0）",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 3.45,
+      "historical_cells": {},
+      "mechanism": "2026-06-30 计息银行借款为 0，故银行利息支出精确为 0（仅发生 IFRS 16 租赁负债利息）。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_penalty_overdraft_rate_pct",
+      "kind": "driver",
+      "label": "极端压测负现金透支惩罚利率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 7.5,
+      "historical_cells": {},
+      "mechanism": "仅在极端压力情景耗尽 216 亿现金池出现 funding_gap 时触发。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_dividend_payout_annual_yi",
+      "kind": "driver",
+      "label": "年度常态现金分红总额（亿元）",
+      "layer": "VALUATION",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 16,
+      "historical_cells": {},
+      "mechanism": "216 亿充沛净现金与 40–60 亿年自由现金流支撑常态股东分红回报（2026H1 已派发特别股息）。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "d_fx_cny_to_hkd",
+      "kind": "driver",
+      "label": "人民币兑港元汇率 (CNY → HKD)",
+      "layer": "VALUATION",
+      "unit": "HKD/CNY",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 1.082,
+      "historical_cells": {},
+      "mechanism": "跨币种强制经由 fx(value_cny, d_fx_cny_to_hkd, \"HKD\") 换算，对齐 190.80 港元交易现价。",
+      "source_id": "SRC-MIXUE-PEERS-2612"
+    },
+    {
+      "id": "d_wacc_pct",
+      "kind": "driver",
+      "label": "集团基准加权平均资本成本 (WACC)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 9.2,
+      "historical_cells": {},
+      "mechanism": "港股必选消费龙头与高频供应链现金牛折现率基准 9.2%。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_terminal_growth_pct",
+      "kind": "driver",
+      "label": "衰减期末永续增长率 (g)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.8,
+      "historical_cells": {},
+      "mechanism": "受 g <= WACC - 1.0pp 强联动安全差约束。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_fade_years",
+      "kind": "driver",
+      "label": "透明衰减稳态过渡期年数",
+      "layer": "VALUATION",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 5,
+      "historical_cells": {},
+      "mechanism": "FY30E 显式期后展开 5 年（FY31E–FY35E）向稳态增长与资本密集度线性过渡。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_goods_steady_margin_pct",
+      "kind": "driver",
+      "label": "食材包材供应链分部稳态经营利润率（扣 SBC 后）",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 20.2,
+      "historical_cells": {},
+      "mechanism": "全自产供应链规模效应成熟后的稳态 EBIT 利润率。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_equip_steady_margin_pct",
+      "kind": "driver",
+      "label": "新店智能设备分部稳态经营利润率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 16.5,
+      "historical_cells": {},
+      "mechanism": "存量门店老设备迭代替换与新店配套稳态利润率。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_franch_steady_margin_pct",
+      "kind": "driver",
+      "label": "加盟管理服务分部稳态经营利润率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 68,
+      "historical_cells": {},
+      "mechanism": "82.6% 毛利率扣除巡店督导与数字化系统运维后的高稳态经营利润率。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_goods_steady_capex_pct",
+      "kind": "driver",
+      "label": "食材供应链分部稳态维护 CapEx 占营收比",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 3.4,
+      "historical_cells": {},
+      "mechanism": "六大基地建成后的常态产线与冷链更新占比。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_equip_steady_capex_pct",
+      "kind": "driver",
+      "label": "设备分部稳态 CapEx 占营收比",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2,
+      "historical_cells": {},
+      "mechanism": "轻资产组装与联合研发模具维护支出。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_franch_steady_capex_pct",
+      "kind": "driver",
+      "label": "加盟服务分部稳态数字化系统 CapEx 占营收比",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 1.5,
+      "historical_cells": {},
+      "mechanism": "AI 选址与智慧巡检 IT 投入。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_prob_overseas_localization_breakout",
+      "kind": "driver",
+      "label": "【联合情景 P1】海外 9 国本地化仓配成熟 + 美洲东南亚第二曲线爆发概率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 45,
+      "historical_cells": {},
+      "mechanism": "控制战略因子 1 海外突破态权重。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "d_prob_lucky_cup_beer_matrix",
+      "kind": "driver",
+      "label": "【联合情景 P2】幸运咖县域爆发 + 鲜啤福鹿家夜宵时段协同兑现概率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 30,
+      "historical_cells": {},
+      "mechanism": "控制战略因子 2 多品牌突破态权重（另有 20% 价格战同店恶化左尾态）。",
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "d_prob_fresh_upgrade_margin_recovery",
+      "kind": "driver",
+      "label": "【联合情景 P3】“真、鲜、纯”鲜奶冷链规模摊薄 + 自产率升至 73% 毛利修复概率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 40,
+      "historical_cells": {},
+      "mechanism": "控制战略因子 3 供应链提效态权重。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "c_goods_gross_margin_pct",
+      "kind": "constraint",
+      "label": "商品与设备供应链综合毛利率物理边界约束",
+      "layer": "S2",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 31.2,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "FY25A": {
+          "value": 29.9,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        }
+      },
+      "target_expr": "0.265 + (d_self_prod_rate_pct - 0.40) * 0.22 - d_raw_cost_shock_pct * 0.55",
+      "min_expr": "0.18",
+      "max_expr": "0.38",
+      "mechanism": "自产率与大宗鲜果乳品成本联动决定 B2B 商品毛利率，受 [18%, 38%] 产业护栏约束（避免总部过度抽水伤及加盟商或跌穿产线现金成本）。",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "c_stores_tier12",
+      "kind": "constraint",
+      "label": "中国内地一二线城市期末在营门店数（受 33,000 家饱和上限约束）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY22A": {
+          "value": 11550,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY23A": {
+          "value": 14354,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 17726,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 23237,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        }
+      },
+      "target_expr": "where(period_year == 2026, d_h1_2026_stores_tier12 + 0.5 * (d_new_tier12_stores * flywheel_open_multiplier - d_h1_2026_stores_tier12 * effective_churn_cn_pct), lag(c_stores_tier12, 1, initial=d_h1_2026_stores_tier12) + d_new_tier12_stores * flywheel_open_multiplier - lag(c_stores_tier12, 1, initial=d_h1_2026_stores_tier12) * effective_churn_cn_pct)",
+      "min_expr": "d_min_stores_tier12",
+      "max_expr": "d_ceiling_stores_tier12",
+      "mechanism": "FY26E 从 2026-06-30 实数 25,019 家接续 H2E 净开店；FY27E 起逐年滚动并在触及 33,000 家商圈密度极限时亮「触顶约束」徽标。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "c_stores_tier3",
+      "kind": "constraint",
+      "label": "中国内地三线及以下县乡期末在营门店数（受 55,000 家天花板约束）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY22A": {
+          "value": 15638,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY23A": {
+          "value": 18880,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 23858,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 32119,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        }
+      },
+      "target_expr": "where(period_year == 2026, d_h1_2026_stores_tier3 + 0.5 * (d_new_tier3_stores * flywheel_open_multiplier - d_h1_2026_stores_tier3 * effective_churn_cn_pct), lag(c_stores_tier3, 1, initial=d_h1_2026_stores_tier3) + d_new_tier3_stores * flywheel_open_multiplier - lag(c_stores_tier3, 1, initial=d_h1_2026_stores_tier3) * effective_churn_cn_pct)",
+      "min_expr": "d_min_stores_tier3",
+      "max_expr": "d_ceiling_stores_tier3",
+      "mechanism": "FY26E 从 2026-06-30 实数 34,590 家接续 H2E 净开店；触及 55,000 家县乡容量天花板时亮「触顶约束」徽标。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "c_stores_overseas",
+      "kind": "constraint",
+      "label": "海外市场期末在营门店数（受 16,000 家中期容量约束）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY22A": {
+          "value": 1795,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY23A": {
+          "value": 4331,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 4895,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 4467,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "audited"
+        }
+      },
+      "target_expr": "where(period_year == 2026, d_h1_2026_stores_overseas + 0.5 * (d_new_overseas_stores * flywheel_open_multiplier - d_h1_2026_stores_overseas * effective_churn_os_pct), lag(c_stores_overseas, 1, initial=d_h1_2026_stores_overseas) + d_new_overseas_stores * flywheel_open_multiplier - lag(c_stores_overseas, 1, initial=d_h1_2026_stores_overseas) * effective_churn_os_pct)",
+      "min_expr": "d_min_stores_overseas",
+      "max_expr": "d_ceiling_stores_overseas",
+      "mechanism": "FY26E 从 2026-06-30 实数 4,378 家接续 H2E 调改与新开，忠实还原 2025–2026H1 印尼/越南优化节奏。",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    }
+  ],
+  "qualitative_nodes": [
+    {
+      "id": "q_delivery_platform_price_war",
+      "kind": "qualitative",
+      "label": "外卖平台补贴退坡与现制茶饮同商圈加密分流风险",
+      "layer": "S6",
+      "depends_on": [
+        "d_cups_per_day",
+        "d_cup_price_yuan"
+      ],
+      "affects": [
+        "store_monthly_net_profit"
+      ],
+      "mechanism": "2025 年外卖平台补贴大战推高高基数后，2026H1 同店增速回归常态且门店密度突破 6.4 万家，老加盟商单店日杯数承压。",
+      "open_question": "“真、鲜、纯”鲜奶鲜果升级与景区/交通枢纽差异化店型能否将老店同店杯数稳在 500 杯/日以上？",
+      "source_ids": [
+        "SRC-MIXUE-FINDB-26H1",
+        "SRC-MIXUE-ZYP-2609"
+      ]
+    },
+    {
+      "id": "q_lucky_cup_and_overseas_execution",
+      "kind": "qualitative",
+      "label": "幸运咖组织换帅提质与东南亚存量门店调改执行周期",
+      "layer": "S5",
+      "depends_on": [
+        "d_new_overseas_stores",
+        "d_base_churn_os_pct"
+      ],
+      "affects": [
+        "c_stores_overseas"
+      ],
+      "mechanism": "2026 年海外印尼/越南以新店选址升级替代老旧档口（新店日销达老店 1.7x），同时幸运咖转向单店盈利优先。",
+      "open_question": "海外 9 国本地化仓配能否在 2027–2028 年支撑美洲与中亚新市场复制国内免配送费飞轮？",
+      "source_ids": [
+        "SRC-MIXUE-OMNI-OPS",
+        "SRC-MIXUE-ZYP-2609"
+      ]
+    }
+  ],
+  "valves": [
+    {
+      "id": "v_new_tier12",
+      "target_driver_id": "d_new_tier12_stores",
+      "label": "内地一二线基准年新开店（运行水平）",
+      "group_id": "store_flywheel",
+      "group_label": "① 门店网络扩张与闭店飞轮",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "min": 500,
+      "max": 7000,
+      "default_value": 3100,
+      "step": 100,
+      "fine_step": 25,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": -4
+      },
+      "piecewise_domain": {
+        "hist_min": 2200,
+        "hist_max": 5400,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 1800,
+        "high": 4300,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 500,
+        "base_anchor": 3100,
+        "guidance_values": [],
+        "historical_values": {
+          "FY23A": 3350,
+          "FY24A": 4020,
+          "FY25A": 5380
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S1",
+          "rank": 2
+        },
+        {
+          "layer": "S5",
+          "rank": 2
+        }
+      ],
+      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "doc": {
+        "meaning": "一、新一线及二线城市每年基准新签开业的加盟门店数（家/年）。",
+        "calibration": "2026H1 一二线合计达 25,019 家，随商圈加密管理层主动引导向景区/枢纽高质点位聚焦。",
+        "formula": "实际新开_t = 基准新开 × 滞后飞轮乘数(ROI_{t-1})，期末受 33,000 家容量上限约束",
+        "transmission": "驱动新店智能设备收入与高线城市在营门店基数（触顶自动亮约束徽标）"
+      }
+    },
+    {
+      "id": "v_new_tier3",
+      "target_driver_id": "d_new_tier3_stores",
+      "label": "三线及以下县乡基准年新开店（运行水平）",
+      "group_id": "store_flywheel",
+      "group_label": "① 门店网络扩张与闭店飞轮",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "min": 1000,
+      "max": 13000,
+      "default_value": 6400,
+      "step": 100,
+      "fine_step": 50,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": -3
+      },
+      "piecewise_domain": {
+        "hist_min": 3800,
+        "hist_max": 9000,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 4200,
+        "high": 8600,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 1000,
+        "base_anchor": 6400,
+        "guidance_values": [
+          {
+            "label": "全国3万乡镇仅覆盖<6000，县乡仍为主力增量",
+            "value": 6400,
+            "source_id": "SRC-MIXUE-ZYP-2609"
+          }
+        ],
+        "historical_values": {
+          "FY23A": 3950,
+          "FY24A": 5820,
+          "FY25A": 8850
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S1",
+          "rank": 1
+        },
+        {
+          "layer": "S5",
+          "rank": 1
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "三线及以下县城与乡镇每年基准新开加盟门店数（家/年）。",
+        "calibration": "2026H1 达 34,590 家，管理层在 2025 业绩会指出全国 3 万乡镇渗透不足 20%。",
+        "formula": "实际新开_t = 基准新开 × 滞后飞轮乘数(ROI_{t-1})，期末受 55,000 家容量上限约束",
+        "transmission": "蜜雪基本盘最大增量来源 → B2B 食材包材吨数吞吐与冷链密度摊薄"
+      }
+    },
+    {
+      "id": "v_new_overseas",
+      "target_driver_id": "d_new_overseas_stores",
+      "label": "海外市场年新开门店数（FY30E 目标）",
+      "group_id": "store_flywheel",
+      "group_label": "① 门店网络扩张与闭店飞轮",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "min": 50,
+      "max": 3500,
+      "default_value": 750,
+      "step": 50,
+      "fine_step": 10,
+      "semantics": {
+        "kind": "ramp_target",
+        "target_period_id": "FY30E",
+        "ramp_shape": "s_curve",
+        "start_anchor_value": 320
+      },
+      "piecewise_domain": {
+        "hist_min": 250,
+        "hist_max": 1500,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 200,
+        "high": 1600,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 50,
+        "base_anchor": 320,
+        "guidance_values": [],
+        "historical_values": {
+          "FY24A": 715,
+          "FY25A": 266
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S1",
+          "rank": 3
+        },
+        {
+          "layer": "S5",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "doc": {
+        "meaning": "东南亚、日韩澳及新开拓美洲/中亚市场在 2030E 的年新开店节奏（家/年）。",
+        "calibration": "2025A–2026H1 海外主动调改（期末 4,378 家，9 国建成仓配），调改完成后具备二次加速基础。",
+        "formula": "S曲线从 2026 调改期 320 家/年爬坡至 2030E 目标值",
+        "transmission": "连接海外第二曲线战略情景与全球总门店网络规模"
+      }
+    },
+    {
+      "id": "v_base_churn_cn",
+      "target_driver_id": "d_base_churn_cn_pct",
+      "label": "内地基准年化闭店率（运行水平）",
+      "group_id": "store_flywheel",
+      "group_label": "① 门店网络扩张与闭店飞轮",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 1.5,
+      "max": 14,
+      "default_value": 4.3,
+      "step": 0.1,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 3.5,
+        "hist_max": 6.5,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 3.6,
+        "high": 6.5,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 1.5,
+        "base_anchor": 4.3,
+        "guidance_values": [
+          {
+            "label": "2026H1 闭店 1,289 家（年化约 4.2%）",
+            "value": 4.2,
+            "source_id": "SRC-MIXUE-OMNI-OPS"
+          }
+        ],
+        "historical_values": {
+          "FY23A": 3.8,
+          "FY24A": 3.9,
+          "FY25A": 4.6
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S5",
+          "rank": 4
+        }
+      ],
+      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "doc": {
+        "meaning": "正常租约到期迁址与末位淘汰下的中国内地门店基准年闭店率（%）。",
+        "calibration": "2023A 3.8% → 2025A 4.6% → 2026H1 年化 4.2%，远低于现制茶饮行业平均 12–18% 闭店率。",
+        "formula": "有效闭店率_t = min(25%, 基准闭店率 + 滞后回本恶化附加闭店率_{t-1})",
+        "transmission": "直接影响存量门店留存净增与加盟商生态稳定性"
+      }
+    },
+    {
+      "id": "v_base_churn_os",
+      "target_driver_id": "d_base_churn_os_pct",
+      "label": "海外基准年化闭店率（运行水平）",
+      "group_id": "store_flywheel",
+      "group_label": "① 门店网络扩张与闭店飞轮",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 2,
+      "max": 22,
+      "default_value": 8.2,
+      "step": 0.2,
+      "fine_step": 0.1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": -6
+      },
+      "piecewise_domain": {
+        "hist_min": 5,
+        "hist_max": 12.5,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 6,
+        "high": 12,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 2,
+        "base_anchor": 8.2,
+        "guidance_values": [],
+        "historical_values": {
+          "FY24A": 5,
+          "FY25A": 11.4
+        }
+      },
+      "top_pins": [],
+      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "doc": {
+        "meaning": "海外存量门店优化淘汰的基准年化闭店率（%）。",
+        "calibration": "2025A 印尼/越南主动优化致闭店率阶段性达 ~11.4%，随选址标准化逐年回落。",
+        "formula": "海外有效闭店率_t = min(28%, 海外基准闭店率 + 0.7 × 滞后回本恶化附加项_{t-1})",
+        "transmission": "决定海外门店何时越过净收缩拐点重回净增长"
+      }
+    },
+    {
+      "id": "v_cups_per_day",
+      "target_driver_id": "d_cups_per_day",
+      "label": "单店日均出杯量（运行水平，支持 0 杯奇点压测）",
+      "group_id": "unit_cup_store",
+      "group_label": "② 单杯定价与加盟商单店账本",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "min": 0,
+      "max": 900,
+      "default_value": 495,
+      "step": 5,
+      "fine_step": 1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0.8
+      },
+      "piecewise_domain": {
+        "hist_min": 420,
+        "hist_max": 580,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 435,
+        "high": 560,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0,
+        "base_anchor": 495,
+        "guidance_values": [],
+        "historical_values": {
+          "FY22A": 465,
+          "FY23A": 535,
+          "FY24A": 515,
+          "FY25A": 525
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S6",
+          "rank": 1
+        },
+        {
+          "layer": "S4",
+          "rank": 1
+        },
+        {
+          "layer": "S3",
+          "rank": 1
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "全球在营门店平均每天售出的现制饮品与冰淇淋总杯/支数。",
+        "calibration": "历史常态 465–535 杯/日；拧至 0 杯时单店回本精确返回「无法回本」(undefined) 而非 99.9 假数，且次年门店有序收缩。",
+        "formula": "单店年终端流水 = 日均出杯 × 单杯均价 × 365",
+        "transmission": "S6 单店月净利与回本周期 → 滞后一期驱动 S5 开闭店飞轮 → S4 总部食材出货营收"
+      }
+    },
+    {
+      "id": "v_cup_price",
+      "target_driver_id": "d_cup_price_yuan",
+      "label": "单杯终端零售均价（元/杯）",
+      "group_id": "unit_cup_store",
+      "group_label": "② 单杯定价与加盟商单店账本",
+      "unit": "currency",
+      "scale": 1,
+      "currency": "CNY",
+      "min": 4,
+      "max": 11,
+      "default_value": 6.4,
+      "step": 0.1,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0.5
+      },
+      "piecewise_domain": {
+        "hist_min": 5.8,
+        "hist_max": 7.2,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 6,
+        "high": 6.8,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 4,
+        "base_anchor": 6.4,
+        "guidance_values": [],
+        "historical_values": {
+          "FY22A": 6.3,
+          "FY23A": 6.4,
+          "FY24A": 6.4,
+          "FY25A": 6.5
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S6",
+          "rank": 2
+        },
+        {
+          "layer": "S3",
+          "rank": 2
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "消费者在门店购买一杯饮品的含税平均单价（人民币元）。",
+        "calibration": "坚守 6 元价格带国民护城河（对比古茗/茶百道 14–15 元价格带）。",
+        "formula": "总部单杯 B2B 变现 = 单杯均价 × 进货占流水比 (~2.59 元/杯)",
+        "transmission": "同步放大加盟商毛利空间与总部食材供应链销售额"
+      }
+    },
+    {
+      "id": "v_store_monthly_fixed",
+      "target_driver_id": "d_store_monthly_fixed_w",
+      "label": "单店月房租+人工+水电（万元/月）",
+      "group_id": "unit_cup_store",
+      "group_label": "② 单杯定价与加盟商单店账本",
+      "unit": "currency",
+      "scale": 10000,
+      "currency": "CNY",
+      "min": 1.8,
+      "max": 6.5,
+      "default_value": 3.3,
+      "step": 0.1,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 2.8,
+        "hist_max": 4,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 3,
+        "high": 3.7,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 1.8,
+        "base_anchor": 3.3,
+        "guidance_values": [],
+        "historical_values": {
+          "FY22A": 3.1,
+          "FY23A": 3.15,
+          "FY24A": 3.2,
+          "FY25A": 3.25
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S6",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "加盟商每月承担的铺面租金、3–4 名店员薪酬及制冰冷藏水电固定费用（万元/月）。",
+        "calibration": "下沉县乡标准店约 3.1–3.4 万元/月，一线商圈高租店可达 5.8 万元/月。",
+        "formula": "加盟商月净利 = 月流水 × (1 - 进货占比) - 月固定成本 - 年加盟费/12",
+        "transmission": "虽不直接计入总部损益表，但决定加盟商回本周期并通过滞后飞轮传导至次年开闭店"
+      }
+    },
+    {
+      "id": "v_store_init_invest",
+      "target_driver_id": "d_store_init_invest_w",
+      "label": "单店初始建店总投入（万元/店）",
+      "group_id": "unit_cup_store",
+      "group_label": "② 单杯定价与加盟商单店账本",
+      "unit": "currency",
+      "scale": 10000,
+      "currency": "CNY",
+      "min": 22,
+      "max": 55,
+      "default_value": 35,
+      "step": 1,
+      "fine_step": 0.5,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 30,
+        "hist_max": 40,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 32,
+        "high": 38,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 22,
+        "base_anchor": 35,
+        "guidance_values": [],
+        "historical_values": {
+          "FY22A": 36,
+          "FY23A": 35,
+          "FY24A": 35,
+          "FY25A": 35
+        }
+      },
+      "top_pins": [],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "加盟商开出一家标准店所需的装修、设备包、首批原料与保证金初始投资（万元）。",
+        "calibration": "招股书及门店招商标准口径约 35–37 万元（不含铺面转让费与房租押金）。",
+        "formula": "静态回本周期(月) = 单店初始总投入 ÷ 加盟商月净利（月净利<=0 返回无法回本）",
+        "transmission": "直接改变单店月度 ROI 与次年加盟商二店复投意愿"
+      }
+    },
+    {
+      "id": "v_purchase_ratio",
+      "target_driver_id": "d_purchase_ratio_pct",
+      "label": "门店向总部采购进货占流水比（运行水平）",
+      "group_id": "hq_supply_chain",
+      "group_label": "③ 总部 B2B 供应链变现与自产护城河",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 32,
+      "max": 52,
+      "default_value": 40.5,
+      "step": 0.5,
+      "fine_step": 0.1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 38.5,
+        "hist_max": 43,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 39,
+        "high": 42,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 32,
+        "base_anchor": 40.5,
+        "guidance_values": [],
+        "historical_values": {
+          "FY22A": 41,
+          "FY23A": 40.1,
+          "FY24A": 40.2,
+          "FY25A": 40.4
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S4",
+          "rank": 2
+        },
+        {
+          "layer": "S6",
+          "rank": 4
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "加盟店每卖 100 元饮品需向蜜雪总部采购专属糖浆、果酱、鲜奶、茶叶与杯材的金额比例（%）。",
+        "calibration": "历史稳定在 40.1%–41.0%，体现总部与加盟商利益共生平衡点。",
+        "formula": "总部商品销售营收 = 全网在营门店年终端流水 × 进货占流水比",
+        "transmission": "双向博弈阀门：拧高短期拉升总部收入，但会压缩加盟商月净利并在次年拖慢开店飞轮！"
+      }
+    },
+    {
+      "id": "v_self_prod_rate",
+      "target_driver_id": "d_self_prod_rate_pct",
+      "label": "核心饮品食材自产率（FY30E 目标）",
+      "group_id": "hq_supply_chain",
+      "group_label": "③ 总部 B2B 供应链变现与自产护城河",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 40,
+      "max": 85,
+      "default_value": 68,
+      "step": 1,
+      "fine_step": 0.5,
+      "semantics": {
+        "kind": "ramp_target",
+        "target_period_id": "FY30E",
+        "ramp_shape": "linear",
+        "start_anchor_value": 65
+      },
+      "piecewise_domain": {
+        "hist_min": 58,
+        "hist_max": 75,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 62,
+        "high": 74,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 40,
+        "base_anchor": 65,
+        "guidance_values": [],
+        "historical_values": {
+          "FY23A": 60,
+          "FY24A": 63,
+          "FY25A": 64
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S2",
+          "rank": 1
+        },
+        {
+          "layer": "S3",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "蜜雪提供给加盟商的饮品食材中由大咖国际六大自有工厂生产的比例（%）。",
+        "calibration": "核心饮品食材 100% 自产，全品类综合自产率由 2023A ~60% 稳步提升至 65%+。",
+        "formula": "商品毛利率 = clamp(26.5% + (自产率 - 40%)×0.22 - 成本冲击×0.55, 18%, 38%)",
+        "transmission": "S2 砍掉中间代工厂毛利截留 → 抬升 B2B 供应链毛利率与现金造血"
+      }
+    },
+    {
+      "id": "v_raw_cost_shock",
+      "target_driver_id": "d_raw_cost_shock_pct",
+      "label": "“真鲜纯”鲜奶鲜果升级与原料成本冲击（运行水平）",
+      "group_id": "hq_supply_chain",
+      "group_label": "③ 总部 B2B 供应链变现与自产护城河",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": -8,
+      "max": 15,
+      "default_value": 2.5,
+      "step": 0.5,
+      "fine_step": 0.1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": -10
+      },
+      "piecewise_domain": {
+        "hist_min": -3,
+        "hist_max": 8,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": -2,
+        "high": 8,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": -8,
+        "base_anchor": 2.5,
+        "guidance_values": [
+          {
+            "label": "2026H1 鲜果冷链升级致毛利率阶段性让利 -1.2pct",
+            "value": 2.5,
+            "source_id": "SRC-MIXUE-FINDB-26H1"
+          }
+        ],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "S2",
+          "rank": 2
+        },
+        {
+          "layer": "S4",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-MIXUE-FINDB-26H1",
+      "doc": {
+        "meaning": "白砂糖、原叶、柠檬百香果及“真、鲜、纯”冷链鲜奶升级带来的单位原料成本变动（%）。",
+        "calibration": "校准 2026H1 毛利率从 31.64% 降至 30.43% 的真实战略投入幅度。",
+        "formula": "每 +1% 成本冲击约拉低总部商品毛利率 0.55pct（部分由规模直采吸收）",
+        "transmission": "S2 单杯原料成本 → S4 商品销售毛利 → 集团营业利润与自由现金流"
+      }
+    },
+    {
+      "id": "v_selling_admin_rate",
+      "target_driver_id": "d_selling_and_admin_rate_pct",
+      "label": "集团现金销售与行政费用率（运行水平）",
+      "group_id": "hq_supply_chain",
+      "group_label": "③ 总部 B2B 供应链变现与自产护城河",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 7,
+      "max": 16,
+      "default_value": 10.6,
+      "step": 0.2,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": -2
+      },
+      "piecewise_domain": {
+        "hist_min": 9.2,
+        "hist_max": 12.6,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 9.5,
+        "high": 12.5,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 7,
+        "base_anchor": 10.6,
+        "guidance_values": [
+          {
+            "label": "2026H1 销售7.4% + 行政4.0% = 11.4%",
+            "value": 11.4,
+            "source_id": "SRC-MIXUE-FINDB-26H1"
+          }
+        ],
+        "historical_values": {
+          "FY24A": 9.8,
+          "FY25A": 9.59
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S4",
+          "rank": 4
+        }
+      ],
+      "source_id": "SRC-MIXUE-FINDB-26H1",
+      "doc": {
+        "meaning": "雪王 IP 品牌建设、仓储物流履约人员及总部行政开支占总营收比例（%）。",
+        "calibration": "2025A 为 9.59%，2026H1 因营销与人力投入升至 11.4%，下半年旺季摊薄后基准约 10.6%。",
+        "formula": "集团现金销售及行政开支 = 合并总营收 × 现金销售与行政费用率",
+        "transmission": "直接决定 S4 损益桑基期间费用分流与经营利润率"
+      }
+    },
+    {
+      "id": "v_capex_intensity",
+      "target_driver_id": "d_capex_intensity_pct",
+      "label": "智能工厂与冷链仓配 CapEx 占营收比（运行水平）",
+      "group_id": "hq_supply_chain",
+      "group_label": "③ 总部 B2B 供应链变现与自产护城河",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 2,
+      "max": 10,
+      "default_value": 4.6,
+      "step": 0.2,
+      "fine_step": 0.1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": -3
+      },
+      "piecewise_domain": {
+        "hist_min": 4,
+        "hist_max": 8,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 3.8,
+        "high": 6.2,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 2,
+        "base_anchor": 4.6,
+        "guidance_values": [],
+        "historical_values": {
+          "FY22A": 7.96,
+          "FY23A": 6.21,
+          "FY24A": 5.84,
+          "FY25A": 5.01
+        }
+      },
+      "top_pins": [],
+      "source_id": "SRC-MIXUE-FINDB-26H1",
+      "doc": {
+        "meaning": "海南/重庆/广西等生产基地扩建及海外本地化冷链仓年度资本开支占总营收比例（%）。",
+        "calibration": "随六大核心基地陆续投产，CapEx/Rev 由 2022A 7.96% 稳步降至 2025A 5.01%。",
+        "formula": "年度总 CapEx = 工厂基地 CapEx (65%) + 冷链立体仓 CapEx (35%)",
+        "transmission": "进入内置三表 PP&E 滚动、vintage() 折旧队列与自由现金流扣减"
+      }
+    },
+    {
+      "id": "v_fx_cny_hkd",
+      "target_driver_id": "d_fx_cny_to_hkd",
+      "label": "人民币兑港元汇率 CNY→HKD（经 fx 原语换算）",
+      "group_id": "valuation_fx",
+      "group_label": "④ 跨币种汇率桥·SOTP 与联合情景概率",
+      "unit": "HKD/CNY",
+      "scale": 1,
+      "currency": null,
+      "min": 0.95,
+      "max": 1.25,
+      "default_value": 1.082,
+      "step": 0.005,
+      "fine_step": 0.001,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 1.05,
+        "hist_max": 1.13,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 1.05,
+        "high": 1.12,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0.95,
+        "base_anchor": 1.082,
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-MIXUE-PEERS-2612",
+      "doc": {
+        "meaning": "将人民币计价每股股权公允价值转换为港股交易币种（HKD）的汇率因子。",
+        "calibration": "2026-12-23 离岸/在岸中间价约 1 CNY = 1.082 HKD（725 亿港元 ≈ 670 亿人民币）。",
+        "formula": "每股港元公允价值 = fx(每股人民币价值, CNY_to_HKD, \"HKD\")",
+        "transmission": "严守跨币种 Quantity 铁律，直接对标 190.80 HKD 收盘价计算安全边际"
+      }
+    },
+    {
+      "id": "v_wacc",
+      "target_driver_id": "d_wacc_pct",
+      "label": "集团基准折现率 WACC（运行水平）",
+      "group_id": "valuation_fx",
+      "group_label": "④ 跨币种汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 6.5,
+      "max": 14,
+      "default_value": 9.2,
+      "step": 0.1,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 8,
+        "hist_max": 11,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 8.2,
+        "high": 10.5,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 6.5,
+        "base_anchor": 9.2,
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 1
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "蜜雪集团无杠杆自由现金流的基准加权平均资本成本（%）。",
+        "calibration": "港股必选消费品与高现金转化供应链龙头常态 WACC 约 8.5%–10.0%。",
+        "formula": "DF(t) = (1 + WACC_seg)^(-(t - as_of_2026_12_23))",
+        "transmission": "折现三大业务分部现金流并强联动约束 g <= WACC - 1.0pp"
+      }
+    },
+    {
+      "id": "v_terminal_growth",
+      "target_driver_id": "d_terminal_growth_pct",
+      "label": "衰减期末永续增长率 g（受 WACC−1pp 约束）",
+      "group_id": "valuation_fx",
+      "group_label": "④ 跨币种汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0.5,
+      "max": 7.5,
+      "default_value": 2.8,
+      "step": 0.1,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 2,
+        "hist_max": 3.5,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 2,
+        "high": 3.5,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0.5,
+        "base_anchor": 2.8,
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 2
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "2035E（5 年衰减稳态期末）之后的远期永续自由现金流增长率（%）。",
+        "calibration": "匹配长期通胀与平价现制饮品日常频次稳态增速 ~2.8%。",
+        "formula": "g_eff = min(g, WACC_seg - 1.0pp)",
+        "transmission": "驱动远期终值现值与终值占 EV 比例"
+      }
+    },
+    {
+      "id": "v_prob_overseas_breakout",
+      "target_driver_id": "d_prob_overseas_localization_breakout",
+      "label": "【情景概率】海外本地化仓配成熟与美洲东南亚爆发概率",
+      "group_id": "valuation_fx",
+      "group_label": "④ 跨币种汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0,
+      "max": 100,
+      "default_value": 45,
+      "step": 5,
+      "fine_step": 1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 20,
+        "hist_max": 70,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 20,
+        "high": 70,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0,
+        "base_anchor": 45,
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 4
+        }
+      ],
+      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "doc": {
+        "meaning": "战略因子 1（海外调改成功、9 国仓配降本驱动 2030E 海外年新开达 1,800 店且闭店率回落至 5.5%）的实现概率。",
+        "calibration": "印尼/越南调改新店日销已达老店 1.7x，美洲/哈萨克斯坦首店排队验证品牌跨文化复制力。",
+        "formula": "P(海外突破) + P(基准稳步调改) === 1.0",
+        "transmission": "进入三因子 12 联合状态笛卡尔积估值瀑布"
+      }
+    },
+    {
+      "id": "v_prob_lucky_cup_matrix",
+      "target_driver_id": "d_prob_lucky_cup_beer_matrix",
+      "label": "【情景概率】幸运咖+鲜啤福鹿家多品牌单店提效兑现概率",
+      "group_id": "valuation_fx",
+      "group_label": "④ 跨币种汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0,
+      "max": 80,
+      "default_value": 30,
+      "step": 5,
+      "fine_step": 1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 15,
+        "hist_max": 55,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 15,
+        "high": 55,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0,
+        "base_anchor": 30,
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 5
+        }
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "doc": {
+        "meaning": "战略因子 2 正向突破态（县域现磨咖啡 + 鲜啤夜宵场景拉升单店日杯数至 555 杯）的概率权重。",
+        "calibration": "与茶饮价格战分流左尾风险（20%）及基准态（50%）共同构成三态互斥因子。",
+        "formula": "P(多品牌突破) + P(同店承压左尾) + P(基准余量) === 1.0",
+        "transmission": "通过单店 ROI 飞轮与自产率因子产生非线性耦合估值增量"
+      }
+    }
+  ]
+}

@@ -1,0 +1,828 @@
+{
+  "schema_version": "2.2.0",
+  "default_theme": "modern_blueprint",
+  "min_desktop_viewport_px": 1280,
+  "s1_market_space": {
+    "template_id": "city_tier_density_terrain_3d",
+    "template_params": {
+      "max_instanced_count": 30000,
+      "primary_scale_label": "10^7 m 全球 17 国与中国 30,000 乡镇下沉网格",
+      "continuous_idle_rotation": true
+    },
+    "five_axis_boundary": {
+      "product_scope": "平价现制果茶、冰淇淋、奶茶、现磨咖啡（幸运咖）及鲜啤（福鹿家）门店网络对应的 B2B 食材设备供应链市场",
+      "geography": "中国内地全线级（含 30,000 个乡镇）+ 东南亚/日韩澳/中亚/美洲 17 个已进入及规划国家",
+      "customer_segment": "大众高频平价现制饮品消费者（4–8 元终端价格带）对应的中小创业加盟商群体",
+      "time_basis": "年度 B2B 供应链可捕获营业收入口径（严格区分于终端门店零售 GMV）",
+      "unit_basis": "亿元人民币 (CNY 100 Millions / 年)"
+    },
+    "funnel_stages": [
+      {
+        "id": "tam_global_mass_beverage_gmv",
+        "tier": "NARRATIVE_TAM",
+        "label": "中国与东南亚大众现制饮品终端总零售盘 GMV（约 9,200 亿元终端口径）",
+        "dsl_expression": "9200",
+        "physical_bottleneck_note": "含 15–30 元中高价直营与外采加盟品牌终端零售额，需折算至平价价格带与 B2B 供应链口径",
+        "source_id": "SRC-MIXUE-ZYP-2609"
+      },
+      {
+        "id": "tam_b2b_supply_chain_addressable",
+        "tier": "AUDITED_TAM",
+        "label": "平价现制饮品 B2B 食材设备与加盟供应链总潜在盘 (~40.5% 转化口径)",
+        "dsl_expression": "2150",
+        "physical_bottleneck_note": "按平价价格带总终端容量 ~5,300 亿 × ~40.5% 总部食材设备变现率折算",
+        "source_id": "SRC-MIXUE-ZYP-2609"
+      },
+      {
+        "id": "sam_tier_ceilings_serviceable",
+        "tier": "SAM",
+        "label": "五级城市与海外冷链覆盖可服务门店上限 SAM（一二线3.3万+县乡5.5万+海外1.6万=10.4万店）",
+        "dsl_expression": "(d_ceiling_stores_tier12 + d_ceiling_stores_tier3 + d_ceiling_stores_overseas) * store_annual_gmv_w * d_purchase_ratio_pct",
+        "physical_bottleneck_note": "受商圈最小保护距离、全国 3 万乡镇冷链日配半径与海外本地化清关建厂进度约束",
+        "source_id": "SRC-MIXUE-OMNI-OPS"
+      },
+      {
+        "id": "som_mixue_captured_b2b_rev",
+        "tier": "SOM",
+        "label": "蜜雪集团沙盘推演实际捕获表内合并营收 SOM",
+        "dsl_expression": "consolidated_revenue_cny",
+        "physical_bottleneck_note": "由全球在营门店网络、单店日出杯与滞后回本飞轮实时耦合汇总",
+        "source_id": "SRC-MIXUE-FINDB-26H1"
+      }
+    ],
+    "visual_bindings": [
+      {
+        "visual_prop": "tier12_store_pillars",
+        "dsl_expression": "c_stores_tier12",
+        "unit_display": "家"
+      },
+      {
+        "visual_prop": "tier3_township_store_pillars",
+        "dsl_expression": "c_stores_tier3",
+        "unit_display": "家"
+      },
+      {
+        "visual_prop": "overseas_store_pillars",
+        "dsl_expression": "c_stores_overseas",
+        "unit_display": "家"
+      }
+    ]
+  },
+  "s2_value_chain": {
+    "template_id": "ft_isometric_supply_chain_3d",
+    "entities": [
+      {
+        "id": "ent_yunnan_hainan_agri",
+        "name": "安岳柠檬 / 云南百香果咖啡 / 海南椰乳 / 广西蔗糖直采产区",
+        "country_or_region": "中国 (川/滇/琼/桂)",
+        "stage": "upstream",
+        "role_summary": "核心鲜果、原叶、生牛乳与糖源产地万吨级保底直采",
+        "contract_or_share_detail": "跳过多级农批中间商，源头损耗与采购单价较中小品牌低 ~12%",
+        "leader_line_dock_side": "left",
+        "anchor_slot_id": "up_agri_origins",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.96,
+          "source_refs": [
+            "SRC-MIXUE-FINDB-26H1",
+            "SRC-MIXUE-ZYP-2609"
+          ]
+        }
+      },
+      {
+        "id": "ent_newcapec",
+        "name": "新开普电子股份有限公司",
+        "ticker_or_code": "300248.SZ",
+        "country_or_region": "中国河南郑州",
+        "stage": "upstream",
+        "role_summary": "门店智能收银支付与园区数字化硬件系统披露供应商",
+        "contract_or_share_detail": "FIN 供应链图谱实录 2025 年披露采购额 2,427.77 万元人民币（排名第 1 反向披露）",
+        "leader_line_dock_side": "left",
+        "anchor_slot_id": "up_iot_pos",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.99,
+          "source_refs": [
+            "SRC-MIXUE-OMNI-OPS"
+          ]
+        }
+      },
+      {
+        "id": "ent_daka_six_bases",
+        "name": "大咖国际六大在产智能生产基地（河南/海南/云南/广西/安徽/重庆）",
+        "ticker_or_code": "02097.HK (全资核心)",
+        "country_or_region": "中国六大产区",
+        "stage": "midstream_core",
+        "role_summary": "糖浆、果酱、茶叶烘焙、奶浆、吸管杯材核心饮品食材 100% 自产",
+        "contract_or_share_detail": "2026H1 六大基地全部在产，全品类综合自产率 ~65%",
+        "leader_line_dock_side": "top",
+        "anchor_slot_id": "mid_daka_factories",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.99,
+          "source_refs": [
+            "SRC-MIXUE-FINDB-26H1",
+            "SRC-MIXUE-OMNI-OPS"
+          ]
+        }
+      },
+      {
+        "id": "ent_shangdao_cold_chain",
+        "name": "上岛智慧物流（国内 31 仓 + 海外 9 国本地化冷链仓网）",
+        "ticker_or_code": "02097.HK (全资核心)",
+        "country_or_region": "中国及海外 9 国",
+        "stage": "midstream_core",
+        "role_summary": "向全国县乡门店免收基础物流费的数字化冷链干支线网络",
+        "contract_or_share_detail": "2026H1 国内达 31 仓、海外覆盖 9 国本地仓配，支撑“真、鲜、纯”鲜奶鲜果冷链升级",
+        "leader_line_dock_side": "bottom",
+        "anchor_slot_id": "mid_cold_chain_31",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.99,
+          "source_refs": [
+            "SRC-MIXUE-OMNI-OPS"
+          ]
+        }
+      },
+      {
+        "id": "ent_franchisees_network",
+        "name": "全球 29,775 名加盟商（运营 63,951 家加盟门店）",
+        "country_or_region": "全球 17 国",
+        "stage": "downstream",
+        "role_summary": "蜜雪集团表内 B2B 商品设备与加盟服务的直接买方客户（人均开店 2.15 家）",
+        "contract_or_share_detail": "先款后货采购占比 ~40.5%，贡献 2026H1 集团 99%+ 营业收入",
+        "leader_line_dock_side": "right",
+        "anchor_slot_id": "down_franchisees",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.99,
+          "source_refs": [
+            "SRC-MIXUE-FINDB-26H1",
+            "SRC-MIXUE-OMNI-OPS"
+          ]
+        }
+      },
+      {
+        "id": "ent_subbrands_lucky_fulu",
+        "name": "幸运咖（平价现磨咖啡）& 鲜啤福鹿家（2025 并表 1,354 家鲜啤门店）",
+        "country_or_region": "中国内地",
+        "stage": "downstream",
+        "role_summary": "复用同一套糖乳烘焙与冷链仓配的第二增长矩阵",
+        "contract_or_share_detail": "覆盖早间提神咖啡与晚间社区鲜啤时段，共享大咖国际产能摊薄固定折旧",
+        "leader_line_dock_side": "right",
+        "anchor_slot_id": "down_multi_brands",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.97,
+          "source_refs": [
+            "SRC-MIXUE-ZYP-2609"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_agri_daka",
+        "from_entity_id": "ent_yunnan_hainan_agri",
+        "to_entity_id": "ent_daka_six_bases",
+        "relation_type": "direct_supply_contract",
+        "label": "万吨级鲜果茶叶乳糖产地直采",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.96,
+          "source_refs": [
+            "SRC-MIXUE-ZYP-2609"
+          ]
+        }
+      },
+      {
+        "id": "edge_newcapec_mixue",
+        "from_entity_id": "ent_newcapec",
+        "to_entity_id": "ent_daka_six_bases",
+        "relation_type": "direct_supply_contract",
+        "label": "数字化终端与园区系统 (2,427.77万元披露)",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.99,
+          "source_refs": [
+            "SRC-MIXUE-OMNI-OPS"
+          ]
+        }
+      },
+      {
+        "id": "edge_daka_coldchain",
+        "from_entity_id": "ent_daka_six_bases",
+        "to_entity_id": "ent_shangdao_cold_chain",
+        "relation_type": "vertical_self_manufacturing",
+        "label": "100% 核心饮品食材出厂直入 31+9 国自有仓网",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.99,
+          "source_refs": [
+            "SRC-MIXUE-OMNI-OPS"
+          ]
+        }
+      },
+      {
+        "id": "edge_coldchain_franchisees",
+        "from_entity_id": "ent_shangdao_cold_chain",
+        "to_entity_id": "ent_franchisees_network",
+        "relation_type": "customer_offtake",
+        "label": "先款后货 B2B 食材包材冷链直配（确认集团表内营收）",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.99,
+          "source_refs": [
+            "SRC-MIXUE-FINDB-26H1"
+          ]
+        }
+      },
+      {
+        "id": "edge_coldchain_subbrands",
+        "from_entity_id": "ent_shangdao_cold_chain",
+        "to_entity_id": "ent_subbrands_lucky_fulu",
+        "relation_type": "customer_offtake",
+        "label": "咖啡豆烘焙与鲜啤冷链跨品牌复用配送",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.97,
+          "source_refs": [
+            "SRC-MIXUE-ZYP-2609"
+          ]
+        }
+      }
+    ],
+    "margin_capture_comparison": {
+      "title": "传统层层外采现制茶饮品牌 vs 蜜雪大咖国际六大基地自产+31仓直配单杯供应成本",
+      "outsourced_benchmark_label": "传统外采品牌（供应商农产加价 + 代工厂毛利截留 + 第三方冷链物流）",
+      "outsourced_unit_cost": {
+        "value": 2.28,
+        "unit": "currency",
+        "scale": 1,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-ZYP-2609",
+        "tag": "industry"
+      },
+      "integrated_company_label": "蜜雪集团（源头直采 + 六大基地自产 + 自控冷链免基础配送费）",
+      "integrated_cost_dsl_expression": "mixue_self_supply_cost_per_cup_yuan",
+      "cost_saving_summary": "在 6.4 元极致平价下既保留总部 ~30.4%–31.1% 稳健毛利率，又让加盟商留存 ~59.5% 终端毛利空间"
+    },
+    "visual_bindings": [
+      {
+        "visual_prop": "goods_gross_margin_pct",
+        "dsl_expression": "c_goods_gross_margin_pct",
+        "unit_display": "%"
+      }
+    ]
+  },
+  "s3_peer_arena": {
+    "template_id": "store_format_chessboard_1to1_3d",
+    "metric_ruler_unit": "sqm",
+    "peers": [
+      {
+        "id": "peer_mixue",
+        "company_name": "蜜雪集团",
+        "product_or_format_name": "28㎡ 高频快取标准加盟档口店",
+        "ticker": "02097.HK",
+        "is_subject_company": true,
+        "physical_height_or_area_m": 28,
+        "physical_width_or_diameter_m": 4.2,
+        "reusable_or_self_owned_ratio": 0.65,
+        "capacity_metric_value": {
+          "value": 63987,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-OMNI-OPS",
+          "tag": "official",
+          "note": "2026H1 全球门店 63,987 家"
+        },
+        "unit_price_or_cost_value": {
+          "value": 6.4,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "annual_volume_note": "2025A 营收 335.60 亿 / 净利 58.87 亿；26H1 营收 152.16 亿 / 净利 22.96 亿",
+        "moat_differentiation_note": "6 元国民价格带 + 65% 自产供应链 + 216.4 亿现金零计息银行借款"
+      },
+      {
+        "id": "peer_guming",
+        "company_name": "古茗",
+        "product_or_format_name": "42㎡ 区域密集冷链鲜果茶店",
+        "ticker": "01364.HK",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 42,
+        "physical_width_or_diameter_m": 5.5,
+        "reusable_or_self_owned_ratio": 0.45,
+        "capacity_metric_value": {
+          "value": 13554,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-PEERS-2612",
+          "tag": "official"
+        },
+        "unit_price_or_cost_value": {
+          "value": 14.5,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "annual_volume_note": "2025A 营收 129.14 亿 / 净利 31.09 亿；26H1 营收 74.70 亿 / 净利 15.71 亿 (净利率 21.03%)",
+        "moat_differentiation_note": "14 元价格带下沉鲜果茶标杆，两日一配高频冷链深耕重点省份"
+      },
+      {
+        "id": "peer_chabaidao",
+        "company_name": "茶百道",
+        "product_or_format_name": "38㎡ 外卖优势中端加盟茶饮店",
+        "ticker": "02555.HK",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 38,
+        "physical_width_or_diameter_m": 5,
+        "reusable_or_self_owned_ratio": 0.25,
+        "capacity_metric_value": {
+          "value": 8621,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-PEERS-2612",
+          "tag": "official"
+        },
+        "unit_price_or_cost_value": {
+          "value": 14.8,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "annual_volume_note": "2025A 营收 53.95 亿 / 净利 8.05 亿；26H1 营收 26.55 亿 / 净利 3.36 亿",
+        "moat_differentiation_note": "全国轻资产分仓配送为主，26H1 受中端价格带竞争毛利率承压"
+      },
+      {
+        "id": "peer_auntea_jenny",
+        "company_name": "沪上阿姨",
+        "product_or_format_name": "40㎡ 北方下沉五谷鲜果茶加盟店",
+        "ticker": "02589.HK",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 40,
+        "physical_width_or_diameter_m": 5.2,
+        "reusable_or_self_owned_ratio": 0.3,
+        "capacity_metric_value": {
+          "value": 11449,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "official"
+        },
+        "unit_price_or_cost_value": {
+          "value": 13.5,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "annual_volume_note": "2025A 营收 44.66 亿 / 净利 5.01 亿；26H1 营收 25.89 亿 / 净利 3.21 亿",
+        "moat_differentiation_note": "北方县域渗透较强，26H1 控费提效带动净利率回升至 12.41%"
+      },
+      {
+        "id": "peer_nayuki",
+        "company_name": "奈雪的茶",
+        "product_or_format_name": "165㎡ 商场第三空间直营大店（重固定成本反例）",
+        "ticker": "02150.HK",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 165,
+        "physical_width_or_diameter_m": 12,
+        "reusable_or_self_owned_ratio": 0.15,
+        "capacity_metric_value": {
+          "value": 1800,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-MIXUE-PEERS-2612",
+          "tag": "official"
+        },
+        "unit_price_or_cost_value": {
+          "value": 26,
+          "unit": "currency",
+          "scale": 1,
+          "currency": "CNY",
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "industry"
+        },
+        "annual_volume_note": "2025A 营收 43.31 亿 / 净亏 -2.39 亿；26H1 营收 18.92 亿 / 净亏 -0.97 亿",
+        "moat_differentiation_note": "虽表观毛利率 66%，但直营重房租与店员刚性成本吞噬全部经营杠杆（红色斜纹双编码反例）"
+      }
+    ],
+    "visual_bindings": []
+  },
+  "s4_company_ledger": {
+    "template_id": "deterministic_balanced_sankey_2d",
+    "supports_carveout_toggle": false,
+    "off_statement_metric_ids": [
+      "system_retail_gmv"
+    ],
+    "visual_bindings": [
+      {
+        "visual_prop": "off_bs_system_gmv_yi",
+        "dsl_expression": "off_statement_system_gmv_yi",
+        "unit_display": "亿元 (表外终端流水)"
+      }
+    ]
+  },
+  "s5_scaling_bridge": {
+    "template_id": "city_tier_expansion_grid_3d",
+    "template_params": {
+      "factory_bases_count": 6,
+      "domestic_warehouses_count": 31,
+      "overseas_warehouse_countries": 9,
+      "total_townships_benchmark": 30000
+    },
+    "drilldown_hotspots": [
+      {
+        "hotspot_id": "hs_store_format_cutaway",
+        "label": "下沉标准店 vs 一线高租店单店账本解剖",
+        "target_s6_capsule_id": "cap_mixue_store_comparison",
+        "anchor_part_id": "store_front_ice_bar"
+      },
+      {
+        "hotspot_id": "hs_single_cup_anatomy",
+        "label": "6.4 元单杯物理与价值链分层解剖",
+        "target_s6_capsule_id": "cap_mixue_single_cup",
+        "anchor_part_id": "cup_fresh_fruit_syrup"
+      }
+    ],
+    "visual_bindings": [
+      {
+        "visual_prop": "global_active_stores",
+        "dsl_expression": "global_stores_total",
+        "unit_display": "家"
+      },
+      {
+        "visual_prop": "flywheel_open_mult",
+        "dsl_expression": "flywheel_open_multiplier",
+        "unit_display": "x"
+      },
+      {
+        "visual_prop": "factory_vintage_da_yi",
+        "dsl_expression": "vintage_da_factories",
+        "unit_display": "亿元/年"
+      },
+      {
+        "visual_prop": "cold_chain_vintage_da_yi",
+        "dsl_expression": "vintage_da_cold_chain",
+        "unit_display": "亿元/年"
+      }
+    ]
+  },
+  "s6_unit_economics": {
+    "template_id": "one_shot_exploded_25d_cutaway",
+    "leader_line_safe_side": "left",
+    "auto_collapse_left_rail_px": 60,
+    "capsules": [
+      {
+        "capsule_id": "cap_mixue_store_comparison",
+        "title": "28㎡ 下沉标准加盟店 vs 一线高租店 2.5D 轴测爆炸剖面",
+        "subtitle": "35 万初始建店投入拆解，以及 3.3 万 vs 5.8 万月固定成本如何拉开回本周期剪刀差",
+        "master_exploded_sheet_asset": "assets/mixue/s6_store_cutaway_exploded_master.png",
+        "expected_connected_components": 3,
+        "explode_principal_axis_deg": 30,
+        "bbox_norm": [
+          0.09,
+          0.11,
+          0.82,
+          0.78
+        ],
+        "registration_keypoints": [
+          {
+            "keypoint_id": "kp_signboard_top",
+            "label": "雪王门头灯箱顶角",
+            "proxy_pos_3d": [
+              -2.1,
+              3.2,
+              1.4
+            ],
+            "master_uv_2d": [
+              0.32,
+              0.2
+            ]
+          },
+          {
+            "keypoint_id": "kp_ice_machine_core",
+            "label": "前吧全自动制冰与封口工位",
+            "proxy_pos_3d": [
+              0,
+              1.1,
+              0.6
+            ],
+            "master_uv_2d": [
+              0.48,
+              0.52
+            ]
+          },
+          {
+            "keypoint_id": "kp_cold_storage_rear",
+            "label": "后仓鲜奶冷链冰柜基座",
+            "proxy_pos_3d": [
+              1.8,
+              0.9,
+              -1.2
+            ],
+            "master_uv_2d": [
+              0.74,
+              0.72
+            ]
+          }
+        ],
+        "fallback_dual_hotspots": {
+          "assembled_asset": "assets/mixue/s6_store_assembled.png",
+          "exploded_asset": "assets/mixue/s6_store_exploded.png"
+        },
+        "parts": [
+          {
+            "part_id": "store_signage_fitout",
+            "label": "标准化雪王门头与模块化快装硬装 (~14 万元)",
+            "depth_sort_order": 0,
+            "explode_offset_uv": [
+              -0.08,
+              -0.08
+            ],
+            "leader_anchor_uv": [
+              0.3,
+              0.24
+            ],
+            "outline": true,
+            "bom_cost_dsl_expression": "d_store_init_invest_w * 0.40",
+            "reusable_tag": "capex",
+            "supplier_entity_ids": [
+              "ent_franchisees_network"
+            ]
+          },
+          {
+            "part_id": "store_front_ice_bar",
+            "label": "总部直供智能制冰机/冰淇淋机/咖啡机设备包 (~6.8 万元计入总部设备营收)",
+            "depth_sort_order": 1,
+            "explode_offset_uv": [
+              0,
+              0
+            ],
+            "leader_anchor_uv": [
+              0.48,
+              0.52
+            ],
+            "outline": true,
+            "bom_cost_dsl_expression": "d_equip_pack_price_w",
+            "reusable_tag": "capex",
+            "supplier_entity_ids": [
+              "ent_daka_six_bases",
+              "ent_newcapec"
+            ]
+          },
+          {
+            "part_id": "store_rear_cold_stock",
+            "label": "首批冷链食材备货、保证金与月固定房租人工运营仓",
+            "depth_sort_order": 2,
+            "explode_offset_uv": [
+              0.1,
+              0.06
+            ],
+            "leader_anchor_uv": [
+              0.74,
+              0.7
+            ],
+            "outline": true,
+            "bom_cost_dsl_expression": "d_store_init_invest_w * 0.60 - d_equip_pack_price_w",
+            "reusable_tag": "recurring",
+            "supplier_entity_ids": [
+              "ent_shangdao_cold_chain"
+            ]
+          }
+        ],
+        "summary_metrics": [
+          {
+            "visual_prop": "standard_payback_months",
+            "dsl_expression": "store_payback_months",
+            "unit_display": "个月 (下沉标准店)"
+          },
+          {
+            "visual_prop": "highrent_payback_months",
+            "dsl_expression": "tier1_highrent_payback_months",
+            "unit_display": "个月 (一线高租店)"
+          }
+        ]
+      },
+      {
+        "capsule_id": "cap_mixue_single_cup",
+        "title": "6.4 元单杯现制饮品物理与价值链分层爆炸剖面",
+        "subtitle": "每一杯消费者付款如何在加盟商毛利、门店房租人工与蜜雪总部自产供应链间精确切分",
+        "master_exploded_sheet_asset": "assets/mixue/s6_single_cup_exploded_master.png",
+        "expected_connected_components": 3,
+        "explode_principal_axis_deg": -90,
+        "bbox_norm": [
+          0.22,
+          0.08,
+          0.56,
+          0.84
+        ],
+        "registration_keypoints": [
+          {
+            "keypoint_id": "kp_sealing_film_top",
+            "label": "雪王 IP 封口膜与自产吸管顶缘",
+            "proxy_pos_3d": [
+              0,
+              1.4,
+              0
+            ],
+            "master_uv_2d": [
+              0.5,
+              0.18
+            ]
+          },
+          {
+            "keypoint_id": "kp_cup_liquid_mid",
+            "label": "鲜果冷链奶浆茶汤核心层",
+            "proxy_pos_3d": [
+              0,
+              0.1,
+              0
+            ],
+            "master_uv_2d": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "keypoint_id": "kp_cup_base_bottom",
+            "label": "自产 PP 注塑杯身底托",
+            "proxy_pos_3d": [
+              0,
+              -1.3,
+              0
+            ],
+            "master_uv_2d": [
+              0.5,
+              0.82
+            ]
+          }
+        ],
+        "fallback_dual_hotspots": {
+          "assembled_asset": "assets/mixue/s6_cup_assembled.png",
+          "exploded_asset": "assets/mixue/s6_cup_exploded.png"
+        },
+        "parts": [
+          {
+            "part_id": "cup_lid_straw_pack",
+            "label": "大咖国际自产注塑杯具、封口膜与吸管包材",
+            "depth_sort_order": 0,
+            "explode_offset_uv": [
+              0,
+              -0.1
+            ],
+            "leader_anchor_uv": [
+              0.48,
+              0.22
+            ],
+            "outline": true,
+            "bom_cost_dsl_expression": "mixue_self_supply_cost_per_cup_yuan * 0.18",
+            "reusable_tag": "expendable",
+            "supplier_entity_ids": [
+              "ent_daka_six_bases"
+            ]
+          },
+          {
+            "part_id": "cup_fresh_fruit_syrup",
+            "label": "六大基地自产鲜果浆、冷链鲜奶基料与原叶茶汤（总部 B2B 核心货款与毛利）",
+            "depth_sort_order": 1,
+            "explode_offset_uv": [
+              0,
+              0
+            ],
+            "leader_anchor_uv": [
+              0.48,
+              0.5
+            ],
+            "outline": true,
+            "bom_cost_dsl_expression": "hq_b2b_rev_per_cup_yuan - mixue_self_supply_cost_per_cup_yuan * 0.18",
+            "reusable_tag": "recurring",
+            "supplier_entity_ids": [
+              "ent_yunnan_hainan_agri",
+              "ent_daka_six_bases",
+              "ent_shangdao_cold_chain"
+            ]
+          },
+          {
+            "part_id": "cup_store_value_retention",
+            "label": "门店现场制冰出品附加值（覆盖加盟商房租人工与单店净利 ~59.5%）",
+            "depth_sort_order": 2,
+            "explode_offset_uv": [
+              0,
+              0.1
+            ],
+            "leader_anchor_uv": [
+              0.48,
+              0.8
+            ],
+            "outline": true,
+            "bom_cost_dsl_expression": "d_cup_price_yuan - hq_b2b_rev_per_cup_yuan",
+            "reusable_tag": "recurring",
+            "supplier_entity_ids": [
+              "ent_franchisees_network"
+            ]
+          }
+        ],
+        "summary_metrics": [
+          {
+            "visual_prop": "hq_b2b_rev_per_cup",
+            "dsl_expression": "hq_b2b_rev_per_cup_yuan",
+            "unit_display": "元/杯 (总部B2B收入)"
+          },
+          {
+            "visual_prop": "store_fixed_per_cup",
+            "dsl_expression": "store_fixed_cost_per_cup_yuan",
+            "unit_display": "元/杯 (门店固定成本分摊)"
+          }
+        ]
+      }
+    ]
+  },
+  "due_diligence_prompts": [
+    {
+      "id": "dd_h1_slowdown",
+      "title": "2026H1 营收仅 +2.3%、归母净利 -14.7%：是增长见顶还是高基数下主动换挡？",
+      "risk_summary": "2025 年外卖大战推高同店基数后，2026 年公司主动放缓粗放开店并投入“真、鲜、纯”鲜果冷链升级（毛利率 -1.2pct）；调动日均杯数与原料冲击滑块可验证利润修复弹性。",
+      "linked_valve_ids": [
+        "v_cups_per_day",
+        "v_raw_cost_shock",
+        "v_selling_admin_rate"
+      ],
+      "linked_qualitative_node_id": "q_delivery_platform_price_war",
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "dd_lagged_flywheel",
+      "title": "若总部强行提高进货占流水比抽水，次年开店飞轮会发生什么反噬？",
+      "risk_summary": "把进货占比从 40.5% 拧向 48%，当年总部毛利虽增，但老加盟商回本周期突破 16 个月警戒线，次年滞后飞轮将自动压低新开店并抬高闭店率。",
+      "linked_valve_ids": [
+        "v_purchase_ratio",
+        "v_store_monthly_fixed"
+      ],
+      "source_id": "SRC-MIXUE-ZYP-2609"
+    },
+    {
+      "id": "dd_overseas_tuning",
+      "title": "海外门店从 4,895 家收缩至 4,378 家：东南亚调改何时迎来净增拐点？",
+      "risk_summary": "印尼与越南正以高日销新址替代早期粗放档口，9 国本地化仓配打通后能否支撑美洲与东南亚开启第二曲线？",
+      "linked_valve_ids": [
+        "v_new_overseas",
+        "v_base_churn_os",
+        "v_prob_overseas_breakout"
+      ],
+      "linked_qualitative_node_id": "q_lucky_cup_and_overseas_execution",
+      "source_id": "SRC-MIXUE-OMNI-OPS"
+    },
+    {
+      "id": "dd_cash_fortress",
+      "title": "账面 216.4 亿现金 + 零计息银行借款占当前 725 亿港元市值超三成：主业隐含估值几倍？",
+      "risk_summary": "扣除 216.4 亿人民币（~234 亿港元）庞大净现金安全垫后，市场对蜜雪全球 6.4 万店供应链主业的隐含 EV 定价极具穿透价值。",
+      "linked_valve_ids": [
+        "v_wacc",
+        "v_fx_cny_hkd"
+      ],
+      "source_id": "SRC-MIXUE-FINDB-26H1"
+    }
+  ]
+}
