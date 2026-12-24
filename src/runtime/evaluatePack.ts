@@ -5,9 +5,11 @@ import {
 import {
   AccountingKernelResult,
   runAccountingKernel,
+  validateAccountingNodeBindings,
 } from '../accounting/kernel.js';
 import {
   buildDeterministicBalancedSankey,
+  deriveSessionSankeyPxPerUnit,
   S4DeterministicLedgerLayout,
 } from '../accounting/sankey.js';
 import {
@@ -30,6 +32,7 @@ import {
   Sensitivity5x5Result,
   TornadoScanResult,
 } from '../engine/sensitivity.js';
+import { cellNumericValue } from '../engine/types.js';
 import { LoadedCompanyPack } from '../schema/loader.js';
 import {
   runSegmentSotpValuation,
@@ -49,6 +52,7 @@ export interface CorePackEvaluation {
 
 export interface FullPackEvaluation extends CorePackEvaluation {
   readonly jointValuation: UnifiedJointScenarioResult;
+  readonly sessionLockedSankeyPxPerUnit: number;
   readonly sankeyByPeriod: Readonly<Record<string, S4DeterministicLedgerLayout>>;
   readonly identityReport: A15AssertionReport;
 }
@@ -57,6 +61,8 @@ export interface CompiledCompanyPack {
   readonly pack: LoadedCompanyPack;
   readonly ir: CompiledModelIR;
   readonly causalDag: CausalDag;
+  readonly sessionLockedSankeyPxPerUnit: number;
+  readonly valveUnitsById: Readonly<Record<string, string>>;
   evaluateCore(
     valveOverrides?: Readonly<Record<string, number>>,
     tablePeriodOverrides?: Readonly<Record<string, Readonly<Record<string, number>>>>,
@@ -91,12 +97,36 @@ export interface CompiledCompanyPack {
  * Compiles a LoadedCompanyPack once into an immutable, reusable execution handle.
  */
 export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack {
-  validateValuationFxSpec(pack.meta, pack.model.valuation);
+  const rateNodeUnit = pack.model.valuation.fx_conversion
+    ? (() => {
+        const rn = pack.allNodes.get(pack.model.valuation.fx_conversion.rate_node_id);
+        return rn && rn.kind !== 'qualitative' ? rn.unit : undefined;
+      })()
+    : undefined;
+  const compiledFxEvaluator = validateValuationFxSpec(
+    pack.meta,
+    pack.model.valuation,
+    rateNodeUnit,
+  );
+
+  // Enforce compile-time unit/currency/scale validation on all accounting bindings (I2 & N6)
+  validateAccountingNodeBindings(pack.model.accounting, (nodeId) => {
+    const n = pack.allNodes.get(nodeId);
+    return n && n.kind !== 'qualitative' ? n : undefined;
+  });
 
   const allNodesList = Array.from(pack.allNodes.values());
   const ir = compileModelIR(pack.meta.calendar, allNodesList, pack.model.drivers.valves);
-  const causalDag = buildCausalDag(ir);
+  const causalDag = buildCausalDag(ir, {
+    accounting: pack.model.accounting,
+    valuation: pack.model.valuation,
+  });
   const sharedScratchWorkspace = ir.createWorkspace();
+
+  const valveUnitsById: Record<string, string> = {};
+  for (const v of pack.model.drivers.valves) {
+    valveUnitsById[v.id] = v.unit;
+  }
 
   function evaluateCore(
     valveOverrides: Readonly<Record<string, number>> = {},
@@ -110,9 +140,17 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
       pack.model.valuation,
       modelEval,
       accounting,
+      compiledFxEvaluator,
     );
     return { modelEval, accounting, sotpValuation };
   }
+
+  // Compute adaptive session-locked Sankey px/unit scale once from baseline run (I4)
+  const baselineCoreForScale = evaluateCore({}, {}, sharedScratchWorkspace);
+  const sessionLockedSankeyPxPerUnit = deriveSessionSankeyPxPerUnit(
+    baselineCoreForScale.accounting.periods,
+    240,
+  );
 
   function resolvePresetOverrides(presetId?: string): {
     valves: Record<string, number>;
@@ -151,7 +189,7 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
 
     const core = evaluateCore(mergedValves, mergedTable);
 
-    // Joint-Scenario Cartesian evaluation (reusing fast scratch workspace per state!)
+    // Joint-Scenario Cartesian evaluation (reusing fast scratch workspace per state + passing valveUnitsById for B1!)
     const stateWs = ir.createWorkspace();
     const jointValuation = runUnifiedJointScenarioValuation(
       pack.model.valuation.strategic_factors,
@@ -166,25 +204,61 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
       {
         baseValveOverrides: mergedValves,
         explicitFactorOutcomeProbs: options.explicitFactorOutcomeProbs,
+        valveUnitsById,
       },
     );
 
     const sankeyByPeriod: Record<string, S4DeterministicLedgerLayout> = {};
     for (const p of core.accounting.periods) {
-      sankeyByPeriod[p.periodId] = buildDeterministicBalancedSankey(p);
+      sankeyByPeriod[p.periodId] = buildDeterministicBalancedSankey(p, {
+        sessionLockedPxPerUnit: sessionLockedSankeyPxPerUnit,
+      });
     }
 
     const identityReport = assertAccountingIdentities(
       pack.model.accounting,
       core.accounting,
+      {
+        pxPerCurrencyUnit: sessionLockedSankeyPxPerUnit,
+        modelEval: core.modelEval,
+      },
     );
 
     return {
       ...core,
       jointValuation,
+      sessionLockedSankeyPxPerUnit,
       sankeyByPeriod,
       identityReport,
     };
+  }
+
+  function evaluateTerminalMetricsForDag(
+    ov: Readonly<Record<string, number>>,
+    periodId: string,
+  ): Readonly<Record<string, number | null>> {
+    const full = evaluateFull({ valveOverrides: ov });
+    const pOut =
+      full.accounting.byPeriod[periodId] ??
+      full.accounting.periods[full.accounting.periods.length - 1]!;
+    const out: Record<string, number | null> = {
+      acct_consolidated_revenue: cellNumericValue(pOut.incomeStatement.revenue),
+      acct_da_total: cellNumericValue(pOut.incomeStatement.daTotal),
+      acct_consolidated_ebit: cellNumericValue(pOut.incomeStatement.operatingIncome),
+      acct_net_income: cellNumericValue(pOut.incomeStatement.netIncome),
+      acct_gaap_ocf: cellNumericValue(pOut.cashFlow.gaapOcf),
+      acct_total_capex: cellNumericValue(pOut.cashFlow.capex),
+      acct_free_cash_flow: cellNumericValue(pOut.cashFlow.freeCashFlow),
+      acct_closing_cash: cellNumericValue(pOut.balanceSheet.cashAndEquivalents),
+      val_enterprise_value: full.sotpValuation.enterpriseValueTotal,
+      val_equity_value: full.sotpValuation.equityValueReporting,
+      val_fair_value_per_share: full.sotpValuation.fairValuePerShareTrading,
+      val_expected_fair_value_per_share: full.jointValuation.expectedFairValuePerShare,
+    };
+    for (const seg of full.sotpValuation.segments) {
+      out[`val_segment_ev_${seg.segmentId}`] = seg.segmentEnterpriseValue;
+    }
+    return out;
   }
 
   function runTornadoOnFairValue(
@@ -233,15 +307,26 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
     pack,
     ir,
     causalDag,
+    sessionLockedSankeyPxPerUnit,
+    valveUnitsById,
     evaluateCore,
     evaluateFull,
     runTornadoOnFairValue,
     run5x5OnFairValue,
     getTopCausalPaths(valveId, targetNodeId, topN = 3, periodId) {
-      return getTopImpactPaths(ir, valveId, targetNodeId, topN, periodId);
+      return getTopImpactPaths(
+        ir,
+        valveId,
+        targetNodeId,
+        topN,
+        periodId,
+        {},
+        causalDag,
+        evaluateTerminalMetricsForDag,
+      );
     },
     inspectNodeDependencies(nodeId) {
-      return inspectRowDependencies(ir, nodeId);
+      return inspectRowDependencies(ir, nodeId, causalDag);
     },
   };
 }

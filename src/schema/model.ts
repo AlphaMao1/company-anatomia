@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { CellMetadataSchema, CurrencyCodeSchema, MeasureKindSchema } from './cell.js';
+import { CONSTRAINT_BOUND_KINDS } from '../engine/types.js';
+import {
+  CellMetadataSchema,
+  CurrencyCodeSchema,
+  EvidenceTagSchema,
+  MeasureKindSchema,
+} from './cell.js';
 import { FiscalYearIdSchema, MetaJsonSchema, StandardLayerIdSchema } from './meta.js';
 import { ValveSpecSchema } from './valves.js';
 
@@ -45,6 +51,10 @@ export const DriverNodeSchema = z
     currency: CurrencyCodeSchema.nullable().default(null),
     measure_kind: MeasureKindSchema,
     default_value: z.number().finite(),
+    tag: EvidenceTagSchema.describe('驱动节点默认值与物理参数的四级溯源标签（A-02 & I10）'),
+    is_backsolved: z.boolean().optional(),
+    derivation_formula: z.string().min(1).optional(),
+    note: z.string().optional(),
     historical_cells: z.record(z.string(), CellMetadataSchema).default({}),
     stub_realized_cell: CellMetadataSchema.optional(),
     mechanism: z.string().min(1),
@@ -53,6 +63,22 @@ export const DriverNodeSchema = z
   .strict()
   .superRefine((node, ctx) => {
     validatePeriodRecordKeys(node.historical_cells, ctx, 'historical_cells');
+    if (node.is_backsolved) {
+      if (node.tag !== 'modeled') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `差额倒推驱动节点 "${node.id}" 严禁标为 ${node.tag}，必须标记为 modeled`,
+          path: ['tag'],
+        });
+      }
+      if (!node.derivation_formula) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `差额倒推驱动节点 "${node.id}" 必须声明 derivation_formula`,
+          path: ['derivation_formula'],
+        });
+      }
+    }
   });
 
 export type DriverNode = z.infer<typeof DriverNodeSchema>;
@@ -70,7 +96,7 @@ export const FormulaNodeSchema = z
     historical_cells: z
       .record(z.string(), CellMetadataSchema)
       .default({})
-      .describe('历史会计年度锁定实数单元格（防未来滑块反污染）'),
+      .describe('历史会计年度锁定实数单元格（绝对优先于 period_expressions 与滑块）'),
     actuals_expr: z
       .string()
       .min(1)
@@ -98,7 +124,10 @@ export const FormulaNodeSchema = z
   .superRefine((node, ctx) => {
     validatePeriodRecordKeys(node.historical_cells, ctx, 'historical_cells');
     validatePeriodRecordKeys(node.period_expressions, ctx, 'period_expressions');
-    if ((node.stub_realized_cell && !node.stub_remainder_expr) || (!node.stub_realized_cell && node.stub_remainder_expr)) {
+    if (
+      (node.stub_realized_cell && !node.stub_remainder_expr) ||
+      (!node.stub_realized_cell && node.stub_remainder_expr)
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: `节点 "${node.id}" 的 stub_realized_cell 与 stub_remainder_expr 必须成对出现`,
@@ -121,8 +150,10 @@ export const ConstraintNodeSchema = z
     measure_kind: MeasureKindSchema,
     historical_cells: z.record(z.string(), CellMetadataSchema).default({}),
     target_expr: z.string().min(1).describe('未钳位前的原始目标表达式'),
-    min_expr: z.string().min(1).optional().describe('下限约束表达式（触发时亮「触底约束」徽标）'),
-    max_expr: z.string().min(1).optional().describe('上限约束表达式（触发时亮「触顶约束」徽标）'),
+    min_expr: z.string().min(1).optional().describe('下限约束表达式（触发时亮具名下限徽标）'),
+    max_expr: z.string().min(1).optional().describe('上限约束表达式（触发时亮具名上限徽标）'),
+    min_bound_kind: z.enum(CONSTRAINT_BOUND_KINDS).default('min'),
+    max_bound_kind: z.enum(CONSTRAINT_BOUND_KINDS).default('max'),
     mechanism: z.string().min(1),
     source_id: z.string().min(1),
   })
@@ -173,7 +204,10 @@ export const HierarchyMagnitudeRuleSchema = z
     child_node_ids: z.array(IdentifierSchema).min(1),
     parent_node_id: IdentifierSchema,
     elimination_node_id: IdentifierSchema.optional(),
-    tolerance: z.number().nonnegative().describe('披露四舍五入容差（同父节点 scale 口径，如 SpaceX 0.03 代表 ±$0.03B）'),
+    tolerance: z
+      .number()
+      .nonnegative()
+      .describe('披露四舍五入容差（同父节点 scale 口径，如 SpaceX 0.03 代表 ±$0.03B）'),
   })
   .strict();
 
@@ -246,9 +280,17 @@ export const SegmentAccountingPortSchema = z
     cash_rd_node_id: IdentifierSchema.describe('不含折旧摊销与 SBC 的分部现金研发费用'),
     cash_sga_node_id: IdentifierSchema.describe('不含折旧摊销与 SBC 的分部现金销售及管理费用'),
     sbc_node_id: IdentifierSchema.describe('归属本分部的股权激励费用 SBC'),
-    da_allocation_asset_ids: z.array(z.string().min(1)).describe('归属本分部的资产折旧队列 ID 列表'),
-    existing_da_weight: z.number().min(0).max(1).describe('期初存量 PP&E 剩余折旧在本分部的分摊权重（各分部权重和 = 1）'),
-    include_in_carveout: z.boolean().default(true).describe('S4 剥离视图中是否保留该分部（如 SpaceX 纯航天+星链视图剥离 SI）'),
+    da_allocation_asset_ids: z
+      .array(z.string().min(1))
+      .describe('归属本分部的统一资产折旧池 ID 列表（同时涵盖存量锚点资产与增量 CapEx Cohort）'),
+    is_intersegment_supplier: z
+      .boolean()
+      .default(false)
+      .describe('是否为内部分部间供货方（S4 桑基内部收入抵消仅扣减该供货分部，严禁等比缩窄其余分部色带）'),
+    include_in_carveout: z
+      .boolean()
+      .default(true)
+      .describe('S4 剥离视图中是否保留该分部（如 SpaceX 纯航天+星链视图剥离 SI）'),
   })
   .strict();
 
@@ -258,11 +300,24 @@ export const AssetDepreciationClassSchema = z
     label: z.string().min(1),
     segment_id: z.string().min(1),
     capex_node_id: IdentifierSchema.describe('该资产类别年度新增资本开支节点（正值表示支出）'),
-    useful_life_node_id: IdentifierSchema.describe('该资产类别折旧年限节点（可绑定滑块，不改变 DAG 拓扑）'),
+    useful_life_node_id: IdentifierSchema.describe('该资产类别折旧年限节点（可绑定滑块，同时驱动期初存量池与新增 Cohort）'),
+    da_node_id: IdentifierSchema.describe('S5 场景与三表内核共同消费的唯一统一 vintage() 折旧流 DSL 节点 ID（B5 单一真相源）'),
+    anchor_net_book_value: CellMetadataSchema.describe('锚点资产负债表日该资产池的账面净值（各池之和严格等于 anchor_balance_sheet.ppe_net）'),
     max_span: z.number().int().min(2).max(30).describe('vintage() 固定最大卷积跨度'),
     in_cogs_ratio: z.number().min(0).max(1).default(1).describe('该资产折旧计入 COGS 的比例（其余计入 OpEx）'),
   })
   .strict();
+
+export const SbcExpenseSplitSchema = z
+  .object({
+    cogs: z.number().min(0).max(1),
+    rd: z.number().min(0).max(1),
+    sga: z.number().min(0).max(1),
+  })
+  .strict()
+  .refine((s) => Math.abs(s.cogs + s.rd + s.sga - 1) <= 1e-4, {
+    message: 'sbc_expense_split (cogs + rd + sga) 权重之和必须严格等于 1.0',
+  });
 
 export const ThreeStatementLinkageDeclarationSchema = z
   .object({
@@ -324,6 +379,7 @@ export const AnchorBalanceSheetSchema = z
     paid_in_capital_and_apic: CellMetadataSchema,
     retained_earnings: CellMetadataSchema,
     other_equity_and_oci: CellMetadataSchema,
+    non_controlling_interest: CellMetadataSchema.optional().describe('非控股股东权益（NCI / 少数股东权益，计入权益总额）'),
     total_equity: CellMetadataSchema,
   })
   .strict();
@@ -338,12 +394,16 @@ export const HistoricalStatementPeriodSchema = z
     rd_expense: CellMetadataSchema,
     sga_expense: CellMetadataSchema,
     impairment_expense: CellMetadataSchema,
+    other_operating_income_net: CellMetadataSchema.optional().describe(
+      '计入营业利润 EBIT 内的其他经营净收益或重组贷项/(重组费用)（正值为净收益/贷项，负值为重组或其他经营费用）',
+    ),
     operating_income: CellMetadataSchema,
     interest_income: CellMetadataSchema,
     interest_expense: CellMetadataSchema,
     other_non_op_income: CellMetadataSchema,
     income_tax_expense: CellMetadataSchema,
-    net_income: CellMetadataSchema,
+    net_income: CellMetadataSchema.describe('合并期内净利润（含归母与少数股东损益）'),
+    minority_interest_income: CellMetadataSchema.optional().describe('非控股股东应占期内损益（少数股东损益 NCI）'),
     da_total: CellMetadataSchema,
     sbc_expense: CellMetadataSchema,
     gaap_ocf: CellMetadataSchema,
@@ -359,12 +419,69 @@ export const HistoricalStatementPeriodSchema = z
 
 export type HistoricalStatementPeriod = z.infer<typeof HistoricalStatementPeriodSchema>;
 
+export const StubRealizedSegmentPnlSchema = z
+  .object({
+    segment_id: z.string().min(1),
+    revenue: CellMetadataSchema,
+    gaap_cogs: CellMetadataSchema,
+    gross_profit: CellMetadataSchema,
+    rd_expense: CellMetadataSchema,
+    sga_expense: CellMetadataSchema,
+    other_operating_income_net: CellMetadataSchema.optional(),
+    operating_income: CellMetadataSchema,
+    da_total: CellMetadataSchema,
+    sbc_expense: CellMetadataSchema,
+    capex: CellMetadataSchema,
+  })
+  .strict();
+
+export type StubRealizedSegmentPnl = z.infer<typeof StubRealizedSegmentPnlSchema>;
+
+export const StubRealizedStatementsSchema = HistoricalStatementPeriodSchema.extend({
+  da_ppe: CellMetadataSchema.describe('已实现残缺期内 PP&E 折旧实数（与 S5 vintage_da_* 节点的 stub_realized_cell 之和严格相等）'),
+  amort_intangibles: CellMetadataSchema.optional(),
+  amort_rou: CellMetadataSchema.optional(),
+  working_capital_and_other_ocf: CellMetadataSchema.describe('已实现残缺期内营运资本及其他非现金经营现金流调整（使 OCF 子项精确相加闭合）'),
+  other_investing_cf: CellMetadataSchema.describe('已实现残缺期内除 CapEx 外的其他投资现金流（如国债/定期存款/FVTPL 理财净配置）'),
+  cfi_total: CellMetadataSchema.describe('已实现残缺期官方投资活动现金流净额'),
+  debt_issued: CellMetadataSchema.optional(),
+  debt_repaid: CellMetadataSchema.optional(),
+  equity_issued: CellMetadataSchema.optional(),
+  dividends_paid: CellMetadataSchema.optional(),
+  ifrs_lease_principal_paid: CellMetadataSchema.optional(),
+  other_financing_cf: CellMetadataSchema.optional(),
+  cff_total: CellMetadataSchema.describe('已实现残缺期官方筹资活动现金流净额'),
+  fx_effect_on_cash: CellMetadataSchema.describe('已实现残缺期汇率变动对现金的影响'),
+  net_cash_change: CellMetadataSchema.describe('已实现残缺期现金及受限现金（或现金等价物）净变动额 = OCF + CFI + CFF + FX'),
+  beginning_cash_cf_basis: CellMetadataSchema.describe('残缺年年初（上年末）现金流量表口径期初现金余额'),
+  ending_cash_cf_basis: CellMetadataSchema.describe('残缺锚点期末现金流量表口径现金余额 = beginning_cash_cf_basis + net_cash_change'),
+  realized_segments: z
+    .array(StubRealizedSegmentPnlSchema)
+    .default([])
+    .describe('残缺期已实现官方分部/产品线损益表实数锁定（如 SpaceX 10-Q Note 18 9M26 三大分部）'),
+}).strict();
+
+export type StubRealizedStatements = z.infer<typeof StubRealizedStatementsSchema>;
+
 export const AccountingShardSchema = z
   .object({
     shard: z.literal('accounting'),
     monetary_unit: z.literal('currency'),
     monetary_scale: z.number().positive(),
     currency: CurrencyCodeSchema,
+    profit_waterfall_mode: z
+      .enum(['segment_ebit', 'product_line_gross_profit_bridge'])
+      .default('segment_ebit')
+      .describe('S4 利润瀑布口径：法定分部 EBIT 汇总 (SpaceX) 或 产品线毛利减总部期间费用闭合至合并 EBIT (蜜雪)'),
+    historical_segment_ebit_disclosed_periods: z
+      .array(FiscalYearIdSchema)
+      .default([])
+      .describe('当 profit_waterfall_mode="segment_ebit" 时，法定财报已披露分部 EBIT 的历史年度列表；未列示历史年度输出未披露占位'),
+    historical_product_line_gross_profits: z
+      .record(z.string(), z.record(z.string(), CellMetadataSchema))
+      .default({})
+      .describe('当 profit_waterfall_mode="product_line_gross_profit_bridge" 时，各历史年度各产品线毛利实数或推演单元格'),
+    sbc_expense_split: SbcExpenseSplitSchema.describe('SBC 费用在 GAAP 营业成本/研发/管理费用间的拆分比例（按财报附注实数配置）'),
     segments: z.array(SegmentAccountingPortSchema).min(1),
     eliminations: z
       .object({
@@ -373,9 +490,6 @@ export const AccountingShardSchema = z
       })
       .strict(),
     asset_classes: z.array(AssetDepreciationClassSchema).min(1),
-    existing_ppe_da_by_period: z
-      .record(z.string(), z.number().nonnegative())
-      .describe('期初存量 PP&E 在各预测年度的剩余折旧释放日程（残缺年填未实现剩余部分如 Q4E/H2E 折旧额）'),
     working_capital: z
       .object({
         dso_node_id: IdentifierSchema,
@@ -387,11 +501,17 @@ export const AccountingShardSchema = z
       .object({
         effective_tax_rate_node_id: IdentifierSchema,
         opening_nol_balance: CellMetadataSchema.describe('锚点时点可抵扣亏损 NOL 存量'),
-        nol_offset_cap_ratio: z.number().gt(0).lte(1).describe('盈利年度 NOL 最高可抵扣应税所得比例（如 US GAAP 0.80，HK/PRC 1.00）'),
+        nol_offset_cap_ratio: z
+          .number()
+          .gt(0)
+          .lte(1)
+          .describe('盈利年度 NOL 最高可抵扣应税所得比例（如 US GAAP 0.80，HK/PRC 1.00）'),
         cash_yield_rate_node_id: IdentifierSchema,
         debt_interest_rate_node_id: IdentifierSchema,
         penalty_overdraft_rate_node_id: IdentifierSchema.describe('期初负现金（funding_gap）惩罚透支利率节点'),
+        other_operating_income_node_id: IdentifierSchema.optional().describe('预测期计入 EBIT 内的其他经营净收益节点'),
         other_non_op_income_node_id: IdentifierSchema.optional(),
+        minority_interest_node_id: IdentifierSchema.optional().describe('预测期少数股东损益（NCI）节点'),
       })
       .strict(),
     bridge_items: z
@@ -443,14 +563,18 @@ export const AccountingShardSchema = z
       .strict(),
     anchor_balance_sheet: AnchorBalanceSheetSchema,
     historical_periods: z.record(z.string(), HistoricalStatementPeriodSchema),
-    stub_realized_statements: HistoricalStatementPeriodSchema.optional().describe(
-      '残缺年已实现锁定部分（9M26A / 2026H1）损益与现金流实数，与 Q4E/H2E 相加形成残缺年全年三表',
+    stub_realized_statements: StubRealizedStatementsSchema.optional().describe(
+      '残缺年已实现锁定部分（9M26A / 2026H1）损益、分部与完整现金流实数，与 Q4E/H2E 相加形成 100% 闭合的残缺年全年三表',
     ),
   })
   .strict()
   .superRefine((acc, ctx) => {
-    validatePeriodRecordKeys(acc.existing_ppe_da_by_period, ctx, 'existing_ppe_da_by_period');
     validatePeriodRecordKeys(acc.historical_periods, ctx, 'historical_periods');
+    validatePeriodRecordKeys(
+      acc.historical_product_line_gross_profits,
+      ctx,
+      'historical_product_line_gross_profits',
+    );
   });
 
 export type AccountingShard = z.infer<typeof AccountingShardSchema>;
@@ -465,6 +589,12 @@ export const SegmentValuationSpecSchema = z
     wacc_delta_bps: z.number().min(-500).max(500).default(0).describe('相对集团基准 WACC 的分部风险溢价调整（bps）'),
     steady_state_ebit_margin_node_id: IdentifierSchema.describe('衰减期末稳态税前经营利润率（含 SBC 扣除后）节点'),
     steady_state_capex_to_rev_node_id: IdentifierSchema.describe('衰减期末稳态资本开支占营收比节点'),
+    steady_state_da_to_capex_ratio: z
+      .number()
+      .gt(0)
+      .lte(1.5)
+      .default(0.95)
+      .describe('衰减期末稳态折旧与资本开支收敛比（消除 dcf.ts 写死 0.92 硬编码）'),
     steady_state_nwc_to_delta_rev: z.number().min(-0.5).max(0.5).default(0.02),
   })
   .strict();
@@ -473,7 +603,9 @@ export const EvBridgeItemSchema = z
   .object({
     id: z.string().min(1),
     label: z.string().min(1),
-    sign: z.union([z.literal(1), z.literal(-1)]).describe('+1 表示加回股权价值（如现金），-1 表示从 EV 扣除（如债务/售后回租债）'),
+    sign: z
+      .union([z.literal(1), z.literal(-1)])
+      .describe('+1 表示加回股权价值（如现金），-1 表示从 EV 扣除（如债务/特别股息/少数股东权益）'),
     cell: CellMetadataSchema,
   })
   .strict();
@@ -527,6 +659,11 @@ export const ValuationShardSchema = z
     fade_years_node_id: IdentifierSchema.describe('透明可展开衰减期年数节点（如 SpaceX 默认 10 年，蜜雪默认 5 年）'),
     max_fade_years: z.number().int().min(0).max(20).default(15),
     unlevered_tax_rate_node_id: IdentifierSchema,
+    intangibles_owner_segment_id: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('表内有限寿命无形资产摊销与新增归属的主分部 ID（避免无形资产摊销跨分部按营收权重串扰）'),
     segments_sotp: z.array(SegmentValuationSpecSchema).min(1),
     ev_to_equity_bridge: z.array(EvBridgeItemSchema).min(2),
     fx_conversion: z
@@ -534,7 +671,10 @@ export const ValuationShardSchema = z
         rate_node_id: IdentifierSchema,
         source_currency: CurrencyCodeSchema,
         target_currency: CurrencyCodeSchema,
-        formula_expression: z.string().min(1).describe('显式 fx(per_share_value, rate_node, "TARGET") 表达式校验'),
+        formula_expression: z
+          .string()
+          .min(1)
+          .describe('显式 fx(fair_value_per_share_reporting, rate_node, "TARGET") 表达式，由 AST 编译器求值'),
       })
       .strict()
       .optional(),

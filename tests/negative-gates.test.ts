@@ -1,0 +1,266 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  assertAccountingIdentities,
+  auditMagnitudeAndProvenance,
+  cellNumericValue,
+  compileCompanyPack,
+  loadCompanyPack,
+  cellOk,
+  FormulaCompileError,
+  runGateA15,
+  runGateA16,
+  validateAccountingNodeBindings,
+} from '../src/index.js';
+import type { LoadedCompanyPack } from '../src/index.js';
+
+const testDir = dirname(fileURLToPath(import.meta.url));
+const repoRoot = testDir.includes('dist-test')
+  ? resolve(testDir, '..', '..')
+  : resolve(testDir, '..');
+
+function clonePack(slug: string): LoadedCompanyPack {
+  return loadCompanyPack(join(repoRoot, 'packs', slug));
+}
+
+describe('Mandatory Negative Mutation Gates (N1–N7: Zero Rubber-Stamping Proof)', () => {
+  it('N1: mutating anchor BS total_assets by +1.0 MUST fail Gate A-15 with anchor_balance_sheet_imbalance', () => {
+    const pack = clonePack('spacex-spcx');
+    const origTotalAssets = pack.model.accounting.anchor_balance_sheet.total_assets.value!;
+    pack.model.accounting.anchor_balance_sheet.total_assets = {
+      ...pack.model.accounting.anchor_balance_sheet.total_assets,
+      value: origTotalAssets + 1.0,
+    };
+
+    const mutatedCp = compileCompanyPack(pack);
+    const a15Gate = runGateA15([mutatedCp]);
+    assert.equal(a15Gate.passed, false, 'Gate A-15 MUST reject imbalanced anchor balance sheet');
+    assert.ok(
+      a15Gate.errors.some(
+        (e) =>
+          e.includes('anchor_balance_sheet_imbalance') ||
+          e.includes('anchor_bs_assets_sum_mismatch'),
+      ),
+      `Expected anchor BS imbalance error, got: ${a15Gate.errors.join('; ')}`,
+    );
+  });
+
+  it('N2: laundering a backsolved ("差额倒推") or undisclosed cell as tag="audited" MUST fail Gate A-16', () => {
+    // Case 2a: Launder backsolved SI FY25A ($3.201B) as "audited" with is_backsolved=false
+    const packBacksolve = clonePack('spacex-spcx');
+    const siRevNode = packBacksolve.allNodes.get('si_revenue');
+    assert.ok(siRevNode && siRevNode.kind === 'series');
+    siRevNode.historical_cells.FY25A = {
+      ...siRevNode.historical_cells.FY25A!,
+      tag: 'audited',
+      is_backsolved: false,
+      note: '由合并营收减去其余两分部差额倒推得出',
+    };
+    const cpBacksolve = compileCompanyPack(packBacksolve);
+    const outBacksolve = runGateA16([cpBacksolve]);
+    assert.equal(
+      outBacksolve.passed,
+      false,
+      'Gate A-16 MUST reject backsolved value laundered as audited',
+    );
+    assert.ok(
+      outBacksolve.errors.some((e) => e.includes('si_revenue') && e.includes('FY25A')),
+      `Expected si_revenue@FY25A provenance violation, got: ${outBacksolve.errors.join('; ')}`,
+    );
+
+    // Case 2b: Fabricate an audited numeric figure on undisclosed FY23A Space external revenue
+    const packUndisclosed = clonePack('spacex-spcx');
+    const spaceExtNode = packUndisclosed.allNodes.get('space_external_revenue');
+    assert.ok(spaceExtNode && spaceExtNode.kind === 'series');
+    spaceExtNode.historical_cells.FY23A = {
+      value: 3.15,
+      unit: 'currency',
+      scale: 1e9,
+      currency: 'USD',
+      measure_kind: 'flow',
+      precision: 3,
+      source_id: 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY',
+      tag: 'audited',
+    };
+    const cpUndisclosed = compileCompanyPack(packUndisclosed);
+    const outUndisclosed = runGateA16([cpUndisclosed]);
+    assert.equal(
+      outUndisclosed.passed,
+      false,
+      'Gate A-16 MUST reject fabricated audited number on undisclosed FY23A Space segment',
+    );
+    assert.ok(
+      outUndisclosed.errors.some((e) => e.includes('space_external_revenue')),
+      `Expected space_external_revenue benchmark rejection, got: ${outUndisclosed.errors.join('; ')}`,
+    );
+  });
+
+  it('N3: generic zero-hardcoding table auditor MUST catch 10x child>parent, 10x column jump & backsolve laundering on an unseen company', () => {
+    const unseenCompanyMarkdown = `
+# 星河量子光刻股份有限公司 (XHQL) 财务底稿摘要
+
+| 指标 (亿元) | FY23A | FY24A | FY25A | 备注与口径溯源 |
+| --- | --- | --- | --- | --- |
+| **集团合并总营业收入** | 120.0 | 145.0 | 168.0 | [审计实数] 年报合并口径 |
+| ├─ 光刻胶耗材分部收入 | 18.0 | 22.0 | 26.5 | [官方披露] 由总营收减去机台与维保业务差额倒推 |
+| **集团总资本开支** | 24.0 | 28.0 | 32.0 | [审计实数] 现金流量表购建固定资产 |
+| └─ 极紫外光源模块资本开支 | 9.5 | 11.2 | 185.0 | [官方披露] 子分部小数点错位超过母项 |
+| **晶圆检测服务收入** | 4.2 | 50.4 | 4.6 | [行业估算] 相邻年度无说明异常跳变 |
+`;
+
+    const findings = auditMagnitudeAndProvenance(unseenCompanyMarkdown);
+    assert.ok(
+      findings.some((f) => f.code === 'child_exceeds_parent_10x'),
+      `Expected generic child_exceeds_parent_10x finding on unseen company, got: ${JSON.stringify(findings)}`,
+    );
+    assert.ok(
+      findings.some((f) => f.code === 'unexplained_10x_column_jump'),
+      `Expected generic unexplained_10x_column_jump finding on unseen company, got: ${JSON.stringify(findings)}`,
+    );
+    assert.ok(
+      findings.some((f) => f.code === 'backsolved_laundered_as_official'),
+      `Expected generic backsolved_laundered_as_official finding on unseen company, got: ${JSON.stringify(findings)}`,
+    );
+  });
+
+  it('N4: omitting 9M26 realized CFF from SpaceX FY26E full-year cash flow statement MUST fail Gate A-15', () => {
+    const spacex = compileCompanyPack(clonePack('spacex-spcx'));
+    const core = spacex.evaluateCore();
+    const fy26 = core.accounting.byPeriod.FY26E!;
+
+    // Simulate the run_001 defect where FY26E CFF omitted 9M26 realized +$99.819B IPO/financing cash flow
+    const brokenPeriods = core.accounting.periods.map((p) => {
+      if (p.periodId !== 'FY26E') return p;
+      const onlyStubRemCff = p.postAnchorStep!.cashFlow.cffTotal;
+      return {
+        ...p,
+        cashFlow: {
+          ...p.cashFlow,
+          cffTotal: cellOk(onlyStubRemCff),
+        },
+      };
+    });
+
+    const brokenAccounting = {
+      ...core.accounting,
+      periods: brokenPeriods,
+      byPeriod: {
+        ...core.accounting.byPeriod,
+        FY26E: brokenPeriods.find((p) => p.periodId === 'FY26E')!,
+      },
+    };
+
+    assert.ok(
+      Math.abs((cellNumericValue(fy26.cashFlow.cffTotal) ?? 0) - 99.819) < 1.0,
+      'Baseline FY26E CFF must include 9M26 realized +$99.819B financing inflow',
+    );
+
+    const report = assertAccountingIdentities(spacex.pack.model.accounting, brokenAccounting, {
+      modelEval: core.modelEval,
+    });
+    assert.equal(report.passed, false, 'A-15 MUST fail when 9M26 realized CFF is omitted from FY26E');
+    assert.ok(
+      report.violations.some((v) => v.code === 'full_year_cashflow_imbalance'),
+      `Expected full_year_cashflow_imbalance, got: ${report.violations.map((v) => v.code).join(', ')}`,
+    );
+    assert.ok(
+      report.violations.some((v) => v.code === 'full_year_cash_rollforward_mismatch'),
+      `Expected full_year_cash_rollforward_mismatch, got: ${report.violations.map((v) => v.code).join(', ')}`,
+    );
+  });
+
+  it('N5: breaking segment waterfall sum vs consolidated EBIT MUST fail Gate A-15 with segment_ebit_reconciliation', () => {
+    const spacex = compileCompanyPack(clonePack('spacex-spcx'));
+    const core = spacex.evaluateCore();
+
+    // Perturb Connectivity FY27E segment operatingIncome by +$0.05B without changing consolidated EBIT
+    const brokenPeriods = core.accounting.periods.map((p) => {
+      if (p.periodId !== 'FY27E') return p;
+      return {
+        ...p,
+        segments: p.segments.map((seg) =>
+          seg.segmentId === 'connectivity'
+            ? { ...seg, operatingIncome: seg.operatingIncome + 0.05 }
+            : seg,
+        ),
+      };
+    });
+
+    const reportFull = assertAccountingIdentities(
+      spacex.pack.model.accounting,
+      { ...core.accounting, periods: brokenPeriods },
+      { modelEval: core.modelEval, skipSankeyLayout: false },
+    );
+    assert.equal(reportFull.passed, false);
+    assert.ok(
+      reportFull.violations.some(
+        (v) => v.code === 'segment_ebit_reconciliation' && v.periodId === 'FY27E',
+      ),
+      `Expected segment_ebit_reconciliation@FY27E, got: ${reportFull.violations.map((v) => v.code).join(', ')}`,
+    );
+
+    // Also verify fast-path (skipSankeyLayout: true) catches the exact same violation
+    const reportFast = assertAccountingIdentities(
+      spacex.pack.model.accounting,
+      { ...core.accounting, periods: brokenPeriods },
+      { modelEval: core.modelEval, skipSankeyLayout: true },
+    );
+    assert.equal(reportFast.passed, false);
+    assert.ok(
+      reportFast.violations.some(
+        (v) => v.code === 'segment_ebit_reconciliation' && v.periodId === 'FY27E',
+      ),
+    );
+  });
+
+  it('N6: binding a $M (scale=1e6) node into a $B (scale=1e9) accounting statement MUST fail at compile time', () => {
+    const pack = clonePack('spacex-spcx');
+    // d_f9_commercial_price_m is USD with scale = 1e6 ($M), whereas SpaceX accounting is USD scale = 1e9 ($B)
+    pack.model.accounting.segments[0] = {
+      ...pack.model.accounting.segments[0]!,
+      revenue_node_id: 'd_f9_commercial_price_m',
+    };
+
+    assert.throws(
+      () =>
+        validateAccountingNodeBindings(pack.model.accounting, (id) => {
+          const n = pack.allNodes.get(id);
+          return n && n.kind !== 'qualitative' ? n : undefined;
+        }),
+      (err: unknown) =>
+        err instanceof FormulaCompileError && err.code === 'accounting_unit_scale_mismatch',
+      'Binding a 1e6 ($M) node into 1e9 ($B) accounting shard MUST throw FormulaCompileError(accounting_unit_scale_mismatch)',
+    );
+
+    assert.throws(
+      () => compileCompanyPack(pack),
+      (err: unknown) =>
+        err instanceof FormulaCompileError && err.code === 'accounting_unit_scale_mismatch',
+    );
+  });
+
+  it('N7: setting probability slider v_prob_ai_hypergrowth = 1 (1%) MUST shift E[V] by < 5% vs 0% (zero 100% cliff)', () => {
+    const spacex = compileCompanyPack(clonePack('spacex-spcx'));
+    const evAt0Pct = spacex.evaluateFull({
+      valveOverrides: { v_prob_ai_hypergrowth: 0 },
+    }).jointValuation.expectedFairValuePerShare;
+    const evAt1Pct = spacex.evaluateFull({
+      valveOverrides: { v_prob_ai_hypergrowth: 1 },
+    }).jointValuation.expectedFairValuePerShare;
+    const evAt100Pct = spacex.evaluateFull({
+      valveOverrides: { v_prob_ai_hypergrowth: 100, v_prob_ai_churn_shock: 0 },
+    }).jointValuation.expectedFairValuePerShare;
+
+    const relDelta1Pct = Math.abs(evAt1Pct - evAt0Pct) / evAt0Pct;
+    assert.ok(
+      relDelta1Pct < 0.05,
+      `1% probability shift caused ${(relDelta1Pct * 100).toFixed(2)}% E[V] jump (>= 5% cliff!): 0%=${evAt0Pct}, 1%=${evAt1Pct}`,
+    );
+    assert.ok(
+      evAt1Pct > evAt0Pct && evAt1Pct < evAt100Pct,
+      `Expected smooth interpolation between 0% (${evAt0Pct}) and 100% (${evAt100Pct}), got 1%=${evAt1Pct}`,
+    );
+  });
+});

@@ -32,18 +32,19 @@ describe('Dual Benchmark Packs (SpaceX & Mixue) & Automated Gates A-13 through A
     // SpaceX A-10 checks:
     // 1. 2026Q3 snapshot matches SEC primary filing ($14.57B rev, $2.79B EBIT, $4.40B NI, $2.4B total SBC)
     const q3 = spacex.pack.meta.calendar.snapshots.find((s) => s.snapshot_id === '2026Q3')!;
-    assert.equal(q3.metrics.revenue!.value, 14.57);
-    assert.equal(q3.metrics.si_revenue!.value, 7.56);
-    assert.equal(q3.metrics.connectivity_revenue!.value, 5.25);
-    assert.equal(q3.metrics.space_revenue!.value, 1.77);
-    assert.equal(q3.metrics.net_income!.value, 4.40);
-    assert.equal(q3.metrics.sbc_total!.value, 2.40);
+    assert.equal(q3.metrics.revenue!.value, 14.575);
+    assert.equal(q3.metrics.si_revenue!.value, 7.560);
+    assert.equal(q3.metrics.connectivity_revenue!.value, 5.248);
+    assert.equal(q3.metrics.space_revenue!.value, 1.767);
+    assert.equal(q3.metrics.net_income!.value, 4.404);
+    assert.equal(q3.metrics.sbc_total!.value, 2.363);
 
-    // 2. $62.959B RPO/Backlog is strictly off-statement (on-BS deferred_revenue is $6.80B, NOT $63B!)
+    // 2. $62.959B RPO/Backlog is strictly off-statement (on-BS deferred_revenue is exact 10-Q $17.520B = $10.784B + $6.736B, NOT $63B!)
     const rpo = spacex.pack.meta.off_statement_metrics.find((m) => m.id === 'rpo_backlog')!;
     assert.equal(rpo.values_by_period['2026Q3']!.value, 62.959);
-    assert.equal(spacex.pack.model.accounting.anchor_balance_sheet.deferred_revenue.value, 6.80);
-    assert.equal(spacex.pack.model.accounting.anchor_balance_sheet.sale_leaseback_debt.value, 12.90);
+    assert.equal(spacex.pack.model.accounting.anchor_balance_sheet.deferred_revenue.value, 17.520);
+    assert.equal(spacex.pack.model.accounting.anchor_balance_sheet.sale_leaseback_debt.value, 12.897);
+    assert.equal(spacex.pack.meta.current_diluted_shares.value, 14.114);
 
     // 3. Undisclosed FY23A BS lines remain na('undisclosed'), never 0
     const spxFull = spacex.evaluateFull();

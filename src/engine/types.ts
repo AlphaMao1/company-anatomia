@@ -26,6 +26,10 @@ export const CONSTRAINT_BOUND_KINDS = [
   'max',
   'funding_gap',
   'wacc_spread',
+  'constellation_capacity_cap',
+  'wacc_floor',
+  'tax_rate_cap',
+  'valve_bounds',
 ] as const;
 
 export type ConstraintBoundKind = (typeof CONSTRAINT_BOUND_KINDS)[number];
@@ -120,6 +124,26 @@ export const CONSTRAINT_BOUND_UI_COPY: Readonly<Record<ConstraintBoundKind, Cons
     bound: 'wacc_spread',
     badge: '增速受限 (WACC−1pp)',
     description: '永续增长率 g 已被联动钳制于 WACC − 1.0 个百分点上限',
+  },
+  constellation_capacity_cap: {
+    bound: 'constellation_capacity_cap',
+    badge: '星座容量受限',
+    description: '有效订阅用户数已触及当前在轨活跃卫星总带宽容量上限（受发射频次与退役周转制约）',
+  },
+  wacc_floor: {
+    bound: 'wacc_floor',
+    badge: '折现率下限',
+    description: '加权平均资本成本已触及无套利正折现率安全下限',
+  },
+  tax_rate_cap: {
+    bound: 'tax_rate_cap',
+    badge: '有效税率边界',
+    description: '无杠杆有效税率已触及法定有效税率区间边界',
+  },
+  valve_bounds: {
+    bound: 'valve_bounds',
+    badge: '滑块边界钳制',
+    description: '外部传入的阀门覆写值超出声明的 [min, max] 物理宽域，已按边界显式钳制',
   },
 };
 

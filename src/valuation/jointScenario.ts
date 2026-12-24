@@ -2,17 +2,20 @@ import { StrategicFactor } from '../schema/model.js';
 import { SotpDcfValuationResult } from './dcf.js';
 
 /**
- * Unified Cartesian Joint-Scenario Probability-Weighted Valuation Engine (Battle #3 & A-17):
+ * Unified Cartesian Joint-Scenario Probability-Weighted Valuation Engine (Battle #3, A-17 & B1):
  * - Enumerates the Cartesian product S = O_1 × O_2 × ... × O_K of all strategic uncertainty factors
  *   (compile-time hard cap |S| <= 64);
  * - Strictly enforces mutually exclusive outcome probabilities per factor summing to 1.0
  *   (n - 1 sliders + 1 automatic residual);
+ * - Converts slider values STRICTLY according to declared valve.unit:
+ *     unit === "%" -> unconditionally divide by 100 (ZERO > 1.000001 heuristic guessing! Fixes B1 cliff!)
+ *     unit === "ratio" | "1" -> raw value
  * - Computes exact Expected Fair Value E[V] = Σ_{s ∈ S} P(s) * V(s);
  * - Decomposes E[V] into deterministic waterfall bars:
  *     Baseline SOTP V(s_0)
  *   + Each factor's marginal contribution Σ_{j != base} p_{i,j} * (V(s^{(i,j)}) - V(s_0))
  *     (downside outcomes preserve negative ΔV!)
- *   + Explicit "耦合交互项" (Coupling Interaction Bar, positive, negative, or 0 when additive!)
+ *   + Explicit "多因子耦合交互项" (Coupling Interaction Bar, positive, negative, or 0 when additive!)
  * - Guarantees BOTH iron-law identities:
  *   ① When any single joint state s* has P(s*) = 100%, E[V] === Full DCF(s*) to machine precision;
  *   ② When the value function V(s) is additive across factors, Coupling Interaction === 0.
@@ -81,6 +84,24 @@ export interface UnifiedJointScenarioResult {
 }
 
 /**
+ * Converts a probability slider reading to a [0, 1] probability strictly by its declared unit (B1).
+ */
+export function normalizeProbabilitySliderByUnit(rawSlider: number, declaredUnit: string = '%'): number {
+  if (declaredUnit === '%') {
+    return rawSlider / 100;
+  }
+  if (declaredUnit === 'bps') {
+    return rawSlider / 10_000;
+  }
+  if (declaredUnit === 'ratio' || declaredUnit === '1') {
+    return rawSlider;
+  }
+  throw new Error(
+    `概率滑块声明了不支持的单位 "${declaredUnit}"（仅允许 "%", "ratio", "1", "bps"）`,
+  );
+}
+
+/**
  * Resolves mutually exclusive outcome probabilities for a factor from slider values
  * or explicit outcome probability overrides, enforcing p >= 0 and Σ p === 1.0.
  */
@@ -88,6 +109,7 @@ export function resolveFactorOutcomeProbabilities(
   factor: StrategicFactor,
   valveValues: Readonly<Record<string, number>> = {},
   explicitOutcomeProbs?: Readonly<Record<string, number>>,
+  valveUnitsById?: Readonly<Record<string, string>>,
 ): number[] {
   const m = factor.outcomes.length;
   if (explicitOutcomeProbs) {
@@ -99,7 +121,7 @@ export function resolveFactorOutcomeProbabilities(
     return raw.map((v) => v / sum);
   }
 
-  // n - 1 probability sliders (unit '%' 0..100 or ratio 0..1) + 1 residual outcome (typically baseline)
+  // n - 1 probability sliders + 1 residual outcome (typically baseline)
   const probs = new Array<number>(m).fill(0);
   let residualIdx = factor.outcomes.findIndex((o) => !o.probability_valve_id);
   if (residualIdx === -1) {
@@ -114,8 +136,8 @@ export function resolveFactorOutcomeProbabilities(
     let p = out.default_probability;
     if (out.probability_valve_id && out.probability_valve_id in valveValues) {
       const rawSlider = valveValues[out.probability_valve_id]!;
-      // Valve probability sliders are expressed in % (0..100)
-      p = rawSlider > 1.000001 ? rawSlider / 100 : rawSlider;
+      const declaredUnit = valveUnitsById?.[out.probability_valve_id] ?? '%';
+      p = normalizeProbabilitySliderByUnit(rawSlider, declaredUnit);
     }
     p = Math.min(1, Math.max(0, p));
     probs[j] = p;
@@ -141,6 +163,7 @@ export function runUnifiedJointScenarioValuation(
   options: {
     baseValveOverrides?: Readonly<Record<string, number>>;
     explicitFactorOutcomeProbs?: Readonly<Record<string, Readonly<Record<string, number>>>>;
+    valveUnitsById?: Readonly<Record<string, string>>;
   } = {},
 ): UnifiedJointScenarioResult {
   const K = factors.length;
@@ -163,6 +186,7 @@ export function runUnifiedJointScenarioValuation(
       f,
       baseOverrides,
       options.explicitFactorOutcomeProbs?.[f.id],
+      options.valveUnitsById,
     ),
   );
 
@@ -302,7 +326,6 @@ export function runUnifiedJointScenarioValuation(
       ? 0
       : rawInteractionEquity;
 
-  // Build always-visible waterfall bars (Baseline SOTP + Factor Marginals + Coupling Interaction = Expected Total)
   const waterfallBars: JointValuationWaterfallBar[] = [];
   let running = baseState.perShareTrading;
   waterfallBars.push({

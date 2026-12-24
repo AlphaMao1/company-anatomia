@@ -2,17 +2,15 @@ import { cellNumericValue } from '../engine/types.js';
 import { AccountingPeriodOutput } from './kernel.js';
 
 /**
- * S4 Deterministic Balanced Sankey & Closed Waterfalls (A-15 & B-04):
- * - Strictly non-negative gross flows (>= 0);
- * - Every net checkpoint (Gross Profit, Operating Income, Net Income) is a BALANCED HUB NODE
- *   with permanent dual slots:
- *   1. Green profit outflow slot (rightward, width >= 0),
- *   2. Red + hatched loss deficit injection slot (from below, width >= 0),
- *   with the inactive slot at width 0 so profit<->loss flips NEVER break topology or reorder nodes!
- * - Impairment and SBC are distinct first-class nodes;
- * - Cross-segment subsidies are NOT injected as cycles into the Sankey; they are output in a
- *   dedicated Segment Operating Profit Waterfall;
- * - Closed Cash Flow Waterfall verifies Opening Cash + OCF + CFI + CFF === Closing Cash.
+ * S4 Deterministic Balanced Sankey & Closed Waterfalls (A-15, B-04, B2, B3, I4):
+ * - ZERO silent residual plugs! Every hub balances strictly from explicit accounting line items,
+ *   so any imbalance immediately surfaces in A-15;
+ * - Intersegment elimination is deducted ONLY from the internal-supplying segment (never shrinking SI!);
+ * - Undisclosed historical segments (e.g. SpaceX FY23A/FY24A) emit explicit hatched "未披露分部口径"
+ *   placeholder nodes (undisclosedSegmentPlaceholders.length > 0);
+ * - Minority Interest (NCI, e.g. Mixue 0.2296亿) is a dedicated named node "少数股东损益 (NCI)";
+ * - Adaptive session-locked pxPerCurrencyUnit per company baseline scale with 10x reScaled flag;
+ * - Reconciled Segment / Product-Line Profit Waterfall matching Consolidated EBIT (or undisclosed when NA).
  */
 
 export type SankeyVisualEncoding =
@@ -58,56 +56,130 @@ export interface SegmentProfitWaterfallBar {
 }
 
 export interface ClosedCashFlowWaterfall {
-  readonly basis: 'post_anchor_step' | 'disclosed_ocf_capex_fcf';
+  readonly basis: 'full_fiscal_year' | 'post_anchor_step' | 'disclosed_ocf_capex_fcf';
   readonly openingCash: number | null;
   readonly gaapOcf: number;
   readonly capexOutflow: number;
   readonly otherInvesting: number;
   readonly netFinancing: number | null;
+  readonly fxEffect: number;
   readonly closingCash: number | null;
   readonly freeCashFlow: number;
   readonly closureErrorAbs: number;
 }
 
+export interface AdaptiveSankeyScaleInfo {
+  readonly sessionLockedPxPerUnit: number;
+  readonly effectivePxPerUnit: number;
+  readonly reScaled: boolean;
+  readonly scaleRatioVsSession: number;
+}
+
 export interface S4DeterministicLedgerLayout {
   readonly periodId: string;
   readonly pxPerCurrencyUnit: number;
+  readonly scaleInfo: AdaptiveSankeyScaleInfo;
   readonly hubs: readonly BalancedSankeyHub[];
   readonly links: readonly BalancedSankeyLink[];
   readonly undisclosedSegmentPlaceholders: readonly string[];
+  readonly segmentProfitWaterfallStatus: 'reconciled' | 'undisclosed';
   readonly segmentProfitWaterfall: readonly SegmentProfitWaterfallBar[];
   readonly cashFlowWaterfall: ClosedCashFlowWaterfall;
 }
 
+export interface BuildSankeyOptions {
+  /** Session-locked baseline pixel scale (computed from pack baseline max flow); overrides fixed constant */
+  readonly sessionLockedPxPerUnit?: number;
+  /** Target reference ribbon height in px when auto-deriving session scale (default 240px) */
+  readonly targetMaxRibbonPx?: number;
+}
+
+export function deriveSessionSankeyPxPerUnit(
+  periods: readonly AccountingPeriodOutput[],
+  targetMaxRibbonPx: number = 240,
+): number {
+  let maxFlow = 1;
+  for (const p of periods) {
+    const rev = Math.abs(cellNumericValue(p.incomeStatement.revenue) ?? 0);
+    const cogs = Math.abs(cellNumericValue(p.incomeStatement.cogs) ?? 0);
+    maxFlow = Math.max(maxFlow, rev, cogs);
+  }
+  return targetMaxRibbonPx / maxFlow;
+}
+
+export function resolveAdaptiveSankeyScale(
+  currentMaxFlow: number,
+  sessionLockedPxPerUnit: number,
+  targetMaxRibbonPx: number = 240,
+): AdaptiveSankeyScaleInfo {
+  const safeFlow = Math.max(1e-6, currentMaxFlow);
+  const projectedHeightPx = safeFlow * sessionLockedPxPerUnit;
+  // Session-locked by default; smoothly re-scales only on >10x expansion or <0.1x contraction (I4)
+  if (projectedHeightPx > targetMaxRibbonPx * 10) {
+    const eff = (targetMaxRibbonPx * 2.5) / safeFlow;
+    return {
+      sessionLockedPxPerUnit,
+      effectivePxPerUnit: eff,
+      reScaled: true,
+      scaleRatioVsSession: eff / sessionLockedPxPerUnit,
+    };
+  }
+  if (projectedHeightPx < targetMaxRibbonPx * 0.02 && safeFlow > 1e-3) {
+    const eff = (targetMaxRibbonPx * 0.25) / safeFlow;
+    return {
+      sessionLockedPxPerUnit,
+      effectivePxPerUnit: eff,
+      reScaled: true,
+      scaleRatioVsSession: eff / sessionLockedPxPerUnit,
+    };
+  }
+  return {
+    sessionLockedPxPerUnit,
+    effectivePxPerUnit: sessionLockedPxPerUnit,
+    reScaled: false,
+    scaleRatioVsSession: 1.0,
+  };
+}
+
 export function buildDeterministicBalancedSankey(
   period: AccountingPeriodOutput,
-  pxPerCurrencyUnit: number = 6.0,
+  pxPerCurrencyUnitOrOptions?: number | BuildSankeyOptions,
 ): S4DeterministicLedgerLayout {
   const is = period.incomeStatement;
   const rev = Math.max(0, cellNumericValue(is.revenue) ?? 0);
-  const gpNet = cellNumericValue(is.grossProfit) ?? 0;
+  const gpReported = cellNumericValue(is.grossProfit) ?? 0;
   const cogsRaw = cellNumericValue(is.cogs);
-  const cogs = Math.max(0, cogsRaw !== null ? cogsRaw : rev - gpNet);
+  const cogs = Math.max(0, cogsRaw !== null ? cogsRaw : rev - gpReported);
+
+  const currentMaxFlow = Math.max(1, rev, cogs, Math.abs(gpReported));
+  let scaleInfo: AdaptiveSankeyScaleInfo;
+  if (typeof pxPerCurrencyUnitOrOptions === 'number') {
+    scaleInfo = resolveAdaptiveSankeyScale(currentMaxFlow, pxPerCurrencyUnitOrOptions);
+  } else {
+    const targetPx = pxPerCurrencyUnitOrOptions?.targetMaxRibbonPx ?? 240;
+    const baseLocked = pxPerCurrencyUnitOrOptions?.sessionLockedPxPerUnit ?? targetPx / currentMaxFlow;
+    scaleInfo = resolveAdaptiveSankeyScale(currentMaxFlow, baseLocked, targetPx);
+  }
+  const pxPerCurrencyUnit = scaleInfo.effectivePxPerUnit;
 
   const rdRaw = Math.max(0, cellNumericValue(is.rdExpense) ?? 0);
   const sgaRaw = Math.max(0, cellNumericValue(is.sgaExpense) ?? 0);
   const imp = Math.max(0, cellNumericValue(is.impairmentExpense) ?? 0);
+  const otherOpNet = cellNumericValue(is.otherOperatingIncomeNet) ?? 0;
   const sbc = Math.max(0, cellNumericValue(is.sbcExpense) ?? 0);
-  const ebitReported = cellNumericValue(is.operatingIncome) ?? gpNet - rdRaw - sgaRaw - imp;
+  const ebitReported =
+    cellNumericValue(is.operatingIncome) ?? gpReported - rdRaw - sgaRaw - imp + otherOpNet;
 
-  // Separate SBC into its own visible node without double-counting inside R&D + SG&A
+  // Separate operating SBC into its own visible node without double-counting inside R&D + SG&A
+  // Note: any SBC inside COGS is already inside cogs; combinedRdSga holds R&D + SG&A SBC
   const combinedRdSga = rdRaw + sgaRaw;
-  const sbcCarved = Math.min(sbc, combinedRdSga);
+  const sbcInOpex = Math.min(sbc, combinedRdSga);
   const rdShare = combinedRdSga > 0 ? rdRaw / combinedRdSga : 0.5;
-  const rdExSbc = Math.max(0, rdRaw - sbcCarved * rdShare);
-  const sgaExSbc = Math.max(0, sgaRaw - sbcCarved * (1 - rdShare));
+  const rdExSbc = Math.max(0, rdRaw - sbcInOpex * rdShare);
+  const sgaExSbc = Math.max(0, sgaRaw - sbcInOpex * (1 - rdShare));
 
-  // Reconcile any historical rounding/unenumerated operating item explicitly so hub balances to 0
-  const enumeratedOpex = rdExSbc + sgaExSbc + sbcCarved + imp;
-  const impliedOpexFromEbit = gpNet - ebitReported;
-  const otherOpAdj = impliedOpexFromEbit - enumeratedOpex;
-  const extraOpExpense = Math.max(0, otherOpAdj);
-  const extraOpIncome = Math.max(0, -otherOpAdj);
+  const otherOpIncomePos = Math.max(0, otherOpNet);
+  const otherOpExpensePos = Math.max(0, -otherOpNet);
 
   const links: BalancedSankeyLink[] = [];
   const undisclosedSegmentPlaceholders: string[] = [];
@@ -135,42 +207,62 @@ export function buildDeterministicBalancedSankey(
   };
 
   // --- Hub 1: Gross Balance Hub (毛利平衡节点) ---
-  // Inflows: Net segment revenues (sum == rev) + GrossLossDeficit
-  // Outflows: COGS + GrossProfitPos
-  if (period.segments.length > 0) {
-    // Allocate intersegment revenue elimination proportionally or as net external revenue so inflows == rev
-    const segSum = period.segments.reduce((s, b) => s + Math.max(0, b.revenue), 0);
-    const scaleToConsolidated = segSum > 0 ? rev / segSum : 0;
+  // ZERO proportional scaling across unrelated segments!
+  // Intersegment elimination is already netted strictly on externalRevenue of the supplying segment (Space),
+  // and undisclosed historical segments emit explicit hatched "未披露分部口径" placeholder nodes (B2 & I4)!
+  let sumSegInflow = 0;
+  if (period.undisclosedSegmentIds.length > 0 || period.segments.length === 0) {
     for (const seg of period.segments) {
-      const netSegRev = Math.max(0, seg.revenue) * scaleToConsolidated;
+      const extAmt = Math.max(0, seg.externalRevenue);
+      sumSegInflow += extAmt;
       pushLink(
         `rev_${seg.segmentId}`,
         `seg_${seg.segmentId}`,
         'gross_balance_hub',
-        netSegRev,
+        extAmt,
         'revenue_cobalt',
         'inline',
         false,
         '+',
       );
     }
-  } else {
-    undisclosedSegmentPlaceholders.push('segments_undisclosed');
+    const undisclosedLabels =
+      period.undisclosedSegmentIds.length > 0
+        ? period.undisclosedSegmentIds.map((id) => `未披露分部口径:${id}`)
+        : ['未披露分部口径:all'];
+    undisclosedSegmentPlaceholders.push(...undisclosedLabels);
+    const undisclosedRemainder = Math.max(0, rev - sumSegInflow);
+    sumSegInflow += undisclosedRemainder;
     pushLink(
-      'rev_consolidated_undisclosed_breakdown',
-      'consolidated_revenue_source',
+      'rev_undisclosed_segment_placeholder',
+      'undisclosed_segments_source',
       'gross_balance_hub',
-      rev,
+      undisclosedRemainder,
       'undisclosed_hatched_grey',
       'inline',
       true,
       '+',
     );
+  } else {
+    for (const seg of period.segments) {
+      const extAmt = Math.max(0, seg.externalRevenue);
+      sumSegInflow += extAmt;
+      pushLink(
+        `rev_${seg.segmentId}`,
+        `seg_${seg.segmentId}`,
+        'gross_balance_hub',
+        extAmt,
+        'revenue_cobalt',
+        'inline',
+        false,
+        '+',
+      );
+    }
   }
 
-  const grossNet = rev - cogs;
-  const grossProfitPos = Math.max(0, grossNet);
-  const grossLossDeficit = Math.max(0, -grossNet);
+  // Strictly NO silent plug: Gross Profit / Loss comes from reported Gross Profit!
+  const grossProfitPos = Math.max(0, gpReported);
+  const grossLossDeficit = Math.max(0, -gpReported);
 
   pushLink(
     'slot_gross_loss_deficit',
@@ -203,26 +295,21 @@ export function buildDeterministicBalancedSankey(
     '+',
   );
 
-  const hub1In = rev + grossLossDeficit;
+  const hub1In = sumSegInflow + grossLossDeficit;
   const hub1Out = cogs + grossProfitPos;
   const hub1Err = Math.abs(hub1In - hub1Out);
 
   // --- Hub 2: Operating Balance Hub (营业利润平衡节点) ---
-  // Regular inflows: grossProfitPos + extraOpIncome
-  // Regular outflows: grossLossDeficit (carried if grossNet < 0) + rdExSbc + sgaExSbc + sbcCarved + imp + extraOpExpense
-  // Notice: RegularIn - RegularOut = grossNet - (enumeratedOpex + otherOpAdj) = ebitReported!
-  const hub2RegIn = grossProfitPos + extraOpIncome;
-  const hub2RegOut = grossLossDeficit + rdExSbc + sgaExSbc + sbcCarved + imp + extraOpExpense;
-  const opNet = hub2RegIn - hub2RegOut; // identically equals ebitReported!
-  const operatingProfitPos = Math.max(0, opNet);
-  const operatingLossDeficit = Math.max(0, -opNet);
+  // Strictly NO silent plug: uses reported EBIT slots vs explicit GP + OtherOpIncome - OpEx!
+  const operatingProfitPos = Math.max(0, ebitReported);
+  const operatingLossDeficit = Math.max(0, -ebitReported);
 
-  if (extraOpIncome > 1e-9) {
+  if (otherOpIncomePos > 1e-12) {
     pushLink(
       'in_other_op_income',
       'other_op_income_source',
       'operating_balance_hub',
-      extraOpIncome,
+      otherOpIncomePos,
       'profit_green_right',
       'inline',
       false,
@@ -251,16 +338,52 @@ export function buildDeterministicBalancedSankey(
       '-',
     );
   }
-  pushLink('out_rd_ex_sbc', 'operating_balance_hub', 'rd_node', rdExSbc, 'cost_slate_right', 'right_out', false, '-');
-  pushLink('out_sga_ex_sbc', 'operating_balance_hub', 'sga_node', sgaExSbc, 'cost_slate_right', 'right_out', false, '-');
-  pushLink('out_sbc', 'operating_balance_hub', 'sbc_node', sbcCarved, 'cost_slate_right', 'right_out', false, '-');
-  pushLink('out_impairment', 'operating_balance_hub', 'impairment_node', imp, 'deficit_red_hatched_up', 'right_out', true, '-');
-  if (extraOpExpense > 1e-9) {
+  pushLink(
+    'out_rd_ex_sbc',
+    'operating_balance_hub',
+    'rd_node',
+    rdExSbc,
+    'cost_slate_right',
+    'right_out',
+    false,
+    '-',
+  );
+  pushLink(
+    'out_sga_ex_sbc',
+    'operating_balance_hub',
+    'sga_node',
+    sgaExSbc,
+    'cost_slate_right',
+    'right_out',
+    false,
+    '-',
+  );
+  pushLink(
+    'out_sbc',
+    'operating_balance_hub',
+    'sbc_node',
+    sbcInOpex,
+    'cost_slate_right',
+    'right_out',
+    false,
+    '-',
+  );
+  pushLink(
+    'out_impairment',
+    'operating_balance_hub',
+    'impairment_node',
+    imp,
+    'deficit_red_hatched_up',
+    'right_out',
+    true,
+    '-',
+  );
+  if (otherOpExpensePos > 1e-12) {
     pushLink(
-      'out_other_op_expense',
+      'out_restructuring_and_other_op',
       'operating_balance_hub',
-      'other_op_expense_node',
-      extraOpExpense,
+      'restructuring_and_other_op_node',
+      otherOpExpensePos,
       'cost_slate_right',
       'right_out',
       false,
@@ -278,40 +401,84 @@ export function buildDeterministicBalancedSankey(
     '+',
   );
 
-  const hub2In = hub2RegIn + operatingLossDeficit;
-  const hub2Out = hub2RegOut + operatingProfitPos;
+  const hub2In = grossProfitPos + otherOpIncomePos + operatingLossDeficit;
+  const hub2Out =
+    grossLossDeficit +
+    rdExSbc +
+    sgaExSbc +
+    sbcInOpex +
+    imp +
+    otherOpExpensePos +
+    operatingProfitPos;
   const hub2Err = Math.abs(hub2In - hub2Out);
 
   // --- Hub 3: Net Income Balance Hub (净利润平衡节点) ---
-  const niReported = cellNumericValue(is.netIncome) ?? opNet;
+  // Strictly NO silent plug! Separate dedicated node for Minority Interest (NCI, e.g. Mixue 0.2296亿)!
+  const niConsolidated = cellNumericValue(is.netIncome) ?? ebitReported;
+  const nciSigned = cellNumericValue(is.minorityInterestIncome) ?? 0;
+  const parentNiReported =
+    cellNumericValue(is.netIncomeAttributableToParent) ?? niConsolidated - nciSigned;
+
   const intInc = Math.max(0, cellNumericValue(is.interestIncome) ?? 0);
   const intExp =
     Math.max(0, cellNumericValue(is.interestExpense) ?? 0) +
     Math.max(0, cellNumericValue(is.penaltyOverdraftInterest) ?? 0) +
     Math.max(0, cellNumericValue(is.leaseFinanceInterest) ?? 0);
   const otherNonOp = cellNumericValue(is.otherNonOpIncome) ?? 0;
-  const taxSigned = cellNumericValue(is.incomeTaxExpense) ?? 0; // positive = tax expense, negative = tax benefit
+  const taxSigned = cellNumericValue(is.incomeTaxExpense) ?? 0;
 
   const otherNonOpPos = Math.max(0, otherNonOp);
   const otherNonOpNeg = Math.max(0, -otherNonOp);
   const taxBenefitPos = Math.max(0, -taxSigned);
   const taxExpensePos = Math.max(0, taxSigned);
+  const nciOutPos = Math.max(0, nciSigned);
+  const nciLossShareInPos = Math.max(0, -nciSigned);
 
-  // Reconcile any unenumerated historical non-op item explicitly so Hub 3 balances to exact niReported
-  const impliedNonOpDelta = niReported - (opNet + intInc - intExp + otherNonOp - taxSigned);
-  const residualNonOpIn = Math.max(0, impliedNonOpDelta);
-  const residualNonOpOut = Math.max(0, -impliedNonOpDelta);
+  const netProfitPos = Math.max(0, parentNiReported);
+  const netLossDeficit = Math.max(0, -parentNiReported);
 
-  const hub3RegIn = operatingProfitPos + intInc + otherNonOpPos + taxBenefitPos + residualNonOpIn;
-  const hub3RegOut =
-    operatingLossDeficit + intExp + otherNonOpNeg + taxExpensePos + residualNonOpOut;
-  const netIncomeCalc = hub3RegIn - hub3RegOut; // identically equals niReported!
-  const netProfitPos = Math.max(0, netIncomeCalc);
-  const netLossDeficit = Math.max(0, -netIncomeCalc);
-
-  pushLink('in_interest_income', 'interest_income_source', 'net_income_balance_hub', intInc, 'profit_green_right', 'inline', false, '+');
-  pushLink('in_other_non_op', 'other_income_source', 'net_income_balance_hub', otherNonOpPos + residualNonOpIn, 'profit_green_right', 'inline', false, '+');
-  pushLink('in_tax_benefit', 'tax_benefit_source', 'net_income_balance_hub', taxBenefitPos, 'profit_green_right', 'inline', false, '+');
+  pushLink(
+    'in_interest_income',
+    'interest_income_source',
+    'net_income_balance_hub',
+    intInc,
+    'profit_green_right',
+    'inline',
+    false,
+    '+',
+  );
+  pushLink(
+    'in_other_non_op',
+    'other_income_source',
+    'net_income_balance_hub',
+    otherNonOpPos,
+    'profit_green_right',
+    'inline',
+    false,
+    '+',
+  );
+  pushLink(
+    'in_tax_benefit',
+    'tax_benefit_source',
+    'net_income_balance_hub',
+    taxBenefitPos,
+    'profit_green_right',
+    'inline',
+    false,
+    '+',
+  );
+  if (nciLossShareInPos > 1e-12) {
+    pushLink(
+      'in_minority_interest_loss_share',
+      'minority_interest_nci_source',
+      'net_income_balance_hub',
+      nciLossShareInPos,
+      'profit_green_right',
+      'inline',
+      false,
+      '+',
+    );
+  }
   pushLink(
     'slot_net_loss_deficit',
     'net_loss_deficit_injector',
@@ -335,9 +502,48 @@ export function buildDeterministicBalancedSankey(
       '-',
     );
   }
-  pushLink('out_interest_expense', 'net_income_balance_hub', 'interest_expense_sink', intExp, 'cost_slate_right', 'right_out', false, '-');
-  pushLink('out_other_non_op_loss', 'net_income_balance_hub', 'other_non_op_sink', otherNonOpNeg + residualNonOpOut, 'cost_slate_right', 'right_out', false, '-');
-  pushLink('out_tax_expense', 'net_income_balance_hub', 'tax_expense_sink', taxExpensePos, 'cost_slate_right', 'right_out', false, '-');
+  pushLink(
+    'out_interest_expense',
+    'net_income_balance_hub',
+    'interest_expense_sink',
+    intExp,
+    'cost_slate_right',
+    'right_out',
+    false,
+    '-',
+  );
+  pushLink(
+    'out_other_non_op_loss',
+    'net_income_balance_hub',
+    'other_non_op_sink',
+    otherNonOpNeg,
+    'cost_slate_right',
+    'right_out',
+    false,
+    '-',
+  );
+  pushLink(
+    'out_tax_expense',
+    'net_income_balance_hub',
+    'tax_expense_sink',
+    taxExpensePos,
+    'cost_slate_right',
+    'right_out',
+    false,
+    '-',
+  );
+  if (nciOutPos > 1e-12) {
+    pushLink(
+      'out_minority_interest_nci',
+      'net_income_balance_hub',
+      'minority_interest_nci_sink',
+      nciOutPos,
+      'cost_slate_right',
+      'right_out',
+      false,
+      '-',
+    );
+  }
   pushLink(
     'slot_net_profit_pos',
     'net_income_balance_hub',
@@ -349,8 +555,20 @@ export function buildDeterministicBalancedSankey(
     '+',
   );
 
-  const hub3In = hub3RegIn + netLossDeficit;
-  const hub3Out = hub3RegOut + netProfitPos;
+  const hub3In =
+    operatingProfitPos +
+    intInc +
+    otherNonOpPos +
+    taxBenefitPos +
+    nciLossShareInPos +
+    netLossDeficit;
+  const hub3Out =
+    operatingLossDeficit +
+    intExp +
+    otherNonOpNeg +
+    taxExpensePos +
+    nciOutPos +
+    netProfitPos;
   const hub3Err = Math.abs(hub3In - hub3Out);
 
   const hubs: BalancedSankeyHub[] = [
@@ -386,65 +604,152 @@ export function buildDeterministicBalancedSankey(
     },
   ];
 
-  // --- Separate Segment Operating Profit Waterfall (never cyclic inside Sankey) ---
+  // --- Segment / Product-Line Operating Profit Waterfall (B3: strictly reconciled to Consolidated EBIT!) ---
   const segmentProfitWaterfall: SegmentProfitWaterfallBar[] = [];
-  let running = 0;
-  for (const seg of period.segments) {
-    const next = running + seg.operatingIncome;
-    segmentProfitWaterfall.push({
-      id: seg.segmentId,
-      label: seg.label,
-      value: seg.operatingIncome,
-      runningFrom: running,
-      runningTo: next,
-    });
-    running = next;
-  }
-  const elimNet = period.intersegmentRevenueElim - period.intersegmentCogsElim;
-  if (Math.abs(elimNet) > 1e-9) {
-    segmentProfitWaterfall.push({
-      id: 'intersegment_eliminations',
-      label: '内部交易抵消',
-      value: elimNet,
-      runningFrom: running,
-      runningTo: running + elimNet,
-    });
-    running += elimNet;
-  }
-  segmentProfitWaterfall.push({
-    id: 'consolidated_operating_income',
-    label: '集团合并营业利润',
-    value: running,
-    runningFrom: 0,
-    runningTo: running,
-    isTotal: true,
-  });
+  let segmentProfitWaterfallStatus: 'reconciled' | 'undisclosed' = 'reconciled';
 
-  // --- Closed Cash Flow Waterfall ---
+  if (!period.segmentEbitDisclosed) {
+    segmentProfitWaterfallStatus = 'undisclosed';
+    if (!undisclosedSegmentPlaceholders.includes('未披露分部营业利润口径')) {
+      undisclosedSegmentPlaceholders.push('未披露分部营业利润口径');
+    }
+  } else if (period.profitWaterfallMode === 'product_line_gross_profit_bridge') {
+    // Mixue Note 4 & 5: Product Line Gross Profits - S&D/Admin - R&D - Impairment + Other Op Net === Consolidated EBIT!
+    let running = 0;
+    for (const pl of period.productLineGrossProfits) {
+      const next = running + pl.grossProfit;
+      segmentProfitWaterfall.push({
+        id: `gp_${pl.segmentId}`,
+        label: `${pl.label}毛利`,
+        value: pl.grossProfit,
+        runningFrom: running,
+        runningTo: next,
+      });
+      running = next;
+    }
+    if (sgaRaw > 1e-12) {
+      const val = -sgaRaw;
+      segmentProfitWaterfall.push({
+        id: 'opex_selling_and_admin',
+        label: '销售分销及行政管理费用',
+        value: val,
+        runningFrom: running,
+        runningTo: running + val,
+      });
+      running += val;
+    }
+    if (rdRaw > 1e-12) {
+      const val = -rdRaw;
+      segmentProfitWaterfall.push({
+        id: 'opex_rd',
+        label: '研发开支',
+        value: val,
+        runningFrom: running,
+        runningTo: running + val,
+      });
+      running += val;
+    }
+    if (imp > 1e-12) {
+      const val = -imp;
+      segmentProfitWaterfall.push({
+        id: 'opex_impairment',
+        label: '资产及金融减值损失净额',
+        value: val,
+        runningFrom: running,
+        runningTo: running + val,
+      });
+      running += val;
+    }
+    if (Math.abs(otherOpNet) > 1e-12) {
+      segmentProfitWaterfall.push({
+        id: 'other_operating_income_net',
+        label: '其他经营收入及收益净额',
+        value: otherOpNet,
+        runningFrom: running,
+        runningTo: running + otherOpNet,
+      });
+      running += otherOpNet;
+    }
+    segmentProfitWaterfall.push({
+      id: 'consolidated_operating_income',
+      label: '集团合并营业利润 (EBIT)',
+      value: running,
+      runningFrom: 0,
+      runningTo: running,
+      isTotal: true,
+    });
+  } else {
+    // Statutory Segment EBIT Waterfall (e.g. SpaceX Note 18)
+    let running = 0;
+    for (const seg of period.segments) {
+      const next = running + seg.operatingIncome;
+      segmentProfitWaterfall.push({
+        id: seg.segmentId,
+        label: seg.label,
+        value: seg.operatingIncome,
+        runningFrom: running,
+        runningTo: next,
+      });
+      running = next;
+    }
+    const elimNet = period.intersegmentRevenueElim - period.intersegmentCogsElim;
+    if (Math.abs(elimNet) > 1e-9) {
+      segmentProfitWaterfall.push({
+        id: 'intersegment_eliminations',
+        label: '内部交易抵消',
+        value: elimNet,
+        runningFrom: running,
+        runningTo: running + elimNet,
+      });
+      running += elimNet;
+    }
+    if (Math.abs(period.corporateUnallocatedEbitAdjustment) > 1e-9) {
+      const corpAdj = period.corporateUnallocatedEbitAdjustment;
+      segmentProfitWaterfall.push({
+        id: 'corporate_unallocated_amort_and_lease',
+        label: '总部未分配无形资产摊销与租赁调整',
+        value: corpAdj,
+        runningFrom: running,
+        runningTo: running + corpAdj,
+      });
+      running += corpAdj;
+    }
+    segmentProfitWaterfall.push({
+      id: 'consolidated_operating_income',
+      label: '集团合并营业利润 (EBIT)',
+      value: running,
+      runningFrom: 0,
+      runningTo: running,
+      isTotal: true,
+    });
+  }
+
+  // --- Closed Cash Flow Waterfall (Full Fiscal Year closed roll-forward on forecast & stub periods!) ---
   let cashFlowWaterfall: ClosedCashFlowWaterfall;
-  if (period.postAnchorStep) {
-    const st = period.postAnchorStep;
-    const openCash = st.openingBalanceSheet.cashAndEquivalents;
-    const closeCash = st.closingBalanceSheet.cashAndEquivalents;
-    const ocf = st.cashFlow.gaapOcf;
-    const capex = st.cashFlow.capex;
-    const otherInv = -st.cashFlow.intangiblesAcq;
-    const cff = st.cashFlow.cffTotal;
-    const err = Math.abs(openCash + ocf - capex + otherInv + cff - closeCash);
+  const openCash = cellNumericValue(period.cashFlow.openingCash);
+  const closeCash = cellNumericValue(period.cashFlow.closingCash);
+  const ocf = cellNumericValue(period.cashFlow.gaapOcf) ?? 0;
+  const capex = cellNumericValue(period.cashFlow.capex) ?? 0;
+  const cfi = cellNumericValue(period.cashFlow.cfiTotal);
+  const cff = cellNumericValue(period.cashFlow.cffTotal);
+  const fx = cellNumericValue(period.cashFlow.fxEffectOnCash) ?? 0;
+
+  if (period.hasFullBalanceSheetAnchor && openCash !== null && closeCash !== null && cfi !== null && cff !== null) {
+    const otherInv = cfi + capex;
+    const err = Math.abs(openCash + ocf - capex + otherInv + cff + fx - closeCash);
     cashFlowWaterfall = {
-      basis: 'post_anchor_step',
+      basis: 'full_fiscal_year',
       openingCash: openCash,
       gaapOcf: ocf,
       capexOutflow: capex,
       otherInvesting: otherInv,
       netFinancing: cff,
+      fxEffect: fx,
       closingCash: closeCash,
       freeCashFlow: ocf - capex,
       closureErrorAbs: err,
     };
   } else {
-    const ocf = cellNumericValue(period.cashFlow.gaapOcf) ?? 0;
-    const capex = cellNumericValue(period.cashFlow.capex) ?? 0;
     const fcf = cellNumericValue(period.cashFlow.freeCashFlow) ?? ocf - capex;
     cashFlowWaterfall = {
       basis: 'disclosed_ocf_capex_fcf',
@@ -453,6 +758,7 @@ export function buildDeterministicBalancedSankey(
       capexOutflow: capex,
       otherInvesting: 0,
       netFinancing: null,
+      fxEffect: 0,
       closingCash: cellNumericValue(period.balanceSheet.totalCashAndInvestments),
       freeCashFlow: fcf,
       closureErrorAbs: Math.abs(ocf - capex - fcf),
@@ -462,9 +768,11 @@ export function buildDeterministicBalancedSankey(
   return {
     periodId: period.periodId,
     pxPerCurrencyUnit,
+    scaleInfo,
     hubs,
     links,
     undisclosedSegmentPlaceholders,
+    segmentProfitWaterfallStatus,
     segmentProfitWaterfall,
     cashFlowWaterfall,
   };

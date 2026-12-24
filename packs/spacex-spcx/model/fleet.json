@@ -196,8 +196,79 @@
           "tag": "official"
         }
       },
-      "forecast_expr": "internal_starlink_launches * 22 + where(period_year >= d_starship_v3_commercial_year, 2400, 0)",
-      "mechanism": "猎鹰每发 22 颗 V2 Mini 叠加星舰 V3 投运后年增 40 发 × 60 颗大容量星座。",
+      "forecast_expr": "internal_starlink_launches * 22 + where(period_year >= d_starship_v3_commercial_year, where(d_booster_max_reuses > 2, min(90, (d_booster_max_reuses - 2) * 2.15) * 60, 0), 0)",
+      "mechanism": "猎鹰内部发射 × 22 颗 V2 Mini + 星舰商业化后可复用组网架次 × 60 颗 V3 星（复用 25->40 次显著拉开 V3 星座容量上限；若复用=1 退回一次性火箭，内部组网同步断流）。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "in_orbit_active_sats",
+      "kind": "series",
+      "label": "期末在轨活跃 Starlink 卫星总颗数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY23A": {
+          "value": 5100,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "industry"
+        },
+        "FY24A": {
+          "value": 6850,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 9400,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "tag": "official"
+        }
+      },
+      "stub_realized_cell": {
+        "value": 8325,
+        "unit": "1",
+        "scale": 1,
+        "currency": null,
+        "measure_kind": "stock",
+        "precision": 0,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "tag": "official",
+        "note": "2026-09-30 >11,100 active satellites in LEO (8,325 + 2,775 Q4 base)"
+      },
+      "stub_remainder_expr": "2775 + 0.25 * (annual_sats_deployed - d_initial_active_sats * (d_one_year_step / d_sat_useful_life_years))",
+      "forecast_expr": "max(1200, lag(in_orbit_active_sats, 1, initial=d_initial_active_sats) * (1 - d_one_year_step / d_sat_useful_life_years) + annual_sats_deployed)",
+      "mechanism": "在轨活跃星 = 上期活跃星 × (1 - 1/卫星寿命) + 当期新入轨星数；若助推器复用=1 致新发断流，在轨星座按 ~20%/年自然离轨衰减！",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY"
+    },
+    {
+      "id": "constellation_max_subscribers_m",
+      "kind": "series",
+      "label": "在轨星座物理总带宽可支撑宽带用户容量上限（百万户）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1000000,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {},
+      "forecast_expr": "in_orbit_active_sats * d_subs_per_active_sat_m",
+      "mechanism": "在轨活跃卫星数 × 单星并发容量上限，构成 c_effective_starlink_subscribers 的硬物理天花板。",
       "source_id": "SRC-SPCX-ZHESHANG-2607"
     },
     {
@@ -248,15 +319,15 @@
         }
       },
       "stub_realized_cell": {
-        "value": 3.83,
+        "value": 3.832,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
         "tag": "official",
-        "note": "9M26A Space CapEx: Q1 1.05 + Q2 1.17 + Q3 1.61 = $3.83B"
+        "note": "10-Q Note 18 9M26 Space CapEx $3,832M"
       },
       "stub_remainder_expr": "d_space_q4_stub_capex_b",
       "forecast_expr": "where(period_year >= d_starship_v3_commercial_year, d_space_capex_post_starship_b, d_space_capex_pre_starship_b)",
@@ -311,15 +382,15 @@
         }
       },
       "stub_realized_cell": {
-        "value": 4.24,
+        "value": 4.242,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
         "tag": "official",
-        "note": "9M26A Connectivity CapEx: Q1 1.33 + Q2 1.37 + Q3 1.54 = $4.24B"
+        "note": "10-Q Note 18 9M26 Connectivity CapEx $4,242M"
       },
       "stub_remainder_expr": "0.25 * (annual_sats_deployed * d_sat_unit_mfg_cost_m + internal_starlink_launches * d_f9_marginal_ops_cost_m)",
       "forecast_expr": "annual_sats_deployed * d_sat_unit_mfg_cost_m + internal_launch_capitalized_cost_b",
@@ -372,15 +443,15 @@
         }
       },
       "stub_realized_cell": {
-        "value": 39.99,
+        "value": 39.995,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
         "tag": "official",
-        "note": "9M26A SI CapEx: Q1 7.72 + Q2 15.83 + Q3 16.44 = $39.99B"
+        "note": "10-Q Note 18 9M26 SI CapEx $39,995M"
       },
       "stub_remainder_expr": "max(d_ai_q4_min_capex_b, max(0, d_ai_compute_gw - d_ai_stub_anchor_gw) * d_ai_capex_per_new_gw_b + d_ai_q4_committed_capex_b)",
       "forecast_expr": "max(0, diff(d_ai_compute_gw, 1)) * d_ai_capex_per_new_gw_b + d_ai_compute_gw * (d_ai_capex_per_new_gw_b * 0.14)",
@@ -442,9 +513,21 @@
       "currency": "USD",
       "measure_kind": "flow",
       "historical_cells": {},
-      "forecast_expr": "vintage(conn_sat_capex, d_sat_useful_life_years, 15)",
-      "mechanism": "固定 15 年跨度直线折旧卷积核，拖动卫星在轨寿命滑块实时响应且 DAG 拓扑不变。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "forecast_expr": "vintage(conn_sat_capex, d_sat_useful_life_years, 15, d_anchor_ppe_sat_b, d_anchor_rem_factor_sat)",
+      "mechanism": "B5 单一真相源：统一 2026-09-30 $10.188B 存量在轨卫星净值与后续新增星座 Cohort，S5 与三表利润表 100% 同源。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "stub_realized_cell": {
+        "value": 2.574,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "tag": "official",
+        "note": "10-Q Note 18 9M26 Connectivity PP&E D&A $2,574M"
+      },
+      "stub_remainder_expr": "vintage(conn_sat_capex, d_sat_useful_life_years, 15, d_anchor_ppe_sat_b, d_anchor_rem_factor_sat)"
     },
     {
       "id": "vintage_da_ai_gpu",
@@ -456,9 +539,21 @@
       "currency": "USD",
       "measure_kind": "flow",
       "historical_cells": {},
-      "forecast_expr": "vintage(si_ai_capex, d_gpu_useful_life_years, 15)",
-      "mechanism": "捕捉 2025–2027 巨额算力 CapEx 形成的折旧洪峰。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "forecast_expr": "vintage(si_ai_capex, d_gpu_useful_life_years, 15, d_anchor_ppe_ai_b, d_anchor_rem_factor_ai)",
+      "mechanism": "B5 单一真相源：统一 2026-09-30 $58.995B 存量超算集群净值与新增算力 CapEx Cohort，拖动 GPU 折旧年限同步联动存量与增量折旧。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "stub_realized_cell": {
+        "value": 5.332,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "tag": "official",
+        "note": "10-Q Note 5 & Note 18 9M26 SI PP&E D&A = $5,851M total SI D&A - $519M intangible amort = $5,332M"
+      },
+      "stub_remainder_expr": "vintage(si_ai_capex, d_gpu_useful_life_years, 15, d_anchor_ppe_ai_b, d_anchor_rem_factor_ai)"
     },
     {
       "id": "vintage_da_space_facilities",
@@ -470,9 +565,21 @@
       "currency": "USD",
       "measure_kind": "flow",
       "historical_cells": {},
-      "forecast_expr": "vintage(space_facilities_capex, d_facility_useful_life_years, 25)",
-      "mechanism": "长周期基础设施 20 年基准折旧队列。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "forecast_expr": "vintage(space_facilities_capex, d_facility_useful_life_years, 25, d_anchor_ppe_space_b, d_anchor_rem_factor_space)",
+      "mechanism": "B5 单一真相源：统一 2026-09-30 $20.300B 存量发射场/厂房净值与后续土建 CapEx Cohort。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "stub_realized_cell": {
+        "value": 0.509,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "tag": "official",
+        "note": "10-Q Note 18 9M26 Space PP&E D&A $509M"
+      },
+      "stub_remainder_expr": "vintage(space_facilities_capex, d_facility_useful_life_years, 25, d_anchor_ppe_space_b, d_anchor_rem_factor_space)"
     }
   ]
 }

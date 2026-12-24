@@ -1,41 +1,44 @@
+import { ModelEvaluationResult } from '../engine/compiler.js';
+import { FormulaCompileError } from '../engine/quantity.js';
+import { cellConstrained, cellNa, cellOk, TaggedCell } from '../engine/types.js';
 import { CellMetadata } from '../schema/cell.js';
 import { AccountingProfile, MetaJson } from '../schema/meta.js';
-import { AccountingShard } from '../schema/model.js';
-import { ModelEvaluationResult } from '../engine/compiler.js';
-import { cellConstrained, cellNa, cellOk, TaggedCell } from '../engine/types.js';
+import { AccountingShard, AnyModelNode } from '../schema/model.js';
 
 /**
  * Built-in Minimal Complete 3-Statement Accounting Kernel (A-09 & A-15):
- * - Packs ONLY provide physical business drivers (segment revenues, cash costs, asset CapEx, WC days);
- *   ALL accounting identities, interest, NOL carryforwards, depreciation roll-forwards, SBC 4-way linkage,
- *   US_GAAP vs IFRS_HKFRS16 lease cash-flow classification, and Balance Sheet balancing are computed here.
- * - Strict rules:
- *   1. Interest income/expense strictly on OPENING balances (zero contemporaneous loop),
- *      with penalty overdraft interest on negative opening cash;
- *   2. Automatic NOL carryforward stock accumulation in loss years & statutory capped offset in profit years;
- *   3. Cash is the SOLE balancing item (zero automatic revolver or min-cash plug; cash < 0 emits
- *      constrained("funding_gap") with exact external funding needed);
- *   4. SBC 4-way linkage (P&L expense, GAAP OCF add-back, Equity APIC credit, disclosure memo);
- *   5. Lease cash flows strictly follow AccountingProfile (US_GAAP operating lease in OCF vs
- *      IFRS_HKFRS16 lease principal repayment in CFF);
- *   6. Missing historical items stay explicitly na("undisclosed"), never 0.
+ * - Enforces strict unit, currency, and scale matching between DSL nodes and accounting.json (I2);
+ * - Consumes unified asset-pool vintage() D&A nodes directly from DSL (single source of truth with S5, B5);
+ * - Uses Pack-declared sbc_expense_split across COGS / R&D / SG&A (zero hardcoded 60/40, I1);
+ * - Maintains BOTH 100% closed post-anchor stub step Cash Flow AND 100% closed Full-Year Cash Flow (B4);
+ * - Explicitly tracks Other Operating Income/Restructuring inside EBIT and Minority Interest (NCI)
+ *   across IS and BS Equity so S4 Sankey & Segment Profit Waterfall close with ZERO residual plug (B3, I4).
  */
 
 export interface SegmentPnlBreakdown {
   readonly segmentId: string;
   readonly label: string;
+  readonly isIntersegmentSupplier: boolean;
   readonly includeInCarveout: boolean;
   readonly revenue: number;
+  readonly externalRevenue: number;
   readonly cashCogs: number;
   readonly daInCogs: number;
+  readonly sbcInCogs: number;
   readonly gaapCogs: number;
   readonly grossProfit: number;
   readonly cashRd: number;
+  readonly sbcInRd: number;
+  readonly gaapRd: number;
   readonly cashSga: number;
   readonly daInOpex: number;
+  readonly sbcInSga: number;
+  readonly gaapSga: number;
+  readonly otherOperatingIncomeNet: number;
   readonly sbcExpense: number;
   readonly operatingIncome: number;
   readonly capex: number;
+  readonly workingCapitalCashChange: number;
 }
 
 export interface IncomeStatement {
@@ -45,6 +48,7 @@ export interface IncomeStatement {
   readonly rdExpense: TaggedCell;
   readonly sgaExpense: TaggedCell;
   readonly impairmentExpense: TaggedCell;
+  readonly otherOperatingIncomeNet: TaggedCell;
   readonly operatingIncome: TaggedCell;
   readonly interestIncome: TaggedCell;
   readonly interestExpense: TaggedCell;
@@ -54,6 +58,8 @@ export interface IncomeStatement {
   readonly ebt: TaggedCell;
   readonly incomeTaxExpense: TaggedCell;
   readonly netIncome: TaggedCell;
+  readonly minorityInterestIncome: TaggedCell;
+  readonly netIncomeAttributableToParent: TaggedCell;
   // Disclosure & non-cash breakdown memos
   readonly daPpe: TaggedCell;
   readonly amortIntangibles: TaggedCell;
@@ -91,6 +97,7 @@ export interface BalanceSheet {
   readonly paidInCapitalAndApic: TaggedCell;
   readonly retainedEarnings: TaggedCell;
   readonly otherEquityAndOci: TaggedCell;
+  readonly nonControllingInterest: TaggedCell;
   readonly totalEquity: TaggedCell;
 
   // Memos
@@ -99,6 +106,10 @@ export interface BalanceSheet {
 }
 
 export interface CashFlowStatement {
+  readonly openingCash: TaggedCell;
+  readonly closingCash: TaggedCell;
+  readonly cashFlowBasisRestrictedOffset: number;
+
   readonly netIncome: TaggedCell;
   readonly daAddBack: TaggedCell;
   readonly impairmentAddBack: TaggedCell;
@@ -107,17 +118,20 @@ export interface CashFlowStatement {
   readonly usGaapLeasePrincipalAdjustment: TaggedCell;
   readonly gaapOcf: TaggedCell;
 
-  readonly capex: TaggedCell; // Positive number representing capital expenditure Magnitude
+  readonly capex: TaggedCell; // Positive magnitude
   readonly intangiblesAcquisitions: TaggedCell;
-  readonly cfiTotal: TaggedCell; // Signed net investing cash flow (typically negative)
+  readonly otherInvestingCashFlow: TaggedCell;
+  readonly cfiTotal: TaggedCell; // Signed net investing cash flow
 
   readonly debtIssued: TaggedCell;
   readonly debtRepaid: TaggedCell;
   readonly equityIssued: TaggedCell;
   readonly dividendsPaid: TaggedCell;
   readonly ifrsLeasePrincipalPaid: TaggedCell;
+  readonly otherFinancingCashFlow: TaggedCell;
   readonly cffTotal: TaggedCell; // Signed net financing cash flow
 
+  readonly fxEffectOnCash: TaggedCell;
   readonly netCashChange: TaggedCell;
   readonly freeCashFlow: TaggedCell; // GAAP OCF - CapEx
 }
@@ -131,9 +145,15 @@ export interface PostAnchorStepMetrics {
   readonly segmentBreakdowns: readonly SegmentPnlBreakdown[];
   readonly intersegmentRevenueElim: number;
   readonly intersegmentCogsElim: number;
+  readonly corporateUnallocatedEbitAdjustment: number;
   readonly assetClassCapex: Readonly<Record<string, number>>;
   readonly assetClassDa: Readonly<Record<string, number>>;
-  readonly existingPpeDa: number;
+}
+
+export interface ProductLineGrossProfitEntry {
+  readonly segmentId: string;
+  readonly label: string;
+  readonly grossProfit: number;
 }
 
 export interface AccountingPeriodOutput {
@@ -141,6 +161,11 @@ export interface AccountingPeriodOutput {
   readonly isHistorical: boolean;
   readonly isStubPeriod: boolean;
   readonly hasFullBalanceSheetAnchor: boolean;
+  readonly profitWaterfallMode: 'segment_ebit' | 'product_line_gross_profit_bridge';
+  readonly segmentEbitDisclosed: boolean;
+  readonly undisclosedSegmentIds: readonly string[];
+  readonly productLineGrossProfits: readonly ProductLineGrossProfitEntry[];
+  readonly corporateUnallocatedEbitAdjustment: number;
   readonly incomeStatement: IncomeStatement;
   readonly balanceSheet: BalanceSheet;
   readonly cashFlow: CashFlowStatement;
@@ -190,6 +215,7 @@ export interface NumericBalanceSheetState {
   paidInCapitalAndApic: number;
   retainedEarnings: number;
   otherEquityAndOci: number;
+  nonControllingInterest: number;
   totalEquity: number;
 
   nolBalance: number;
@@ -202,6 +228,7 @@ export interface NumericStepPnl {
   rdExpense: number;
   sgaExpense: number;
   impairmentExpense: number;
+  otherOperatingIncomeNet: number;
   operatingIncome: number;
   interestIncome: number;
   debtInterestExpense: number;
@@ -213,6 +240,8 @@ export interface NumericStepPnl {
   nolAdded: number;
   incomeTaxExpense: number;
   netIncome: number;
+  minorityInterestIncome: number;
+  netIncomeAttributableToParent: number;
   daPpe: number;
   amortIntangibles: number;
   amortRou: number;
@@ -236,7 +265,10 @@ export interface NumericStepCf {
   freeCashFlow: number;
 }
 
-function cellMetaToTagged(c: CellMetadata): TaggedCell {
+function cellMetaToTagged(c: CellMetadata | undefined, fallbackZero: boolean = false): TaggedCell {
+  if (!c) {
+    return fallbackZero ? cellOk(0) : cellNa('undisclosed');
+  }
   if (c.value === null) {
     return cellNa(c.na_reason ?? 'undisclosed');
   }
@@ -250,10 +282,111 @@ function requireAnchorNumber(c: CellMetadata, name: string): number {
   return c.value;
 }
 
-interface CohortRecord {
-  readonly amount: number;
-  /** Cumulative life fraction already depreciated prior to current period */
-  consumedYears: number;
+/**
+ * Enforces strict unit, currency, and scale matching between DSL nodes and accounting.json (I2 & N6).
+ * Prevents any $M (1e6) or 万元 (1e4) node from silently entering a $B (1e9) or 亿元 (1e8) accounting kernel!
+ */
+export function validateAccountingNodeBindings(
+  acc: AccountingShard,
+  getNodeSpec: (nodeId: string) => Pick<Exclude<AnyModelNode, { kind: 'qualitative' }>, 'id' | 'unit' | 'scale' | 'currency'> | undefined,
+): void {
+  const checkMonetary = (nodeId: string | undefined, role: string) => {
+    if (!nodeId) return;
+    const spec = getNodeSpec(nodeId);
+    if (!spec) {
+      throw new FormulaCompileError(
+        'unknown_accounting_node',
+        `accounting.json (${role}) 引用了不存在的定量节点 "${nodeId}"`,
+      );
+    }
+    if (
+      spec.unit !== 'currency' ||
+      spec.currency !== acc.currency ||
+      Math.abs(spec.scale - acc.monetary_scale) > 1e-6
+    ) {
+      throw new FormulaCompileError(
+        'accounting_unit_scale_mismatch',
+        `会计内核量纲/币种不匹配 (${role} -> "${nodeId}"): 节点声明为 unit="${spec.unit}", currency="${spec.currency}", scale=${spec.scale}，但 accounting.json 要求 currency="${acc.currency}", monetary_scale=${acc.monetary_scale}`,
+      );
+    }
+  };
+
+  const checkNonMonetary = (
+    nodeId: string | undefined,
+    allowedUnits: readonly string[],
+    role: string,
+  ) => {
+    if (!nodeId) return;
+    const spec = getNodeSpec(nodeId);
+    if (!spec) {
+      throw new FormulaCompileError(
+        'unknown_accounting_node',
+        `accounting.json (${role}) 引用了不存在的定量节点 "${nodeId}"`,
+      );
+    }
+    if (spec.currency !== null || Math.abs(spec.scale - 1) > 1e-6 || !allowedUnits.includes(spec.unit)) {
+      throw new FormulaCompileError(
+        'accounting_unit_scale_mismatch',
+        `会计内核参数量纲不匹配 (${role} -> "${nodeId}"): 期望无币种 unit∈[${allowedUnits.join(',')}] scale=1，实际为 unit="${spec.unit}", currency="${spec.currency}", scale=${spec.scale}`,
+      );
+    }
+  };
+
+  for (const seg of acc.segments) {
+    checkMonetary(seg.revenue_node_id, `segments[${seg.id}].revenue_node_id`);
+    checkMonetary(seg.cash_cogs_node_id, `segments[${seg.id}].cash_cogs_node_id`);
+    checkMonetary(seg.cash_rd_node_id, `segments[${seg.id}].cash_rd_node_id`);
+    checkMonetary(seg.cash_sga_node_id, `segments[${seg.id}].cash_sga_node_id`);
+    checkMonetary(seg.sbc_node_id, `segments[${seg.id}].sbc_node_id`);
+  }
+
+  checkMonetary(acc.eliminations.intersegment_revenue_elim_node_id, 'eliminations.intersegment_revenue');
+  checkMonetary(acc.eliminations.intersegment_cogs_elim_node_id, 'eliminations.intersegment_cogs');
+
+  for (const ac of acc.asset_classes) {
+    checkMonetary(ac.capex_node_id, `asset_classes[${ac.id}].capex_node_id`);
+    checkMonetary(ac.da_node_id, `asset_classes[${ac.id}].da_node_id`);
+    checkNonMonetary(ac.useful_life_node_id, ['year', 'years', '1'], `asset_classes[${ac.id}].useful_life`);
+  }
+
+  checkNonMonetary(acc.working_capital.dso_node_id, ['day', 'days', '1'], 'working_capital.dso');
+  checkNonMonetary(acc.working_capital.dio_node_id, ['day', 'days', '1'], 'working_capital.dio');
+  checkNonMonetary(acc.working_capital.dpo_node_id, ['day', 'days', '1'], 'working_capital.dpo');
+
+  checkNonMonetary(acc.tax_and_interest.effective_tax_rate_node_id, ['%'], 'tax_and_interest.effective_tax_rate');
+  checkNonMonetary(acc.tax_and_interest.cash_yield_rate_node_id, ['%'], 'tax_and_interest.cash_yield_rate');
+  checkNonMonetary(acc.tax_and_interest.debt_interest_rate_node_id, ['%'], 'tax_and_interest.debt_interest_rate');
+  checkNonMonetary(acc.tax_and_interest.penalty_overdraft_rate_node_id, ['%'], 'tax_and_interest.penalty_rate');
+  checkMonetary(acc.tax_and_interest.other_operating_income_node_id, 'tax_and_interest.other_operating_income');
+  checkMonetary(acc.tax_and_interest.other_non_op_income_node_id, 'tax_and_interest.other_non_op_income');
+  checkMonetary(acc.tax_and_interest.minority_interest_node_id, 'tax_and_interest.minority_interest');
+
+  const checkRoll = (roll: AccountingShard['bridge_items']['deferred_revenue']['roll'], where: string) => {
+    if (roll.mode === 'ratio_of') {
+      checkMonetary(roll.driver_node_id, `${where}.driver_node_id`);
+    } else if (roll.mode === 'schedule') {
+      checkMonetary(roll.additions_node_id, `${where}.additions_node_id`);
+      checkMonetary(roll.reductions_node_id, `${where}.reductions_node_id`);
+    }
+  };
+  checkRoll(acc.bridge_items.intangibles_goodwill.roll, 'bridge_items.intangibles_goodwill');
+  checkRoll(acc.bridge_items.deferred_revenue.roll, 'bridge_items.deferred_revenue');
+  checkRoll(acc.bridge_items.lease_rou_and_liab.roll, 'bridge_items.lease_rou_and_liab');
+  checkRoll(acc.bridge_items.sbc.roll, 'bridge_items.sbc');
+  checkRoll(acc.bridge_items.financing_and_dividends.roll, 'bridge_items.financing_and_dividends');
+
+  const fin = acc.bridge_items.financing_and_dividends;
+  checkMonetary(fin.debt_issuance_node_id, 'financing.debt_issuance');
+  checkMonetary(fin.debt_repayment_node_id, 'financing.debt_repayment');
+  checkMonetary(fin.equity_issuance_node_id, 'financing.equity_issuance');
+  checkMonetary(fin.dividends_paid_node_id, 'financing.dividends_paid');
+}
+
+interface SegmentWcState {
+  ar: number;
+  inv: number;
+  ap: number;
+  defRev: number;
 }
 
 /**
@@ -264,6 +397,9 @@ export function runAccountingKernel(
   acc: AccountingShard,
   modelEval: ModelEvaluationResult,
 ): AccountingKernelResult {
+  // Enforce strict unit/currency/scale validation on every referenced node (I2 & N6)
+  validateAccountingNodeBindings(acc, (nodeId) => modelEval.nodeMetaById.get(nodeId)?.node);
+
   const profile = meta.accounting_profile;
   const fiscalYears = meta.calendar.fiscal_years;
   const actualIdx = fiscalYears.indexOf(meta.calendar.actual_through);
@@ -271,19 +407,26 @@ export function runAccountingKernel(
   const stubIdx = stub ? fiscalYears.indexOf(stub.period_id) : -1;
 
   const anchorState = readAnchorBalanceSheet(acc);
+  const sbcSplit = acc.sbc_expense_split;
 
-  // Track post-anchor CapEx cohorts per asset class for exact straight-line vintage() roll-forward
-  const postAnchorCohorts = new Map<string, CohortRecord[]>();
-  for (const ac of acc.asset_classes) {
-    postAnchorCohorts.set(ac.id, []);
-  }
-  let remainingAnchorPpePool = anchorState.ppeNet;
+  // Restricted cash offset between Cash Flow Statement cash basis (e.g. ASC 230 Cash & Restricted Cash)
+  // and Balance Sheet unrestricted cash_and_equivalents (0 when identical, e.g. $2.092B for SpaceX)
+  const sr = acc.stub_realized_statements;
+  const restrictedCashCfOffset =
+    sr && sr.ending_cash_cf_basis.value !== null
+      ? sr.ending_cash_cf_basis.value - anchorState.cashAndEquivalents
+      : 0;
 
   let currentBs: NumericBalanceSheetState = { ...anchorState };
   const outputs: AccountingPeriodOutput[] = [];
   const byPeriod: Record<string, AccountingPeriodOutput> = {};
 
-  const readFlowForStep = (nodeId: string, periodId: string, isStub: boolean, remFrac: number): number => {
+  const readFlowForStep = (
+    nodeId: string,
+    periodId: string,
+    isStub: boolean,
+    remFrac: number,
+  ): number => {
     if (isStub) {
       const rem = modelEval.getStubRemainder(nodeId);
       if (rem !== null) {
@@ -298,6 +441,46 @@ export function runAccountingKernel(
   const readLevelAtPeriod = (nodeId: string, periodId: string): number => {
     return modelEval.getNumberOrNull(nodeId, periodId) ?? 0;
   };
+
+  // Initialize decoupled per-segment working capital balances at the Anchor BS date (B8.1)
+  // Using locked realized segment shares (invariant to forecast sliders!) so changing AI sliders
+  // NEVER alters Space or Connectivity opening working capital!
+  const segWcStates = new Map<string, SegmentWcState>();
+  const defRoll = acc.bridge_items.deferred_revenue.roll;
+  const segIds = acc.segments.map((s) => s.id);
+  const realizedSegMap = new Map((sr?.realized_segments ?? []).map((rs) => [rs.segment_id, rs]));
+  let anchorRevWeights: number[];
+  let anchorCogsWeights: number[];
+
+  if (realizedSegMap.size === acc.segments.length) {
+    const rRevs = acc.segments.map((s) => Math.max(0, realizedSegMap.get(s.id)?.revenue.value ?? 0));
+    const rCogs = acc.segments.map((s) => Math.max(0, realizedSegMap.get(s.id)?.gaap_cogs.value ?? 0));
+    const rRevSum = rRevs.reduce((a, b) => a + b, 0);
+    const rCogsSum = rCogs.reduce((a, b) => a + b, 0);
+    anchorRevWeights =
+      rRevSum > 0 ? rRevs.map((v) => v / rRevSum) : acc.segments.map(() => 1 / acc.segments.length);
+    anchorCogsWeights =
+      rCogsSum > 0 ? rCogs.map((v) => v / rCogsSum) : anchorRevWeights;
+  } else {
+    anchorRevWeights = acc.segments.map(() => 1 / acc.segments.length);
+    anchorCogsWeights = anchorRevWeights;
+  }
+
+  acc.segments.forEach((seg, idx) => {
+    let defShare = anchorRevWeights[idx]!;
+    if (defRoll.mode === 'ratio_of') {
+      const matchIdx = acc.segments.findIndex((s) => s.revenue_node_id === defRoll.driver_node_id);
+      if (matchIdx !== -1) {
+        defShare = matchIdx === idx ? 1 : 0;
+      }
+    }
+    segWcStates.set(seg.id, {
+      ar: anchorState.accountsReceivable * anchorRevWeights[idx]!,
+      inv: anchorState.inventory * anchorCogsWeights[idx]!,
+      ap: anchorState.accountsPayable * anchorCogsWeights[idx]!,
+      defRev: anchorState.deferredRevenue * defShare,
+    });
+  });
 
   for (let t = 0; t < fiscalYears.length; t++) {
     const periodId = fiscalYears[t]!;
@@ -319,44 +502,56 @@ export function runAccountingKernel(
     const stepFraction = isStub ? stub.remaining_fraction : 1.0;
     const openingBs: NumericBalanceSheetState = { ...currentBs };
 
-    // 2a. Asset CapEx & exact vintage() cohort depreciation for the post-anchor step
+    // 2a. Unified Asset Pool CapEx & vintage() D&A directly from DSL nodes (B5 Single Source of Truth!)
     const assetClassCapex: Record<string, number> = {};
     const assetClassDa: Record<string, number> = {};
     let totalStepCapex = 0;
-    let totalVintageStepDa = 0;
+    let stepDaPpe = 0;
 
     for (const ac of acc.asset_classes) {
-      const capexStep = Math.max(0, readFlowForStep(ac.capex_node_id, periodId, isStub, stepFraction));
-      const rawLife = readLevelAtPeriod(ac.useful_life_node_id, periodId);
-      const lifeYears = Math.max(0.5, rawLife);
-      const cohorts = postAnchorCohorts.get(ac.id)!;
-      if (capexStep > 0) {
-        cohorts.push({ amount: capexStep, consumedYears: 0 });
-      }
-      // Enforce max_span window from asset class spec
-      const startIdx = Math.max(0, cohorts.length - ac.max_span);
-      let classDa = 0;
-      for (let ci = startIdx; ci < cohorts.length; ci++) {
-        const c = cohorts[ci]!;
-        const remainingLife = Math.max(0, lifeYears - c.consumedYears);
-        const usedThisStep = Math.min(stepFraction, remainingLife);
-        if (usedThisStep > 0) {
-          classDa += c.amount * (usedThisStep / lifeYears);
-          c.consumedYears += usedThisStep;
-        }
-      }
+      const capexStep = Math.max(
+        0,
+        readFlowForStep(ac.capex_node_id, periodId, isStub, stepFraction),
+      );
+      const classDa = Math.max(
+        0,
+        readFlowForStep(ac.da_node_id, periodId, isStub, stepFraction),
+      );
       assetClassCapex[ac.id] = capexStep;
       assetClassDa[ac.id] = classDa;
       totalStepCapex += capexStep;
-      totalVintageStepDa += classDa;
+      stepDaPpe += classDa;
     }
 
-    const scheduledExistingDa = acc.existing_ppe_da_by_period[periodId] ?? 0;
-    const existingPpeDa = Math.min(remainingAnchorPpePool, scheduledExistingDa);
-    remainingAnchorPpePool = Math.max(0, remainingAnchorPpePool - existingPpeDa);
-    const stepDaPpe = existingPpeDa + totalVintageStepDa;
+    // 2b. Eliminations & Working Capital days
+    const stepElimRev = acc.eliminations.intersegment_revenue_elim_node_id
+      ? readFlowForStep(
+          acc.eliminations.intersegment_revenue_elim_node_id,
+          periodId,
+          isStub,
+          stepFraction,
+        )
+      : 0;
+    const stepElimCogs = acc.eliminations.intersegment_cogs_elim_node_id
+      ? readFlowForStep(
+          acc.eliminations.intersegment_cogs_elim_node_id,
+          periodId,
+          isStub,
+          stepFraction,
+        )
+      : 0;
 
-    // 2b. Segment physical flows & eliminations
+    const dso = Math.max(0, readLevelAtPeriod(acc.working_capital.dso_node_id, periodId));
+    const dio = Math.max(0, readLevelAtPeriod(acc.working_capital.dio_node_id, periodId));
+    const dpo = Math.max(0, readLevelAtPeriod(acc.working_capital.dpo_node_id, periodId));
+
+    const supplierCount = Math.max(
+      1,
+      acc.segments.filter((s) => s.is_intersegment_supplier).length,
+    );
+    const hasExplicitSupplier = acc.segments.some((s) => s.is_intersegment_supplier);
+
+    // 2c. Segment physical flows, GAAP cost split, and decoupled segment NWC
     const segmentBreakdowns: SegmentPnlBreakdown[] = [];
     let stepGrossSegRev = 0;
     let stepCashCogs = 0;
@@ -366,16 +561,34 @@ export function runAccountingKernel(
     let stepCashSga = 0;
     let stepSbc = 0;
 
-    const assetSpecMap = new Map(acc.asset_classes.map((a) => [a.id, a]));
+    let sumClosingSegAr = 0;
+    let sumClosingSegInv = 0;
+    let sumClosingSegAp = 0;
+    let sumClosingSegDefRev = 0;
 
-    for (const seg of acc.segments) {
+    const assetSpecMap = new Map(acc.asset_classes.map((a) => [a.id, a]));
+    const defMatchSegIdx =
+      defRoll.mode === 'ratio_of'
+        ? acc.segments.findIndex((s) => s.revenue_node_id === defRoll.driver_node_id)
+        : -1;
+
+    for (let sIdx = 0; sIdx < acc.segments.length; sIdx++) {
+      const seg = acc.segments[sIdx]!;
       const rev = readFlowForStep(seg.revenue_node_id, periodId, isStub, stepFraction);
       const cCogs = readFlowForStep(seg.cash_cogs_node_id, periodId, isStub, stepFraction);
       const cRd = readFlowForStep(seg.cash_rd_node_id, periodId, isStub, stepFraction);
       const cSga = readFlowForStep(seg.cash_sga_node_id, periodId, isStub, stepFraction);
       const sbc = readFlowForStep(seg.sbc_node_id, periodId, isStub, stepFraction);
 
-      let segDaCogs = existingPpeDa * seg.existing_da_weight;
+      const elimShare = hasExplicitSupplier
+        ? seg.is_intersegment_supplier
+          ? 1 / supplierCount
+          : 0
+        : 1 / segIds.length;
+      const extRev = rev + stepElimRev * elimShare;
+      const extCashCogs = cCogs + stepElimCogs * elimShare;
+
+      let segDaCogs = 0;
       let segDaOpex = 0;
       let segCapex = 0;
       for (const aid of seg.da_allocation_asset_ids) {
@@ -387,25 +600,78 @@ export function runAccountingKernel(
         segCapex += assetClassCapex[aid] ?? 0;
       }
 
-      const gaapCogs = cCogs + segDaCogs;
+      const sbcInCogs = sbc * sbcSplit.cogs;
+      const sbcInRd = sbc * sbcSplit.rd;
+      const sbcInSga = sbc - sbcInCogs - sbcInRd;
+
+      const gaapCogs = cCogs + segDaCogs + sbcInCogs;
       const gp = rev - gaapCogs;
-      const ebit = gp - cRd - cSga - segDaOpex - sbc;
+      const gaapRd = cRd + sbcInRd;
+      const gaapSga = cSga + segDaOpex + sbcInSga;
+      const ebit = gp - gaapRd - gaapSga;
+
+      // Per-segment decoupled working capital roll-forward
+      const prevSegWc = segWcStates.get(seg.id)!;
+      const annSegExtRev = extRev / stepFraction;
+      const annSegExtCashCogs = Math.max(0, extCashCogs) / stepFraction;
+      const closeSegAr = annSegExtRev * (dso / 365);
+      const closeSegInv = annSegExtCashCogs * (dio / 365);
+      const closeSegAp = annSegExtCashCogs * (dpo / 365);
+      let closeSegDefRev = prevSegWc.defRev;
+      if (defRoll.mode === 'ratio_of') {
+        if (defMatchSegIdx !== -1) {
+          closeSegDefRev =
+            defMatchSegIdx === sIdx
+              ? Math.max(0, readLevelAtPeriod(defRoll.driver_node_id, periodId) * defRoll.anchor_ratio)
+              : 0;
+        } else {
+          // Consolidated revenue driver: decompose linearly across external segment revenues
+          closeSegDefRev = Math.max(0, annSegExtRev * defRoll.anchor_ratio);
+        }
+      }
+
+      const segWcChange =
+        -(closeSegAr - prevSegWc.ar) -
+        (closeSegInv - prevSegWc.inv) +
+        (closeSegAp - prevSegWc.ap) +
+        (closeSegDefRev - prevSegWc.defRev);
+
+      segWcStates.set(seg.id, {
+        ar: closeSegAr,
+        inv: closeSegInv,
+        ap: closeSegAp,
+        defRev: closeSegDefRev,
+      });
+
+      sumClosingSegAr += closeSegAr;
+      sumClosingSegInv += closeSegInv;
+      sumClosingSegAp += closeSegAp;
+      sumClosingSegDefRev += closeSegDefRev;
 
       segmentBreakdowns.push({
         segmentId: seg.id,
         label: seg.label,
+        isIntersegmentSupplier: seg.is_intersegment_supplier,
         includeInCarveout: seg.include_in_carveout,
         revenue: rev,
+        externalRevenue: extRev,
         cashCogs: cCogs,
         daInCogs: segDaCogs,
+        sbcInCogs,
         gaapCogs,
         grossProfit: gp,
         cashRd: cRd,
+        sbcInRd,
+        gaapRd,
         cashSga: cSga,
         daInOpex: segDaOpex,
+        sbcInSga,
+        gaapSga,
+        otherOperatingIncomeNet: 0,
         sbcExpense: sbc,
         operatingIncome: ebit,
         capex: segCapex,
+        workingCapitalCashChange: segWcChange,
       });
 
       stepGrossSegRev += rev;
@@ -417,17 +683,10 @@ export function runAccountingKernel(
       stepSbc += sbc;
     }
 
-    const stepElimRev = acc.eliminations.intersegment_revenue_elim_node_id
-      ? readFlowForStep(acc.eliminations.intersegment_revenue_elim_node_id, periodId, isStub, stepFraction)
-      : 0;
-    const stepElimCogs = acc.eliminations.intersegment_cogs_elim_node_id
-      ? readFlowForStep(acc.eliminations.intersegment_cogs_elim_node_id, periodId, isStub, stepFraction)
-      : 0;
-
     const stepRevenue = stepGrossSegRev + stepElimRev;
     const stepNetCashCogs = stepCashCogs + stepElimCogs;
 
-    // 2c. Bridge Items: Intangibles & Goodwill, Leases (US_GAAP vs IFRS_HKFRS16)
+    // 2d. Bridge Items: Intangibles & Goodwill, Leases (US_GAAP vs IFRS_HKFRS16)
     const igRoll = acc.bridge_items.intangibles_goodwill.roll;
     let stepIntangiblesAcq = 0;
     let stepAmortIntangibles = 0;
@@ -445,7 +704,8 @@ export function runAccountingKernel(
         );
       }
     }
-    const closingIntangibles = openingBs.intangiblesAndGoodwill + stepIntangiblesAcq - stepAmortIntangibles;
+    const closingIntangibles =
+      openingBs.intangiblesAndGoodwill + stepIntangiblesAcq - stepAmortIntangibles;
 
     const leaseCfg = acc.bridge_items.lease_rou_and_liab;
     const stepLeaseAdditions = leaseCfg.annual_new_lease_additions * stepFraction;
@@ -457,32 +717,49 @@ export function runAccountingKernel(
       openingBs.leaseRouAssets + stepLeaseAdditions,
       leaseCfg.annual_lease_principal_payment * stepFraction,
     );
-    const stepLeaseInterest = openingBs.leaseLiabilities * leaseCfg.lease_interest_rate * stepFraction;
+    const stepLeaseInterest =
+      openingBs.leaseLiabilities * leaseCfg.lease_interest_rate * stepFraction;
 
     const closingRou = openingBs.leaseRouAssets + stepLeaseAdditions - stepAmortRou;
-    const closingLeaseLiab = openingBs.leaseLiabilities + stepLeaseAdditions - stepLeasePrincipalPaid;
+    const closingLeaseLiab =
+      openingBs.leaseLiabilities + stepLeaseAdditions - stepLeasePrincipalPaid;
 
-    // Under US_GAAP, single operating lease cost (ROU amort + lease interest) sits inside SGA/EBIT;
-    // Under IFRS_HKFRS16, ROU amort sits inside SGA/EBIT while lease interest sits in Finance Costs below EBIT.
     const leaseOpexInEbit =
       profile === 'US_GAAP' ? stepAmortRou + stepLeaseInterest : stepAmortRou;
     const leaseFinanceInterestBelowEbit = profile === 'IFRS_HKFRS16' ? stepLeaseInterest : 0;
 
-    const stepGaapCogs = stepNetCashCogs + stepDaInCogs;
+    const stepSbcInCogs = stepSbc * sbcSplit.cogs;
+    const stepSbcInRd = stepSbc * sbcSplit.rd;
+    const stepSbcInSga = stepSbc - stepSbcInCogs - stepSbcInRd;
+
+    const stepGaapCogs = stepNetCashCogs + stepDaInCogs + stepSbcInCogs;
     const stepGrossProfit = stepRevenue - stepGaapCogs;
-    // Split total SBC across R&D (60%) and SGA (40%) for GAAP line display while preserving exact sum
-    const sbcInRd = stepSbc * 0.6;
-    const sbcInSga = stepSbc - sbcInRd;
-    const stepGaapRd = stepCashRd + sbcInRd;
-    const stepGaapSga = stepCashSga + sbcInSga + stepDaInOpex + stepAmortIntangibles + leaseOpexInEbit;
-    const stepOperatingIncome = stepGrossProfit - stepGaapRd - stepGaapSga;
+    const stepGaapRd = stepCashRd + stepSbcInRd;
+    const stepGaapSga =
+      stepCashSga + stepSbcInSga + stepDaInOpex + stepAmortIntangibles + leaseOpexInEbit;
+    const stepOtherOperatingIncome = acc.tax_and_interest.other_operating_income_node_id
+      ? readFlowForStep(
+          acc.tax_and_interest.other_operating_income_node_id,
+          periodId,
+          isStub,
+          stepFraction,
+        )
+      : 0;
+    const stepOperatingIncome =
+      stepGrossProfit - stepGaapRd - stepGaapSga + stepOtherOperatingIncome;
+    const corporateUnallocatedEbitAdjustment =
+      stepOtherOperatingIncome - stepAmortIntangibles - leaseOpexInEbit;
 
-    // 2d. Strictly Opening-Balance Interest & Penalty Overdraft Interest (zero contemporaneous loop!)
-    const cashYieldRate = readLevelAtPeriod(acc.tax_and_interest.cash_yield_rate_node_id, periodId) / 100;
-    const debtIntRate = readLevelAtPeriod(acc.tax_and_interest.debt_interest_rate_node_id, periodId) / 100;
-    const penaltyRate = readLevelAtPeriod(acc.tax_and_interest.penalty_overdraft_rate_node_id, periodId) / 100;
+    // 2e. Strictly Opening-Balance Interest & Penalty Overdraft Interest (zero contemporaneous loop!)
+    const cashYieldRate =
+      readLevelAtPeriod(acc.tax_and_interest.cash_yield_rate_node_id, periodId) / 100;
+    const debtIntRate =
+      readLevelAtPeriod(acc.tax_and_interest.debt_interest_rate_node_id, periodId) / 100;
+    const penaltyRate =
+      readLevelAtPeriod(acc.tax_and_interest.penalty_overdraft_rate_node_id, periodId) / 100;
 
-    const openingInvestableCash = Math.max(0, openingBs.cashAndEquivalents) + openingBs.shortTermInvestments;
+    const openingInvestableCash =
+      Math.max(0, openingBs.cashAndEquivalents) + openingBs.shortTermInvestments;
     const openingNegativeCashGap = Math.max(0, -openingBs.cashAndEquivalents);
     const openingTotalDebtPrincipal = openingBs.notesAndBankDebt + openingBs.saleLeasebackDebt;
 
@@ -490,7 +767,12 @@ export function runAccountingKernel(
     const stepDebtInterest = openingTotalDebtPrincipal * debtIntRate * stepFraction;
     const stepPenaltyInterest = openingNegativeCashGap * penaltyRate * stepFraction;
     const stepOtherNonOp = acc.tax_and_interest.other_non_op_income_node_id
-      ? readFlowForStep(acc.tax_and_interest.other_non_op_income_node_id, periodId, isStub, stepFraction)
+      ? readFlowForStep(
+          acc.tax_and_interest.other_non_op_income_node_id,
+          periodId,
+          isStub,
+          stepFraction,
+        )
       : 0;
 
     const stepEbt =
@@ -501,7 +783,7 @@ export function runAccountingKernel(
       leaseFinanceInterestBelowEbit +
       stepOtherNonOp;
 
-    // 2e. NOL Carryforward Stock & Income Tax
+    // 2f. NOL Carryforward Stock, Income Tax & Minority Interest (NCI)
     const effTaxRate = Math.max(
       0,
       readLevelAtPeriod(acc.tax_and_interest.effective_tax_rate_node_id, periodId) / 100,
@@ -519,23 +801,23 @@ export function runAccountingKernel(
     }
     const closingNol = openingBs.nolBalance + nolAdded - nolUtilized;
     const stepNetIncome = stepEbt - stepIncomeTax;
+    const stepMinorityInterest = acc.tax_and_interest.minority_interest_node_id
+      ? readFlowForStep(
+          acc.tax_and_interest.minority_interest_node_id,
+          periodId,
+          isStub,
+          stepFraction,
+        )
+      : 0;
+    const stepParentNetIncome = stepNetIncome - stepMinorityInterest;
 
-    // 2f. Working Capital & Deferred Revenue Bridge
-    const annualizedRev = stepRevenue / stepFraction;
-    const annualizedCashCogs = Math.max(0, stepNetCashCogs) / stepFraction;
-    const dso = Math.max(0, readLevelAtPeriod(acc.working_capital.dso_node_id, periodId));
-    const dio = Math.max(0, readLevelAtPeriod(acc.working_capital.dio_node_id, periodId));
-    const dpo = Math.max(0, readLevelAtPeriod(acc.working_capital.dpo_node_id, periodId));
-
-    const closingAr = annualizedRev * (dso / 365);
-    const closingInv = annualizedCashCogs * (dio / 365);
-    const closingAp = annualizedCashCogs * (dpo / 365);
-
-    let closingDefRev = openingBs.deferredRevenue;
-    const defRoll = acc.bridge_items.deferred_revenue.roll;
-    if (defRoll.mode === 'ratio_of') {
-      const driverAnnual = readLevelAtPeriod(defRoll.driver_node_id, periodId);
-      closingDefRev = Math.max(0, driverAnnual * defRoll.anchor_ratio);
+    // 2g. Consolidated Working Capital & Deferred Revenue Bridge (reconciled with segment WC)
+    const closingAr = sumClosingSegAr;
+    const closingInv = sumClosingSegInv;
+    const closingAp = sumClosingSegAp;
+    let closingDefRev = sumClosingSegDefRev;
+    if (defRoll.mode === 'flat') {
+      closingDefRev = openingBs.deferredRevenue;
     } else if (defRoll.mode === 'schedule') {
       const add = defRoll.additions_node_id
         ? readFlowForStep(defRoll.additions_node_id, periodId, isStub, stepFraction)
@@ -552,7 +834,7 @@ export function runAccountingKernel(
     const deltaDefRev = closingDefRev - openingBs.deferredRevenue;
     const wcCashChange = -deltaAr - deltaInv + deltaAp + deltaDefRev;
 
-    // 2g. Financing & Dividends Bridge
+    // 2h. Financing & Dividends Bridge
     const finCfg = acc.bridge_items.financing_and_dividends;
     const stepDebtIssued = finCfg.debt_issuance_node_id
       ? Math.max(0, readFlowForStep(finCfg.debt_issuance_node_id, periodId, isStub, stepFraction))
@@ -568,7 +850,7 @@ export function runAccountingKernel(
       ? Math.max(0, readFlowForStep(finCfg.dividends_paid_node_id, periodId, isStub, stepFraction))
       : 0;
 
-    // 2h. Cash Flow Statement (US_GAAP vs IFRS_HKFRS16 strict lease classification!)
+    // 2i. Cash Flow Statement (US_GAAP vs IFRS_HKFRS16 strict lease classification!)
     const usGaapLeasePrincipalAdj = profile === 'US_GAAP' ? -stepLeasePrincipalPaid : 0;
     const ifrsLeasePrincipalPaid = profile === 'IFRS_HKFRS16' ? stepLeasePrincipalPaid : 0;
 
@@ -592,12 +874,14 @@ export function runAccountingKernel(
     const stepNetCashChange = stepGaapOcf + stepCfi + stepCff;
     const stepFreeCashFlow = stepGaapOcf - totalStepCapex;
 
-    // 2i. Closing Balance Sheet — Cash is the SOLE balancing item (zero plug!)
+    // 2j. Closing Balance Sheet — Cash is the SOLE balancing item (zero plug!)
     const closingCash = openingBs.cashAndEquivalents + stepNetCashChange;
     const closingPpe = openingBs.ppeNet + totalStepCapex - stepDaPpe;
     const closingNotesBankDebt = openingBs.notesAndBankDebt + stepDebtIssued - stepDebtRepaid;
     const closingApic = openingBs.paidInCapitalAndApic + stepEquityIssued + stepSbc;
-    const closingRetainedEarnings = openingBs.retainedEarnings + stepNetIncome - stepDividendsPaid;
+    const closingRetainedEarnings =
+      openingBs.retainedEarnings + stepParentNetIncome - stepDividendsPaid;
+    const closingNci = openingBs.nonControllingInterest + stepMinorityInterest;
 
     const closingTotalAssets =
       closingCash +
@@ -620,7 +904,7 @@ export function runAccountingKernel(
       openingBs.otherNonCurrentLiabilities;
 
     const closingTotalEquity =
-      closingApic + closingRetainedEarnings + openingBs.otherEquityAndOci;
+      closingApic + closingRetainedEarnings + openingBs.otherEquityAndOci + closingNci;
 
     const closingBs: NumericBalanceSheetState = {
       cashAndEquivalents: closingCash,
@@ -646,6 +930,7 @@ export function runAccountingKernel(
       paidInCapitalAndApic: closingApic,
       retainedEarnings: closingRetainedEarnings,
       otherEquityAndOci: openingBs.otherEquityAndOci,
+      nonControllingInterest: closingNci,
       totalEquity: closingTotalEquity,
 
       nolBalance: closingNol,
@@ -660,6 +945,7 @@ export function runAccountingKernel(
       rdExpense: stepGaapRd,
       sgaExpense: stepGaapSga,
       impairmentExpense: 0,
+      otherOperatingIncomeNet: stepOtherOperatingIncome,
       operatingIncome: stepOperatingIncome,
       interestIncome: stepInterestIncome,
       debtInterestExpense: stepDebtInterest,
@@ -671,6 +957,8 @@ export function runAccountingKernel(
       nolAdded,
       incomeTaxExpense: stepIncomeTax,
       netIncome: stepNetIncome,
+      minorityInterestIncome: stepMinorityInterest,
+      netIncomeAttributableToParent: stepParentNetIncome,
       daPpe: stepDaPpe,
       amortIntangibles: stepAmortIntangibles,
       amortRou: stepAmortRou,
@@ -703,18 +991,18 @@ export function runAccountingKernel(
       segmentBreakdowns,
       intersegmentRevenueElim: stepElimRev,
       intersegmentCogsElim: stepElimCogs,
+      corporateUnallocatedEbitAdjustment,
       assetClassCapex,
       assetClassDa,
-      existingPpeDa,
     };
 
-    // Assemble Full Fiscal Year output (for Stub FY26E: locked 9M26A/2026H1 + modeled Q4E/2026H2E!)
     const periodOutput = buildPostAnchorPeriodOutput(
       periodId,
       isStub,
       acc,
       modelEval,
       postAnchorStep,
+      restrictedCashCfOffset,
     );
     outputs.push(periodOutput);
     byPeriod[periodId] = periodOutput;
@@ -740,13 +1028,22 @@ function readAnchorBalanceSheet(acc: AccountingShard): NumericBalanceSheetState 
   const otherCurrentAssets = requireAnchorNumber(b.other_current_assets, 'other_current_assets');
   const ppeNet = requireAnchorNumber(b.ppe_net, 'ppe_net');
   const leaseRouAssets = requireAnchorNumber(b.lease_rou_assets, 'lease_rou_assets');
-  const intangiblesAndGoodwill = requireAnchorNumber(b.intangibles_and_goodwill, 'intangibles_and_goodwill');
-  const otherNonCurrentAssets = requireAnchorNumber(b.other_non_current_assets, 'other_non_current_assets');
+  const intangiblesAndGoodwill = requireAnchorNumber(
+    b.intangibles_and_goodwill,
+    'intangibles_and_goodwill',
+  );
+  const otherNonCurrentAssets = requireAnchorNumber(
+    b.other_non_current_assets,
+    'other_non_current_assets',
+  );
   const totalAssets = requireAnchorNumber(b.total_assets, 'total_assets');
 
   const accountsPayable = requireAnchorNumber(b.accounts_payable, 'accounts_payable');
   const deferredRevenue = requireAnchorNumber(b.deferred_revenue, 'deferred_revenue');
-  const otherCurrentLiabilities = requireAnchorNumber(b.other_current_liabilities, 'other_current_liabilities');
+  const otherCurrentLiabilities = requireAnchorNumber(
+    b.other_current_liabilities,
+    'other_current_liabilities',
+  );
   const notesAndBankDebt = requireAnchorNumber(b.notes_and_bank_debt, 'notes_and_bank_debt');
   const saleLeasebackDebt = requireAnchorNumber(b.sale_leaseback_debt, 'sale_leaseback_debt');
   const leaseLiabilities = requireAnchorNumber(b.lease_liabilities, 'lease_liabilities');
@@ -756,48 +1053,25 @@ function readAnchorBalanceSheet(acc: AccountingShard): NumericBalanceSheetState 
   );
   const totalLiabilities = requireAnchorNumber(b.total_liabilities, 'total_liabilities');
 
-  const paidInCapitalAndApic = requireAnchorNumber(b.paid_in_capital_and_apic, 'paid_in_capital_and_apic');
+  const paidInCapitalAndApic = requireAnchorNumber(
+    b.paid_in_capital_and_apic,
+    'paid_in_capital_and_apic',
+  );
   const retainedEarnings = requireAnchorNumber(b.retained_earnings, 'retained_earnings');
   const otherEquityAndOci = requireAnchorNumber(b.other_equity_and_oci, 'other_equity_and_oci');
+  const nonControllingInterest = b.non_controlling_interest
+    ? requireAnchorNumber(b.non_controlling_interest, 'non_controlling_interest')
+    : 0;
   const totalEquity = requireAnchorNumber(b.total_equity, 'total_equity');
 
-  const nolBalance = requireAnchorNumber(acc.tax_and_interest.opening_nol_balance, 'opening_nol_balance');
+  const nolBalance = requireAnchorNumber(
+    acc.tax_and_interest.opening_nol_balance,
+    'opening_nol_balance',
+  );
 
-  const sumAssets =
-    cashAndEquivalents +
-    shortTermInvestments +
-    accountsReceivable +
-    inventory +
-    otherCurrentAssets +
-    ppeNet +
-    leaseRouAssets +
-    intangiblesAndGoodwill +
-    otherNonCurrentAssets;
-  const sumLiab =
-    accountsPayable +
-    deferredRevenue +
-    otherCurrentLiabilities +
-    notesAndBankDebt +
-    saleLeasebackDebt +
-    leaseLiabilities +
-    otherNonCurrentLiabilities;
-  const sumEq = paidInCapitalAndApic + retainedEarnings + otherEquityAndOci;
-
-  const tol = 1e-6 * Math.max(1, totalAssets);
-  if (Math.abs(sumAssets - totalAssets) > tol) {
-    throw new Error(`Anchor BS 资产分项加总 (${sumAssets}) 与 total_assets (${totalAssets}) 不一致`);
-  }
-  if (Math.abs(sumLiab - totalLiabilities) > tol) {
-    throw new Error(`Anchor BS 负债分项加总 (${sumLiab}) 与 total_liabilities (${totalLiabilities}) 不一致`);
-  }
-  if (Math.abs(sumEq - totalEquity) > tol) {
-    throw new Error(`Anchor BS 权益分项加总 (${sumEq}) 与 total_equity (${totalEquity}) 不一致`);
-  }
-  if (Math.abs(totalAssets - (totalLiabilities + totalEquity)) > tol) {
-    throw new Error(
-      `Anchor BS 会计恒等式不成立: Assets (${totalAssets}) != Liabilities (${totalLiabilities}) + Equity (${totalEquity})`,
-    );
-  }
+  // Note: Schema validation enforces disk JSON integrity at load time, while
+  // assertAccountingIdentities (A-15) independently audits anchor BS sum & A === L + E
+  // so in-memory negative mutations (e.g. N1) return structured A-15 gate failures.
 
   return {
     cashAndEquivalents,
@@ -821,6 +1095,7 @@ function readAnchorBalanceSheet(acc: AccountingShard): NumericBalanceSheetState 
     paidInCapitalAndApic,
     retainedEarnings,
     otherEquityAndOci,
+    nonControllingInterest,
     totalEquity,
     nolBalance,
   };
@@ -838,15 +1113,21 @@ function buildHistoricalPeriodOutput(
   const rd = cellMetaToTagged(hist.rd_expense);
   const sga = cellMetaToTagged(hist.sga_expense);
   const imp = cellMetaToTagged(hist.impairment_expense);
+  const othOpNet = cellMetaToTagged(hist.other_operating_income_net, true);
   const ebit = cellMetaToTagged(hist.operating_income);
   const intInc = cellMetaToTagged(hist.interest_income);
   const intExp = cellMetaToTagged(hist.interest_expense);
   const othInc = cellMetaToTagged(hist.other_non_op_income);
   const tax = cellMetaToTagged(hist.income_tax_expense);
   const ni = cellMetaToTagged(hist.net_income);
+  const nci = cellMetaToTagged(hist.minority_interest_income, true);
   const da = cellMetaToTagged(hist.da_total);
   const sbc = cellMetaToTagged(hist.sbc_expense);
 
+  const parentNiCell =
+    ni.status === 'ok'
+      ? cellOk(ni.value - (nci.status === 'ok' ? nci.value : 0))
+      : cellNa('undisclosed');
   const ebtCell =
     ni.status === 'ok' && tax.status === 'ok' ? cellOk(ni.value + tax.value) : cellNa('undisclosed');
   const ebitdaCell =
@@ -861,6 +1142,7 @@ function buildHistoricalPeriodOutput(
     rdExpense: rd,
     sgaExpense: sga,
     impairmentExpense: imp,
+    otherOperatingIncomeNet: othOpNet,
     operatingIncome: ebit,
     interestIncome: intInc,
     interestExpense: intExp,
@@ -870,6 +1152,8 @@ function buildHistoricalPeriodOutput(
     ebt: ebtCell,
     incomeTaxExpense: tax,
     netIncome: ni,
+    minorityInterestIncome: nci,
+    netIncomeAttributableToParent: parentNiCell,
     daPpe: da,
     amortIntangibles: cellOk(0),
     amortRou: cellOk(0),
@@ -911,6 +1195,7 @@ function buildHistoricalPeriodOutput(
     paidInCapitalAndApic: naCell,
     retainedEarnings: naCell,
     otherEquityAndOci: naCell,
+    nonControllingInterest: naCell,
     totalEquity: totEq,
     nolCarryforwardBalance: naCell,
     externalFundingGap: 0,
@@ -921,6 +1206,9 @@ function buildHistoricalPeriodOutput(
   const fcf = cellMetaToTagged(hist.fcf);
 
   const cashFlow: CashFlowStatement = {
+    openingCash: naCell,
+    closingCash: cashInv,
+    cashFlowBasisRestrictedOffset: 0,
     netIncome: ni,
     daAddBack: da,
     impairmentAddBack: imp,
@@ -930,23 +1218,40 @@ function buildHistoricalPeriodOutput(
     gaapOcf: ocf,
     capex,
     intangiblesAcquisitions: cellOk(0),
+    otherInvestingCashFlow: naCell,
     cfiTotal: capex.status === 'ok' ? cellOk(-capex.value) : naCell,
     debtIssued: naCell,
     debtRepaid: naCell,
     equityIssued: naCell,
     dividendsPaid: naCell,
     ifrsLeasePrincipalPaid: naCell,
+    otherFinancingCashFlow: naCell,
     cffTotal: naCell,
+    fxEffectOnCash: naCell,
     netCashChange: naCell,
     freeCashFlow: fcf,
   };
 
   const segments: SegmentPnlBreakdown[] = [];
+  const undisclosedSegmentIds: string[] = [];
   let carveRev = 0;
   let carveHasRev = true;
+
+  const elimRev = acc.eliminations.intersegment_revenue_elim_node_id
+    ? (modelEval.getNumberOrNull(acc.eliminations.intersegment_revenue_elim_node_id, periodId) ?? 0)
+    : 0;
+  const elimCogs = acc.eliminations.intersegment_cogs_elim_node_id
+    ? (modelEval.getNumberOrNull(acc.eliminations.intersegment_cogs_elim_node_id, periodId) ?? 0)
+    : 0;
+  const supplierCount = Math.max(
+    1,
+    acc.segments.filter((s) => s.is_intersegment_supplier).length,
+  );
+
   for (const seg of acc.segments) {
     const sRev = modelEval.getNumberOrNull(seg.revenue_node_id, periodId);
     if (sRev !== null) {
+      const extRev = seg.is_intersegment_supplier ? sRev + elimRev / supplierCount : sRev;
       const sCashCogs = modelEval.getNumberOrNull(seg.cash_cogs_node_id, periodId) ?? 0;
       const sCashRd = modelEval.getNumberOrNull(seg.cash_rd_node_id, periodId) ?? 0;
       const sCashSga = modelEval.getNumberOrNull(seg.cash_sga_node_id, periodId) ?? 0;
@@ -956,40 +1261,74 @@ function buildHistoricalPeriodOutput(
       segments.push({
         segmentId: seg.id,
         label: seg.label,
+        isIntersegmentSupplier: seg.is_intersegment_supplier,
         includeInCarveout: seg.include_in_carveout,
         revenue: sRev,
+        externalRevenue: extRev,
         cashCogs: sCashCogs,
         daInCogs: 0,
+        sbcInCogs: 0,
         gaapCogs: sCashCogs,
         grossProfit: gpVal,
         cashRd: sCashRd,
+        sbcInRd: 0,
+        gaapRd: sCashRd,
         cashSga: sCashSga,
         daInOpex: 0,
+        sbcInSga: 0,
+        gaapSga: sCashSga,
+        otherOperatingIncomeNet: 0,
         sbcExpense: sSbc,
         operatingIncome: opVal,
         capex: 0,
+        workingCapitalCashChange: 0,
       });
-      if (seg.include_in_carveout) carveRev += sRev;
+      if (seg.include_in_carveout) carveRev += extRev;
     } else {
+      undisclosedSegmentIds.push(seg.id);
       if (seg.include_in_carveout) carveHasRev = false;
     }
   }
+
+  const productLineGrossProfits: ProductLineGrossProfitEntry[] = [];
+  if (acc.profit_waterfall_mode === 'product_line_gross_profit_bridge') {
+    const gpRec = acc.historical_product_line_gross_profits[periodId];
+    if (gpRec) {
+      for (const seg of acc.segments) {
+        const gpCell = gpRec[seg.id];
+        if (gpCell && gpCell.value !== null) {
+          productLineGrossProfits.push({
+            segmentId: seg.id,
+            label: seg.label,
+            grossProfit: gpCell.value,
+          });
+        }
+      }
+    }
+  }
+
+  const segmentEbitDisclosed =
+    acc.profit_waterfall_mode === 'product_line_gross_profit_bridge'
+      ? productLineGrossProfits.length === acc.segments.length
+      : acc.historical_segment_ebit_disclosed_periods.includes(periodId) &&
+        undisclosedSegmentIds.length === 0;
 
   return {
     periodId,
     isHistorical: true,
     isStubPeriod: false,
     hasFullBalanceSheetAnchor: false,
+    profitWaterfallMode: acc.profit_waterfall_mode,
+    segmentEbitDisclosed,
+    undisclosedSegmentIds,
+    productLineGrossProfits,
+    corporateUnallocatedEbitAdjustment: 0,
     incomeStatement,
     balanceSheet,
     cashFlow,
     segments,
-    intersegmentRevenueElim: acc.eliminations.intersegment_revenue_elim_node_id
-      ? (modelEval.getNumberOrNull(acc.eliminations.intersegment_revenue_elim_node_id, periodId) ?? 0)
-      : 0,
-    intersegmentCogsElim: acc.eliminations.intersegment_cogs_elim_node_id
-      ? (modelEval.getNumberOrNull(acc.eliminations.intersegment_cogs_elim_node_id, periodId) ?? 0)
-      : 0,
+    intersegmentRevenueElim: elimRev,
+    intersegmentCogsElim: elimCogs,
     carveoutSummary: {
       revenue: carveHasRev ? carveRev : null,
       operatingIncome: null,
@@ -1005,13 +1344,12 @@ function buildPostAnchorPeriodOutput(
   acc: AccountingShard,
   modelEval: ModelEvaluationResult,
   step: PostAnchorStepMetrics,
+  restrictedCashCfOffset: number,
 ): AccountingPeriodOutput {
   const stepPnl = step.incomeStatement;
   const stepCf = step.cashFlow;
   const bs = step.closingBalanceSheet;
 
-  // On Stub Period (e.g. FY26E = 9M26A + Q4E or 2026H1 + 2026H2E), full-year P&L and OCF/CapEx/FCF
-  // sum the locked realized stub statements + modeled post-anchor step!
   const sr = isStub ? acc.stub_realized_statements : undefined;
   const addRealized = (stepVal: number, cell?: CellMetadata): number =>
     stepVal + (cell && cell.value !== null ? cell.value : 0);
@@ -1022,12 +1360,19 @@ function buildPostAnchorPeriodOutput(
   const fyRd = addRealized(stepPnl.rdExpense, sr?.rd_expense);
   const fySga = addRealized(stepPnl.sgaExpense, sr?.sga_expense);
   const fyImp = addRealized(stepPnl.impairmentExpense, sr?.impairment_expense);
+  const fyOthOpNet = addRealized(stepPnl.otherOperatingIncomeNet, sr?.other_operating_income_net);
   const fyEbit = addRealized(stepPnl.operatingIncome, sr?.operating_income);
   const fyIntInc = addRealized(stepPnl.interestIncome, sr?.interest_income);
   const fyIntExp = addRealized(stepPnl.debtInterestExpense, sr?.interest_expense);
   const fyOthInc = addRealized(stepPnl.otherNonOpIncome, sr?.other_non_op_income);
   const fyTax = addRealized(stepPnl.incomeTaxExpense, sr?.income_tax_expense);
   const fyNi = addRealized(stepPnl.netIncome, sr?.net_income);
+  const fyNci = addRealized(stepPnl.minorityInterestIncome, sr?.minority_interest_income);
+  const fyParentNi = fyNi - fyNci;
+
+  const fyDaPpe = addRealized(stepPnl.daPpe, sr?.da_ppe ?? sr?.da_total);
+  const fyAmortIntang = addRealized(stepPnl.amortIntangibles, sr?.amort_intangibles);
+  const fyAmortRou = addRealized(stepPnl.amortRou, sr?.amort_rou);
   const fyDaTotal = addRealized(
     stepPnl.daPpe + stepPnl.amortIntangibles + stepPnl.amortRou,
     sr?.da_total,
@@ -1042,6 +1387,7 @@ function buildPostAnchorPeriodOutput(
     rdExpense: cellOk(fyRd),
     sgaExpense: cellOk(fySga),
     impairmentExpense: cellOk(fyImp),
+    otherOperatingIncomeNet: cellOk(fyOthOpNet),
     operatingIncome: cellOk(fyEbit),
     interestIncome: cellOk(fyIntInc),
     interestExpense: cellOk(fyIntExp),
@@ -1051,9 +1397,11 @@ function buildPostAnchorPeriodOutput(
     ebt: cellOk(fyEbt),
     incomeTaxExpense: cellOk(fyTax),
     netIncome: cellOk(fyNi),
-    daPpe: cellOk(addRealized(stepPnl.daPpe, sr?.da_total)),
-    amortIntangibles: cellOk(stepPnl.amortIntangibles),
-    amortRou: cellOk(stepPnl.amortRou),
+    minorityInterestIncome: cellOk(fyNci),
+    netIncomeAttributableToParent: cellOk(fyParentNi),
+    daPpe: cellOk(fyDaPpe),
+    amortIntangibles: cellOk(fyAmortIntang),
+    amortRou: cellOk(fyAmortRou),
     daTotal: cellOk(fyDaTotal),
     sbcExpense: cellOk(fySbc),
     adjustedEbitda: cellOk(fyEbit + fyDaTotal + fySbc + fyImp),
@@ -1116,82 +1464,67 @@ function buildPostAnchorPeriodOutput(
     paidInCapitalAndApic: cellOk(bs.paidInCapitalAndApic),
     retainedEarnings: cellOk(bs.retainedEarnings),
     otherEquityAndOci: cellOk(bs.otherEquityAndOci),
+    nonControllingInterest: cellOk(bs.nonControllingInterest),
     totalEquity: cellOk(bs.totalEquity),
 
     nolCarryforwardBalance: cellOk(bs.nolBalance),
     externalFundingGap,
   };
 
+  // Full-Year 100%-Closed Cash Flow Statement (B4: EVERY line is Realized + StubRem on stub year!)
   const fyOcf = addRealized(stepCf.gaapOcf, sr?.gaap_ocf);
+  const fyWcChange = addRealized(stepCf.workingCapitalCashChange, sr?.working_capital_and_other_ocf);
   const fyCapex = addRealized(stepCf.capex, sr?.capex);
+  const fyOtherInvesting = sr?.other_investing_cf.value ?? 0;
+  const fyCfi = addRealized(stepCf.cfiTotal, sr?.cfi_total);
+
+  const fyDebtIssued = addRealized(stepCf.debtIssued, sr?.debt_issued);
+  const fyDebtRepaid = addRealized(stepCf.debtRepaid, sr?.debt_repaid);
+  const fyEquityIssued = addRealized(stepCf.equityIssued, sr?.equity_issued);
+  const fyDividendsPaid = addRealized(stepCf.dividendsPaid, sr?.dividends_paid);
+  const fyIfrsLeasePaid = addRealized(stepCf.ifrsLeasePrincipalPaid, sr?.ifrs_lease_principal_paid);
+  const fyOtherFinancing = sr?.other_financing_cf?.value ?? 0;
+  const fyCff = addRealized(stepCf.cffTotal, sr?.cff_total);
+
+  const fyFx = sr?.fx_effect_on_cash.value ?? 0;
+  const fyNetCashChange = addRealized(stepCf.netCashChange, sr?.net_cash_change);
   const fyFcf = fyOcf - fyCapex;
 
+  const fyOpeningCash =
+    isStub && sr && sr.beginning_cash_cf_basis.value !== null
+      ? sr.beginning_cash_cf_basis.value
+      : step.openingBalanceSheet.cashAndEquivalents + restrictedCashCfOffset;
+  const fyClosingCash =
+    isStub && sr && sr.ending_cash_cf_basis.value !== null
+      ? sr.ending_cash_cf_basis.value + stepCf.netCashChange
+      : step.closingBalanceSheet.cashAndEquivalents + restrictedCashCfOffset;
+
   const cashFlow: CashFlowStatement = {
+    openingCash: cellOk(fyOpeningCash),
+    closingCash: cellOk(fyClosingCash),
+    cashFlowBasisRestrictedOffset: restrictedCashCfOffset,
     netIncome: cellOk(fyNi),
     daAddBack: cellOk(fyDaTotal),
     impairmentAddBack: cellOk(fyImp),
     sbcAddBack: cellOk(fySbc),
-    workingCapitalCashChange: cellOk(stepCf.workingCapitalCashChange),
+    workingCapitalCashChange: cellOk(fyWcChange),
     usGaapLeasePrincipalAdjustment: cellOk(stepCf.usGaapLeasePrincipalAdj),
     gaapOcf: cellOk(fyOcf),
     capex: cellOk(fyCapex),
     intangiblesAcquisitions: cellOk(stepCf.intangiblesAcq),
-    cfiTotal: cellOk(-fyCapex - stepCf.intangiblesAcq),
-    debtIssued: cellOk(stepCf.debtIssued),
-    debtRepaid: cellOk(stepCf.debtRepaid),
-    equityIssued: cellOk(stepCf.equityIssued),
-    dividendsPaid: cellOk(stepCf.dividendsPaid),
-    ifrsLeasePrincipalPaid: cellOk(stepCf.ifrsLeasePrincipalPaid),
-    cffTotal: cellOk(stepCf.cffTotal),
-    netCashChange: cellOk(stepCf.netCashChange),
+    otherInvestingCashFlow: cellOk(fyOtherInvesting),
+    cfiTotal: cellOk(fyCfi),
+    debtIssued: cellOk(fyDebtIssued),
+    debtRepaid: cellOk(fyDebtRepaid),
+    equityIssued: cellOk(fyEquityIssued),
+    dividendsPaid: cellOk(fyDividendsPaid),
+    ifrsLeasePrincipalPaid: cellOk(fyIfrsLeasePaid),
+    otherFinancingCashFlow: cellOk(fyOtherFinancing),
+    cffTotal: cellOk(fyCff),
+    fxEffectOnCash: cellOk(fyFx),
+    netCashChange: cellOk(fyNetCashChange),
     freeCashFlow: cellOk(fyFcf),
   };
-
-  // Full-year segment breakdowns (adding locked stub realized segment revenues/costs on stub year)
-  const fullSegments: SegmentPnlBreakdown[] = isStub
-    ? acc.segments.map((seg, idx) => {
-        const stSeg = step.segmentBreakdowns[idx]!;
-        const fullRev = modelEval.getNumberOrNull(seg.revenue_node_id, periodId) ?? stSeg.revenue;
-        const fullCashCogs = modelEval.getNumberOrNull(seg.cash_cogs_node_id, periodId) ?? stSeg.cashCogs;
-        const fullCashRd = modelEval.getNumberOrNull(seg.cash_rd_node_id, periodId) ?? stSeg.cashRd;
-        const fullCashSga = modelEval.getNumberOrNull(seg.cash_sga_node_id, periodId) ?? stSeg.cashSga;
-        const fullSbc = modelEval.getNumberOrNull(seg.sbc_node_id, periodId) ?? stSeg.sbcExpense;
-        // Allocate locked 9M26A/2026H1 D&A across segments proportionally to asset/existing weights
-        const realizedDa = sr?.da_total.value ?? 0;
-        const stepTotDa = Math.max(
-          1e-9,
-          step.segmentBreakdowns.reduce((s, b) => s + b.daInCogs + b.daInOpex, 0),
-        );
-        const segDaShare = (stSeg.daInCogs + stSeg.daInOpex) / stepTotDa;
-        const fullDaCogs = stSeg.daInCogs + realizedDa * segDaShare;
-        const fullGaapCogs = fullCashCogs + fullDaCogs;
-        const fullGp = fullRev - fullGaapCogs;
-        const fullEbit = fullGp - fullCashRd - fullCashSga - stSeg.daInOpex - fullSbc;
-        let fullSegCapex = 0;
-        for (const aid of seg.da_allocation_asset_ids) {
-          const ac = acc.asset_classes.find((a) => a.id === aid);
-          if (ac) {
-            fullSegCapex += modelEval.getNumberOrNull(ac.capex_node_id, periodId) ?? 0;
-          }
-        }
-        return {
-          segmentId: seg.id,
-          label: seg.label,
-          includeInCarveout: seg.include_in_carveout,
-          revenue: fullRev,
-          cashCogs: fullCashCogs,
-          daInCogs: fullDaCogs,
-          gaapCogs: fullGaapCogs,
-          grossProfit: fullGp,
-          cashRd: fullCashRd,
-          cashSga: fullCashSga,
-          daInOpex: stSeg.daInOpex,
-          sbcExpense: fullSbc,
-          operatingIncome: fullEbit,
-          capex: fullSegCapex,
-        };
-      })
-    : [...step.segmentBreakdowns];
 
   const fyElimRev = acc.eliminations.intersegment_revenue_elim_node_id
     ? (modelEval.getNumberOrNull(acc.eliminations.intersegment_revenue_elim_node_id, periodId) ?? 0)
@@ -1200,12 +1533,86 @@ function buildPostAnchorPeriodOutput(
     ? (modelEval.getNumberOrNull(acc.eliminations.intersegment_cogs_elim_node_id, periodId) ?? 0)
     : 0;
 
-  let carveRev = fyElimRev;
-  let carveEbit = fyElimRev - fyElimCogs;
+  const realizedSegMap = new Map(
+    (sr?.realized_segments ?? []).map((rs) => [rs.segment_id, rs]),
+  );
+  const realizedElimRev = fyElimRev - step.intersegmentRevenueElim;
+  const realizedElimCogs = fyElimCogs - step.intersegmentCogsElim;
+  const supplierCount = Math.max(
+    1,
+    acc.segments.filter((s) => s.is_intersegment_supplier).length,
+  );
+
+  // Full-year segment breakdowns (locking exact official Note 18 9M26 / HKEX 2026H1 segment figures on stub year!)
+  const fullSegments: SegmentPnlBreakdown[] = isStub
+    ? acc.segments.map((seg, idx) => {
+        const stSeg = step.segmentBreakdowns[idx]!;
+        const rSeg = realizedSegMap.get(seg.id);
+        if (rSeg) {
+          const rExtRev = rSeg.revenue.value ?? 0;
+          const rInternalRev = seg.is_intersegment_supplier ? -realizedElimRev / supplierCount : 0;
+          const rInternalCogs = seg.is_intersegment_supplier ? -realizedElimCogs / supplierCount : 0;
+          const fullGrossRev = rExtRev + rInternalRev + stSeg.revenue;
+          const fullExtRev = rExtRev + stSeg.externalRevenue;
+          const fullGaapCogs = (rSeg.gaap_cogs.value ?? 0) + rInternalCogs + stSeg.gaapCogs;
+          const fullGp = (rSeg.gross_profit.value ?? 0) + (rInternalRev - rInternalCogs) + stSeg.grossProfit;
+          const fullGaapRd = (rSeg.rd_expense.value ?? 0) + stSeg.gaapRd;
+          const fullGaapSga = (rSeg.sga_expense.value ?? 0) + stSeg.gaapSga;
+          const fullOthOp = (rSeg.other_operating_income_net?.value ?? 0) + stSeg.otherOperatingIncomeNet;
+          const fullEbit =
+            (rSeg.operating_income.value ?? 0) + (rInternalRev - rInternalCogs) + stSeg.operatingIncome;
+          const fullSbc = (rSeg.sbc_expense.value ?? 0) + stSeg.sbcExpense;
+          const fullCapex = (rSeg.capex.value ?? 0) + stSeg.capex;
+          const rDa = rSeg.da_total.value ?? 0;
+          return {
+            segmentId: seg.id,
+            label: seg.label,
+            isIntersegmentSupplier: seg.is_intersegment_supplier,
+            includeInCarveout: seg.include_in_carveout,
+            revenue: fullGrossRev,
+            externalRevenue: fullExtRev,
+            cashCogs: stSeg.cashCogs + ((rSeg.gaap_cogs.value ?? 0) + rInternalCogs - rDa),
+            daInCogs: stSeg.daInCogs + rDa,
+            sbcInCogs: stSeg.sbcInCogs,
+            gaapCogs: fullGaapCogs,
+            grossProfit: fullGp,
+            cashRd: fullGaapRd - stSeg.sbcInRd,
+            sbcInRd: stSeg.sbcInRd,
+            gaapRd: fullGaapRd,
+            cashSga: fullGaapSga - stSeg.daInOpex - stSeg.sbcInSga,
+            daInOpex: stSeg.daInOpex,
+            sbcInSga: stSeg.sbcInSga,
+            gaapSga: fullGaapSga,
+            otherOperatingIncomeNet: fullOthOp,
+            sbcExpense: fullSbc,
+            operatingIncome: fullEbit,
+            capex: fullCapex,
+            workingCapitalCashChange: stSeg.workingCapitalCashChange,
+          };
+        }
+        return stSeg;
+      })
+    : [...step.segmentBreakdowns];
+
+  const sumFullSegEbit = fullSegments.reduce((s, b) => s + b.operatingIncome, 0);
+  const fyElimNet = fyElimRev - fyElimCogs;
+  const fyCorporateUnallocatedEbitAdjustment = fyEbit - (sumFullSegEbit + fyElimNet);
+
+  const productLineGrossProfits: ProductLineGrossProfitEntry[] =
+    acc.profit_waterfall_mode === 'product_line_gross_profit_bridge'
+      ? fullSegments.map((seg) => ({
+          segmentId: seg.segmentId,
+          label: seg.label,
+          grossProfit: seg.grossProfit,
+        }))
+      : [];
+
+  let carveRev = 0;
+  let carveEbit = 0;
   let carveCapex = 0;
   for (const s of fullSegments) {
     if (s.includeInCarveout) {
-      carveRev += s.revenue;
+      carveRev += s.externalRevenue;
       carveEbit += s.operatingIncome;
       carveCapex += s.capex;
     }
@@ -1216,6 +1623,11 @@ function buildPostAnchorPeriodOutput(
     isHistorical: false,
     isStubPeriod: isStub,
     hasFullBalanceSheetAnchor: true,
+    profitWaterfallMode: acc.profit_waterfall_mode,
+    segmentEbitDisclosed: true,
+    undisclosedSegmentIds: [],
+    productLineGrossProfits,
+    corporateUnallocatedEbitAdjustment: fyCorporateUnallocatedEbitAdjustment,
     incomeStatement,
     balanceSheet,
     cashFlow,

@@ -8,7 +8,9 @@ import { FiscalYearIdSchema, StandardLayerIdSchema } from './meta.js';
  * - Three explicit slider semantics: ramp_target | run_rate_level | event_timing
  * - Strictly bound ONLY to leaf physical driver nodes
  * - Static top-pin layer declarations (no runtime re-sorting during drag)
- * - Anchor-derived wide range + piecewise-linear historical band (center 60%)
+ * - Anchor-derived wide range [logical_floor, max(k * base, guidance * 1.5, hist_max * 2)]
+ *   (or explicit physical_cap_reason when bounded by hard physical ceiling like 100%)
+ * - Piecewise-linear historical band (center 60%)
  * - 4-line [?] Popover documentation
  */
 
@@ -86,6 +88,17 @@ export const ValveAnchorsSchema = z
   .object({
     logical_floor: z.number().finite().describe('物理或商业逻辑下限'),
     base_anchor: z.number().finite().describe('当前基准校准锚点'),
+    expansion_multiplier_k: z
+      .number()
+      .min(1.5)
+      .max(10)
+      .default(2)
+      .describe('A-18 宽域上界公式 upper >= max(k * base, guidance * 1.5, hist_max * 2) 中的基准扩张倍数 k'),
+    physical_cap_reason: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('当物理硬边界（如概率/利用率/自产率 100%）低于 A-18 倍数扩张上界时，显式声明物理封顶原因'),
     guidance_values: z
       .array(
         z
@@ -93,15 +106,22 @@ export const ValveAnchorsSchema = z
             label: z.string().min(1),
             value: z.number().finite(),
             source_id: z.string().min(1),
+            horizon_year: z
+              .number()
+              .int()
+              .min(2020)
+              .max(2050)
+              .optional()
+              .describe('指引对应的会计年度（防将近端年度指引错配至远期目标滑块）'),
           })
           .strict(),
       )
       .default([])
-      .describe('管理层公开指引锚点（A-18 强制校验全部落在 [min, max] 区间内）'),
+      .describe('管理层公开指引锚点（A-18 强制校验全部落在 [min, max] 且满足 upper >= guidance * 1.5）'),
     historical_values: z
       .record(z.string(), z.number().finite())
       .default({})
-      .describe('历史各期校准实数（供历史锁只读回显与 A-18 历史极值包络校验）'),
+      .describe('历史各期校准实数（供历史锁只读回显与 A-18 历史极值×2包络校验）'),
   })
   .strict();
 
@@ -176,9 +196,6 @@ export const ValveSpecSchema = z
         message: `阀门 "${v.id}" reasonable_band [${v.reasonable_band.low}, ${v.reasonable_band.high}] 必须落在 [min, max] 之内`,
         path: ['reasonable_band'],
       });
-    }
-    if (v.anchors.logical_floor > v.min + 1e-9) {
-      // Allow min <= logical_floor (wide stress testing) or min == logical_floor
     }
     for (const g of v.anchors.guidance_values) {
       if (g.value < v.min || g.value > v.max) {

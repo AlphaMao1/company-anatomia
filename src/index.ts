@@ -22,4 +22,5 @@ export * from './valuation/dcf.js';
 export * from './valuation/jointScenario.js';
 
 export * from './runtime/evaluatePack.js';
+export * from './audit/verifiedBenchmarks.js';
 export * from './audit/packAuditor.js';

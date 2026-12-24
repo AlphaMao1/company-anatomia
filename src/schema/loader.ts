@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { extractDependencies, parseExpression } from '../engine/parser.js';
+import { CellMetadata } from './cell.js';
 import { MetaJson, MetaJsonSchema } from './meta.js';
 import {
   AccountingShardSchema,
@@ -126,6 +127,10 @@ export function validateCrossShardIntegrity(
     }
   };
 
+  const assertCellSource = (cell: CellMetadata | undefined, where: string) => {
+    if (cell) assertSource(cell.source_id, where);
+  };
+
   // 1. Collect all node IDs and guarantee global uniqueness across shards
   const allNodes = new Map<string, AnyModelNode>();
   const registerNode = (node: AnyModelNode, shardName: string) => {
@@ -238,7 +243,91 @@ export function validateCrossShardIntegrity(
     );
   }
 
-  // 4. Cross-currency mandatory fx check (A-17)
+  // 4. Validate accounting asset pool anchor NBV sum & source references (B5)
+  let anchorPoolSum = 0;
+  for (const ac of model.accounting.asset_classes) {
+    assertCellSource(ac.anchor_net_book_value, `accounting.asset_classes[${ac.id}].anchor_net_book_value`);
+    if (ac.anchor_net_book_value.value === null) {
+      throw new PackLoadError(
+        'null_anchor_asset_pool',
+        `资产类别 "${ac.id}" 的 anchor_net_book_value 不可为 null`,
+      );
+    }
+    if (
+      ac.anchor_net_book_value.currency !== model.accounting.currency ||
+      ac.anchor_net_book_value.scale !== model.accounting.monetary_scale
+    ) {
+      throw new PackLoadError(
+        'accounting_unit_scale_mismatch',
+        `资产类别 "${ac.id}" 的 anchor_net_book_value 量纲/币种 (${ac.anchor_net_book_value.currency}@${ac.anchor_net_book_value.scale}) 与 accounting 分片 (${model.accounting.currency}@${model.accounting.monetary_scale}) 不一致`,
+      );
+    }
+    anchorPoolSum += ac.anchor_net_book_value.value;
+    if (!allNodes.has(ac.da_node_id)) {
+      throw new PackLoadError(
+        'unknown_asset_da_node',
+        `资产类别 "${ac.id}" 引用了不存在的统一折旧节点 da_node_id="${ac.da_node_id}"`,
+      );
+    }
+  }
+  const anchorPpeVal = model.accounting.anchor_balance_sheet.ppe_net.value ?? 0;
+  if (Math.abs(anchorPoolSum - anchorPpeVal) > 1e-4) {
+    throw new PackLoadError(
+      'anchor_ppe_pool_sum_mismatch',
+      `B5 违规：各资产池期初净值之和 (${anchorPoolSum}) 必须严格等于 anchor_balance_sheet.ppe_net (${anchorPpeVal})`,
+    );
+  }
+
+  for (const [k, cell] of Object.entries(model.accounting.anchor_balance_sheet)) {
+    if (k === 'anchor_date' || !cell || typeof cell !== 'object') continue;
+    assertCellSource(cell as CellMetadata, `accounting.anchor_balance_sheet.${k}`);
+  }
+  assertCellSource(
+    model.accounting.tax_and_interest.opening_nol_balance,
+    'accounting.tax_and_interest.opening_nol_balance',
+  );
+  for (const item of model.valuation.ev_to_equity_bridge) {
+    assertCellSource(item.cell, `valuation.ev_to_equity_bridge[${item.id}]`);
+  }
+
+  // 5. Validate Strategic Factors: n - 1 probability sliders & valid valve overrides (A-17 & I5)
+  for (const factor of model.valuation.strategic_factors) {
+    const sliderOutcomes = factor.outcomes.filter((o) => Boolean(o.probability_valve_id));
+    if (sliderOutcomes.length !== factor.outcomes.length - 1) {
+      throw new PackLoadError(
+        'missing_factor_probability_sliders',
+        `A-17 违规：战略不确定性因子 "${factor.id}" 含 ${factor.outcomes.length} 个互斥结果，必须配置 ${factor.outcomes.length - 1} 个独立概率滑块 + 1 个自动余量（当前仅配置 ${sliderOutcomes.length} 个）`,
+      );
+    }
+    for (const out of factor.outcomes) {
+      if (out.probability_valve_id) {
+        const pv = valveMap.get(out.probability_valve_id);
+        if (!pv) {
+          throw new PackLoadError(
+            'unknown_probability_valve',
+            `战略因子 "${factor.id}" 结果 "${out.id}" 绑定了未知概率滑块 "${out.probability_valve_id}"`,
+          );
+        }
+      }
+      for (const [vid, val] of Object.entries(out.valve_overrides)) {
+        const ovValve = valveMap.get(vid);
+        if (!ovValve) {
+          throw new PackLoadError(
+            'unknown_factor_override_valve',
+            `战略因子 "${factor.id}" 结果 "${out.id}" 引用了未知阀门 "${vid}"`,
+          );
+        }
+        if (val < ovValve.min || val > ovValve.max) {
+          throw new PackLoadError(
+            'factor_override_out_of_valve_bounds',
+            `A-18 违规：战略因子 "${factor.id}" 结果 "${out.id}" 中阀门 "${vid}" 的设定值 (${val}) 超出区间 [${ovValve.min}, ${ovValve.max}]`,
+          );
+        }
+      }
+    }
+  }
+
+  // 6. Cross-currency mandatory fx check (A-17 & I6)
   if (meta.reporting_currency !== meta.trading_currency) {
     if (!model.valuation.fx_conversion) {
       throw new PackLoadError(
@@ -257,7 +346,7 @@ export function validateCrossShardIntegrity(
     }
   }
 
-  // 5. Validate scene.json data->visual DSL expressions share the EXACT same whitelisted DSL & valid node IDs
+  // 7. Validate scene.json data->visual DSL expressions share the EXACT same whitelisted DSL & valid node IDs
   const checkSceneDsl = (expr: string, loc: string) => {
     let ast;
     try {
@@ -285,17 +374,32 @@ export function validateCrossShardIntegrity(
     assertSource(f.source_id, `scene.s1.funnel[${f.id}]`);
     checkSceneDsl(f.dsl_expression, `s1.funnel.${f.id}`);
   }
-  for (const b of scene.s1_market_space.visual_bindings) checkSceneDsl(b.dsl_expression, `s1.binding.${b.visual_prop}`);
+  for (const b of scene.s1_market_space.visual_bindings)
+    checkSceneDsl(b.dsl_expression, `s1.binding.${b.visual_prop}`);
+  assertCellSource(
+    scene.s2_value_chain.margin_capture_comparison.outsourced_unit_cost,
+    'scene.s2.outsourced_unit_cost',
+  );
   checkSceneDsl(
     scene.s2_value_chain.margin_capture_comparison.integrated_cost_dsl_expression,
     's2.margin_capture',
   );
-  for (const b of scene.s2_value_chain.visual_bindings) checkSceneDsl(b.dsl_expression, `s2.binding.${b.visual_prop}`);
-  for (const b of scene.s3_peer_arena.visual_bindings) checkSceneDsl(b.dsl_expression, `s3.binding.${b.visual_prop}`);
-  for (const b of scene.s4_company_ledger.visual_bindings) checkSceneDsl(b.dsl_expression, `s4.binding.${b.visual_prop}`);
-  for (const b of scene.s5_scaling_bridge.visual_bindings) checkSceneDsl(b.dsl_expression, `s5.binding.${b.visual_prop}`);
+  for (const b of scene.s2_value_chain.visual_bindings)
+    checkSceneDsl(b.dsl_expression, `s2.binding.${b.visual_prop}`);
+  for (const peer of scene.s3_peer_arena.peers) {
+    assertCellSource(peer.capacity_metric_value, `scene.s3.peer[${peer.id}].capacity`);
+    assertCellSource(peer.unit_price_or_cost_value, `scene.s3.peer[${peer.id}].price_or_cost`);
+  }
+  for (const b of scene.s3_peer_arena.visual_bindings)
+    checkSceneDsl(b.dsl_expression, `s3.binding.${b.visual_prop}`);
+  for (const b of scene.s4_company_ledger.visual_bindings)
+    checkSceneDsl(b.dsl_expression, `s4.binding.${b.visual_prop}`);
+  for (const b of scene.s5_scaling_bridge.visual_bindings)
+    checkSceneDsl(b.dsl_expression, `s5.binding.${b.visual_prop}`);
   for (const cap of scene.s6_unit_economics.capsules) {
-    for (const p of cap.parts) checkSceneDsl(p.bom_cost_dsl_expression, `s6.${cap.capsule_id}.part.${p.part_id}`);
-    for (const m of cap.summary_metrics) checkSceneDsl(m.dsl_expression, `s6.${cap.capsule_id}.metric.${m.visual_prop}`);
+    for (const p of cap.parts)
+      checkSceneDsl(p.bom_cost_dsl_expression, `s6.${cap.capsule_id}.part.${p.part_id}`);
+    for (const m of cap.summary_metrics)
+      checkSceneDsl(m.dsl_expression, `s6.${cap.capsule_id}.metric.${m.visual_prop}`);
   }
 }

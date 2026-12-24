@@ -1,6 +1,12 @@
 import { CellMetadata } from '../schema/cell.js';
 import { CalendarSpec } from '../schema/meta.js';
-import { AnyModelNode, ConstraintNode, DriverNode, FormulaNode, QualitativeNode } from '../schema/model.js';
+import {
+  AnyModelNode,
+  ConstraintNode,
+  DriverNode,
+  FormulaNode,
+  QualitativeNode,
+} from '../schema/model.js';
 import { ValveSpec } from '../schema/valves.js';
 import {
   AstNode,
@@ -175,6 +181,7 @@ export interface ActiveConstraintTrigger {
 
 export interface ModelEvaluationResult {
   readonly workspace: EvalWorkspace;
+  readonly nodeMetaById: ReadonlyMap<string, CompiledNodeMeta>;
   readonly driverInputs: ResolvedDriverInputs;
   readonly activeConstraints: readonly ActiveConstraintTrigger[];
   getCell(nodeId: string, periodId: string): TaggedCell;
@@ -209,6 +216,12 @@ interface ExtendedStaticType extends StaticQuantityType {
   readonly isBottomFail?: boolean;
 }
 
+interface UnifiedPoolCohort {
+  readonly amount: number;
+  remAmount: number;
+  consumedYears: number;
+}
+
 /**
  * Compile a Pack's modular nodes into a statically typechecked, topologically ordered,
  * zero-eval closure IR backed by Float64Array buffers.
@@ -240,6 +253,7 @@ export function compileModelIR(
   const slotById = new Map<string, number>();
   const slotIdByIdx: string[] = [];
   const nodeMetas: CompiledNodeMeta[] = [];
+  const nodeMetaById = new Map<string, CompiledNodeMeta>();
 
   quantitativeNodes.forEach((node, slot) => {
     slotById.set(node.id, slot);
@@ -252,6 +266,7 @@ export function compileModelIR(
       unitInfo: uInfo,
       formulaSummary: summarizeNodeFormula(node),
     });
+    nodeMetaById.set(node.id, nodeMetas[nodeMetas.length - 1]!);
   });
 
   // Per-period runner closures and dependency tracking
@@ -426,7 +441,11 @@ export function compileModelIR(
             };
           }
           if (node.op === '*') {
-            const dims = multiplyOrDivideDimensions(left.qType.dimensions, right.qType.dimensions, 'mul');
+            const dims = multiplyOrDivideDimensions(
+              left.qType.dimensions,
+              right.qType.dimensions,
+              'mul',
+            );
             return {
               fn: (ws, t) => {
                 const lv = left.fn(ws, t);
@@ -445,7 +464,11 @@ export function compileModelIR(
             };
           }
           if (node.op === '/') {
-            const dims = multiplyOrDivideDimensions(left.qType.dimensions, right.qType.dimensions, 'div');
+            const dims = multiplyOrDivideDimensions(
+              left.qType.dimensions,
+              right.qType.dimensions,
+              'div',
+            );
             return {
               fn: (ws, t) => {
                 const lv = left.fn(ws, t);
@@ -728,7 +751,6 @@ export function compileModelIR(
 
           if (node.keywordInitial) {
             const initExpr = buildNumeric(node.keywordInitial);
-            // Match formulas.py L391-392: bare numeric constant initial inherits node's unit factor
             const isBareNumLiteral =
               node.keywordInitial.type === 'NumberLiteral' ||
               (node.keywordInitial.type === 'UnaryExpr' &&
@@ -808,9 +830,10 @@ export function compileModelIR(
           };
         }
         case 'vintage': {
-          // vintage(capex_node, life_node, max_span)
-          // Fixed max_span straight-line depreciation convolution:
-          // w(age, L) = clamp(L - age, 0, 1) / L for age = 0 .. min(t, max_span - 1)
+          // Mode A (3 args): vintage(capex_node, life_node, max_span) — standard cohort convolution
+          // Mode B (5 args, B5 unified pool): vintage(capex_node, life_node, max_span, anchor_nbv_node, anchor_rem_life_factor_node)
+          //   Unifies pre-anchor existing PP&E pool depreciation (responsive to life_node!) and post-anchor new CapEx cohorts
+          //   into a single source of truth shared identically by S5 scene bindings and the 3-Statement Accounting Kernel!
           const capexArg = buildNumeric(node.args[0]!);
           const lifeArg = buildNumeric(node.args[1]!);
           const maxSpan = (node.args[2] as { type: 'NumberLiteral'; value: number }).value;
@@ -823,36 +846,160 @@ export function compileModelIR(
             );
           }
 
+          if (node.args.length === 3) {
+            return {
+              fn: (ws, t) => {
+                const lifeVal = lifeArg.fn(ws, t);
+                if (ws.regStatus !== CellStatusTag.OK) return 0;
+                if (lifeVal <= 0) {
+                  ws.regStatus = CellStatusTag.UNDEFINED;
+                  ws.regReason = IDX_ZERO_DENOM;
+                  return 0;
+                }
+                let totalDa = 0;
+                const maxAge = Math.min(t, maxSpan - 1);
+                for (let age = 0; age <= maxAge; age++) {
+                  const overlap = Math.min(1, Math.max(0, lifeVal - age));
+                  if (overlap <= 0) continue;
+                  const cohortCapex = capexArg.fn(ws, t - age);
+                  if (ws.regStatus !== CellStatusTag.OK) {
+                    return 0;
+                  }
+                  totalDa += cohortCapex * (overlap / lifeVal);
+                }
+                if (!Number.isFinite(totalDa)) {
+                  ws.regStatus = CellStatusTag.UNDEFINED;
+                  ws.regReason = IDX_NUM_OVERFLOW;
+                  return 0;
+                }
+                return totalDa;
+              },
+              qType: { dimensions: capexArg.qType.dimensions },
+            };
+          }
+
+          // 5-arg unified anchor pool + post-anchor cohort roll-forward
+          const anchorNbvArg = buildNumeric(node.args[3]!);
+          const remFactorArg = buildNumeric(node.args[4]!);
+          const outDims = checkCompatibleDimensions(capexArg.qType, anchorNbvArg.qType);
+          if (dimsKey(remFactorArg.qType.dimensions) !== '') {
+            throw new FormulaCompileError(
+              'unit_mismatch',
+              'vintage() 第 5 参数 anchor_rem_life_factor 必须为无量纲比例因子',
+            );
+          }
+
+          const capexIdentSlot =
+            node.args[0]!.type === 'Identifier' ? (slotById.get(node.args[0]!.name) ?? null) : null;
+          const capexIdentFactor =
+            capexIdentSlot !== null ? nodeMetas[capexIdentSlot]!.unitInfo.factor : 1;
+          const firstForecastIdx = actualIndex + 1;
+          const stubRemFraction = calendar.stub_period?.remaining_fraction ?? 1.0;
+
           return {
             fn: (ws, t) => {
-              const lifeVal = lifeArg.fn(ws, t);
+              const anchorNbv0 = anchorNbvArg.fn(ws, t);
               if (ws.regStatus !== CellStatusTag.OK) return 0;
-              if (lifeVal <= 0) {
+              const remFactor = remFactorArg.fn(ws, t);
+              if (ws.regStatus !== CellStatusTag.OK) return 0;
+              if (remFactor <= 0) {
                 ws.regStatus = CellStatusTag.UNDEFINED;
                 ws.regReason = IDX_ZERO_DENOM;
                 return 0;
               }
-              let totalDa = 0;
-              const maxAge = Math.min(t, maxSpan - 1);
-              for (let age = 0; age <= maxAge; age++) {
-                const overlap = Math.min(1, Math.max(0, lifeVal - age));
-                if (overlap <= 0) continue;
-                const cohortCapex = capexArg.fn(ws, t - age);
-                if (ws.regStatus !== CellStatusTag.OK) {
-                  // If an ancient historical period prior to disclosure is NA, skip only if age > 0 and undisclosed;
-                  // Wait: propagate NA strictly if t - age is NA so nothing is silently treated as 0!
+
+              if (t < firstForecastIdx) {
+                const lifeVal = lifeArg.fn(ws, t);
+                if (ws.regStatus !== CellStatusTag.OK) return 0;
+                if (lifeVal <= 0) {
+                  ws.regStatus = CellStatusTag.UNDEFINED;
+                  ws.regReason = IDX_ZERO_DENOM;
                   return 0;
                 }
-                totalDa += cohortCapex * (overlap / lifeVal);
+                let histDa = 0;
+                const maxAge = Math.min(t, maxSpan - 1);
+                for (let age = 0; age <= maxAge; age++) {
+                  const overlap = Math.min(1, Math.max(0, lifeVal - age));
+                  if (overlap <= 0) continue;
+                  const cVal = capexArg.fn(ws, t - age);
+                  if (ws.regStatus !== CellStatusTag.OK) return 0;
+                  histDa += cVal * (overlap / lifeVal);
+                }
+                return histDa;
               }
-              if (!Number.isFinite(totalDa)) {
+
+              let remAnchorNbv = Math.max(0, anchorNbv0);
+              const cohorts: UnifiedPoolCohort[] = [];
+              let stepDa = 0;
+
+              for (let u = firstForecastIdx; u <= t; u++) {
+                const isStubStep = stubIndex !== null && u === stubIndex;
+                const dt = isStubStep ? stubRemFraction : 1.0;
+
+                const lifeU = lifeArg.fn(ws, u);
+                if (ws.regStatus !== CellStatusTag.OK) return 0;
+                if (lifeU <= 0) {
+                  ws.regStatus = CellStatusTag.UNDEFINED;
+                  ws.regReason = IDX_ZERO_DENOM;
+                  return 0;
+                }
+
+                let capexStepBase = 0;
+                if (isStubStep && capexIdentSlot !== null && ws.hasStubSplit[capexIdentSlot] === 1) {
+                  const st = ws.stubRemainderStatus[capexIdentSlot]! as CellStatusTag;
+                  if (st !== CellStatusTag.OK && st !== CellStatusTag.CONSTRAINED) {
+                    ws.regStatus = st;
+                    ws.regReason = ws.stubRemainderReason[capexIdentSlot]!;
+                    return 0;
+                  }
+                  capexStepBase = Math.max(0, ws.stubRemainderDisplay[capexIdentSlot]! * capexIdentFactor);
+                } else {
+                  const rawCapex = capexArg.fn(ws, u);
+                  if (ws.regStatus !== CellStatusTag.OK) return 0;
+                  capexStepBase = Math.max(0, isStubStep ? rawCapex * dt : rawCapex);
+                }
+
+                // 1. Anchor existing PP&E pool depreciation responsive to lifeU!
+                const effRemLife = lifeU * remFactor;
+                const anchorStepDa = Math.min(
+                  remAnchorNbv,
+                  Math.max(0, anchorNbv0) * (dt / effRemLife),
+                );
+                remAnchorNbv = Math.max(0, remAnchorNbv - anchorStepDa);
+
+                // 2. Post-anchor new CapEx cohort straight-line convolution within maxSpan
+                if (capexStepBase > 0) {
+                  cohorts.push({
+                    amount: capexStepBase,
+                    remAmount: capexStepBase,
+                    consumedYears: 0,
+                  });
+                }
+                const startCi = Math.max(0, cohorts.length - maxSpan);
+                let cohortStepDa = 0;
+                for (let ci = startCi; ci < cohorts.length; ci++) {
+                  const c = cohorts[ci]!;
+                  const remYears = Math.max(0, lifeU - c.consumedYears);
+                  const usedDt = Math.min(dt, remYears);
+                  if (usedDt > 0 && c.remAmount > 0) {
+                    const piece = Math.min(c.remAmount, c.amount * (usedDt / lifeU));
+                    cohortStepDa += piece;
+                    c.remAmount = Math.max(0, c.remAmount - piece);
+                    c.consumedYears += usedDt;
+                  }
+                }
+
+                stepDa = anchorStepDa + cohortStepDa;
+              }
+
+              if (!Number.isFinite(stepDa)) {
                 ws.regStatus = CellStatusTag.UNDEFINED;
                 ws.regReason = IDX_NUM_OVERFLOW;
                 return 0;
               }
-              return totalDa;
+              return stepDa;
             },
-            qType: { dimensions: capexArg.qType.dimensions },
+            qType: { dimensions: outDims },
           };
         }
       }
@@ -865,7 +1012,12 @@ export function compileModelIR(
     return { closure: built.fn, staticType: built.qType, deps };
   }
 
-  function registerDepsAtPeriod(ownerSlot: number, ownerId: string, deps: FormulaDependencies, t: number): void {
+  function registerDepsAtPeriod(
+    ownerSlot: number,
+    ownerId: string,
+    deps: FormulaDependencies,
+    t: number,
+  ): void {
     for (const [depName, lim] of deps.directLimits.entries()) {
       if (lim === null || t < lim) {
         const depSlot = slotById.get(depName);
@@ -938,7 +1090,6 @@ export function compileModelIR(
   for (const meta of nodeMetas) {
     const node = meta.node;
     if (node.kind === 'driver') {
-      // Drivers are populated directly from resolveDriverSeries before period loop runs
       continue;
     }
 
@@ -948,6 +1099,8 @@ export function compileModelIR(
       const maxBuilt = node.max_expr ? compileAstClosure(parseExpression(node.max_expr), meta) : null;
       const slot = meta.slot;
       const factor = meta.unitInfo.factor;
+      const minBoundIdx = BOUND_TO_IDX[node.min_bound_kind ?? 'min'];
+      const maxBoundIdx = BOUND_TO_IDX[node.max_bound_kind ?? 'max'];
 
       for (let t = 0; t < T; t++) {
         const periodId = periods[t]!;
@@ -996,14 +1149,14 @@ export function compileModelIR(
           const rawDisp = rawBase / factor;
           if (rawBase < minBase - 1e-12) {
             ws.statusTags[idx] = CellStatusTag.CONSTRAINED;
-            ws.boundIndices[idx] = BOUND_TO_IDX.min;
+            ws.boundIndices[idx] = minBoundIdx;
             ws.constraintSlots[idx] = slot;
             ws.baseAmounts[idx] = minBase;
             ws.displayValues[idx] = minBase / factor;
             ws.unclampedDisplay[idx] = rawDisp;
           } else if (rawBase > maxBase + 1e-12) {
             ws.statusTags[idx] = CellStatusTag.CONSTRAINED;
-            ws.boundIndices[idx] = BOUND_TO_IDX.max;
+            ws.boundIndices[idx] = maxBoundIdx;
             ws.constraintSlots[idx] = slot;
             ws.baseAmounts[idx] = maxBase;
             ws.displayValues[idx] = maxBase / factor;
@@ -1040,20 +1193,21 @@ export function compileModelIR(
       const periodId = periods[t]!;
       const slot = meta.slot;
 
-      // 1. Explicit period_expressions override
-      const pOv = periodOverrideBuilts.get(periodId);
-      if (pOv) {
-        registerDepsAtPeriod(slot, node.id, pOv.deps, t);
-        runnersByPeriod[t]![slot] = writeClosureRunner(meta, pOv.closure);
-        continue;
-      }
-
-      // 2. Historical periods (t <= actualIndex): locked historical_cells > actuals_expr > forecast_expr
+      // 1. STRICT HISTORICAL LOCK PRIORITY (I3): locked historical_cells for t <= actualIndex
+      //    take absolute precedence over period_expressions, actuals_expr, and forecast_expr!
       if (t <= actualIndex) {
         const histCell = node.historical_cells[periodId];
         if (histCell) {
           runnersByPeriod[t]![slot] = writeLockedCellRunner(meta, histCell);
-        } else if (actualsBuilt) {
+          continue;
+        }
+        const pOvHist = periodOverrideBuilts.get(periodId);
+        if (pOvHist) {
+          registerDepsAtPeriod(slot, node.id, pOvHist.deps, t);
+          runnersByPeriod[t]![slot] = writeClosureRunner(meta, pOvHist.closure);
+          continue;
+        }
+        if (actualsBuilt) {
           registerDepsAtPeriod(slot, node.id, actualsBuilt.deps, t);
           runnersByPeriod[t]![slot] = writeClosureRunner(meta, actualsBuilt.closure);
         } else {
@@ -1063,7 +1217,8 @@ export function compileModelIR(
         continue;
       }
 
-      // 3. Stub period (t === stubIndex): realized locked + remainder modeled!
+      // 2. Stub period (t === stubIndex): realized locked + remainder modeled!
+      //    Note: locked stub_realized_cell also cannot be bypassed by period_expressions!
       if (stubIndex !== null && t === stubIndex) {
         if (node.stub_realized_cell && stubRemBuilt) {
           if (node.stub_realized_cell.value === null) {
@@ -1108,11 +1263,25 @@ export function compileModelIR(
           };
           continue;
         }
+        const pOvStub = periodOverrideBuilts.get(periodId);
+        if (pOvStub) {
+          registerDepsAtPeriod(slot, node.id, pOvStub.deps, t);
+          runnersByPeriod[t]![slot] = writeClosureRunner(meta, pOvStub.closure);
+          continue;
+        }
         if (stubExprBuilt) {
           registerDepsAtPeriod(slot, node.id, stubExprBuilt.deps, t);
           runnersByPeriod[t]![slot] = writeClosureRunner(meta, stubExprBuilt.closure);
           continue;
         }
+      }
+
+      // 3. Explicit period_expressions override for forecast periods
+      const pOv = periodOverrideBuilts.get(periodId);
+      if (pOv) {
+        registerDepsAtPeriod(slot, node.id, pOv.deps, t);
+        runnersByPeriod[t]![slot] = writeClosureRunner(meta, pOv.closure);
+        continue;
       }
 
       // 4. Standard forecast period
@@ -1220,6 +1389,7 @@ export function compileModelIR(
 
     return {
       workspace: ws,
+      nodeMetaById,
       driverInputs,
       activeConstraints,
       getCell(nodeId: string, periodId: string): TaggedCell {
@@ -1275,6 +1445,123 @@ export function compileModelIR(
     periodEvaluationOrders,
     createWorkspace,
     evaluate,
+  };
+}
+
+/**
+ * Compiles a standalone cross-currency fx() expression (such as valuation.fx_conversion.formula_expression)
+ * through the exact whitelisted AST parser & Quantity dimensional typechecker into a reusable zero-eval runner (I6).
+ */
+export interface CompiledValuationFxEvaluator {
+  readonly inputReportingVarName: string;
+  readonly rateNodeId: string;
+  readonly sourceCurrency: string;
+  readonly targetCurrency: string;
+  evaluate(perShareReportingValue: number, fxRateValue: number): TaggedCell;
+}
+
+const SYNTHETIC_SCALAR_CALENDAR: CalendarSpec = {
+  fiscal_years: ['FY25A', 'FY26E', 'FY27E'],
+  fiscal_year_numbers: [2025, 2026, 2027],
+  actual_through: 'FY25A',
+  fiscal_year_end_mmdd: '12-31',
+  snapshots: [],
+};
+
+export function compileValuationFxFormula(
+  formulaExpression: string,
+  rateNodeId: string,
+  sourceCurrency: string,
+  targetCurrency: string,
+  rateUnitString?: string,
+): CompiledValuationFxEvaluator {
+  const ast = parseExpression(formulaExpression);
+  const deps = extractDependencies(ast);
+  const referenced = new Set<string>([...deps.directLimits.keys(), ...deps.delayedDeps]);
+  if (!referenced.has(rateNodeId)) {
+    throw new FormulaCompileError(
+      'invalid_fx_expression',
+      `valuation.fx_conversion.formula_expression ("${formulaExpression}") 必须显式引用汇率节点 "${rateNodeId}"`,
+    );
+  }
+  const otherVars = [...referenced].filter((id) => id !== rateNodeId);
+  if (otherVars.length !== 1) {
+    throw new FormulaCompileError(
+      'invalid_fx_expression',
+      `valuation.fx_conversion.formula_expression ("${formulaExpression}") 必须且只能包含 1 个每股报表币种价值输入变量与汇率节点 "${rateNodeId}"`,
+    );
+  }
+  const inputVarName = otherVars[0]!;
+
+  const inputDriver: DriverNode = {
+    id: inputVarName,
+    kind: 'driver',
+    label: inputVarName,
+    layer: 'VALUATION',
+    unit: `${sourceCurrency}/share`,
+    scale: 1,
+    currency: null,
+    measure_kind: 'stock',
+    default_value: 1,
+    tag: 'modeled',
+    historical_cells: {},
+    mechanism: 'per-share fair value in reporting currency',
+    source_id: 'SRC-FX',
+  };
+  const rateDriver: DriverNode = {
+    id: rateNodeId,
+    kind: 'driver',
+    label: rateNodeId,
+    layer: 'VALUATION',
+    unit: rateUnitString ?? `${targetCurrency}/${sourceCurrency}`,
+    scale: 1,
+    currency: null,
+    measure_kind: 'stock',
+    default_value: 1,
+    tag: 'modeled',
+    historical_cells: {},
+    mechanism: 'cross-currency exchange rate',
+    source_id: 'SRC-FX',
+  };
+  const outputFormula: FormulaNode = {
+    id: 'out_per_share_trading',
+    kind: 'scalar',
+    label: 'out_per_share_trading',
+    layer: 'VALUATION',
+    unit: `${targetCurrency}/share`,
+    scale: 1,
+    currency: null,
+    measure_kind: 'stock',
+    historical_cells: {},
+    period_expressions: {},
+    forecast_expr: formulaExpression,
+    mechanism: 'AST-compiled cross-currency fx() per-share conversion',
+    source_id: 'SRC-FX',
+  };
+
+  const miniIr = compileModelIR(
+    SYNTHETIC_SCALAR_CALENDAR,
+    [inputDriver, rateDriver, outputFormula],
+    [],
+  );
+  const scratchWs = miniIr.createWorkspace();
+
+  return {
+    inputReportingVarName: inputVarName,
+    rateNodeId,
+    sourceCurrency,
+    targetCurrency,
+    evaluate(perShareReportingValue: number, fxRateValue: number): TaggedCell {
+      const res = miniIr.evaluate(
+        {},
+        {
+          [inputVarName]: { FY26E: perShareReportingValue },
+          [rateNodeId]: { FY26E: fxRateValue },
+        },
+        scratchWs,
+      );
+      return res.getCell('out_per_share_trading', 'FY26E');
+    },
   };
 }
 

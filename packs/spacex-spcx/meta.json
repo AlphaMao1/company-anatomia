@@ -18,21 +18,21 @@
     "measure_kind": "stock",
     "precision": 2,
     "source_id": "SRC-SPCX-SEC-26Q3",
-    "tag": "audited"
+    "tag": "official",
+    "note": "NASDAQ closing price of SPCX on 2026-10-23"
   },
   "current_diluted_shares": {
-    "value": 13.5792,
+    "value": 14.114,
     "unit": "share",
     "scale": 1000000000,
     "currency": null,
     "measure_kind": "stock",
-    "precision": 4,
-    "source_id": "SRC-SPCX-SEC-26Q3",
-    "tag": "modeled",
-    "is_backsolved": true,
-    "derivation_formula": "MarketCap_2002.8B / SpotPrice_147.49 (5-for-1 split adjusted)"
+    "precision": 3,
+    "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+    "tag": "official",
+    "note": "10-Q Cover Page Oct 15 basic shares 13.581064B (8,246.54M Class A + 5,334.52M Class B) + Note 13 Q3 2026 TSM dilutive equivalents 0.533B = 14.114B (excl. 1.333B unmet contingent performance awards & 261.8M unclosed EchoStar shares)"
   },
-  "debt_status_statement": "2026-09-30 有息债务本金 $38.0B（含 2026-06 发行票据 $25.0B 及 Valor 关联售后回租债务 $12.9B），另含租赁及摊销调整合计 $38.9B；2031-07-15 前无重大到期本金。",
+  "debt_status_statement": "截至 2026-09-30 账面债务与融资租赁净额 $38.844B（本金 $38.989B 减未摊销发行费 $0.145B）：含 2026-06 Senior Notes 净额 $24.855B（本金 $25.000B，加权票息 5.855%）、X 票据 $0.027B、Valor 关联售后回租及其他融资 $12.979B（其中 Valor $12.897B）及融资租赁负债 $0.983B；2031-07-15 前无重大票据本金到期。",
   "layer_titles": {
     "S1": "01 市场空间",
     "S2": "02 产业链条",
@@ -90,33 +90,33 @@
         "period_end": "2026-09-30",
         "metrics": {
           "revenue": {
-            "value": 14.57,
+            "value": 14.575,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "space_revenue": {
-            "value": 1.77,
+            "value": 1.767,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "connectivity_revenue": {
-            "value": 5.25,
+            "value": 5.248,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "si_revenue": {
@@ -125,89 +125,89 @@
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "gross_profit": {
-            "value": 9.1,
+            "value": 9.097,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "operating_income": {
-            "value": 2.79,
+            "value": 2.791,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "space_operating_income": {
-            "value": -0.01,
+            "value": -0.007,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "connectivity_operating_income": {
-            "value": 2.37,
+            "value": 2.367,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "si_operating_income": {
-            "value": 0.43,
+            "value": 0.431,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "da_total": {
-            "value": 3.6,
+            "value": 3.644,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 1,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "sbc_total": {
-            "value": 2.4,
+            "value": 2.363,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 1,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official",
-            "note": "集团单季总 SBC $2.4B（其中 SI/Cursor 相关为 $1.2B）"
+            "note": "Q3 2026 集团总 SBC $2.363B（Core $1.146B + Cursor/Mesh 并购留任奖励 $1.217B）"
           },
           "adjusted_ebitda": {
-            "value": 8.8,
+            "value": 8.809,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 1,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "interest_income": {
@@ -217,17 +217,27 @@
             "currency": "USD",
             "measure_kind": "flow",
             "precision": 3,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
-          "other_income": {
-            "value": 1,
+          "interest_expense": {
+            "value": 0.675,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+            "tag": "official"
+          },
+          "other_income": {
+            "value": 1.025,
+            "unit": "currency",
+            "scale": 1000000000,
+            "currency": "USD",
+            "measure_kind": "flow",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "tax_benefit": {
@@ -236,61 +246,50 @@
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
-          "interest_expense_and_other_fin": {
-            "value": 0.653,
+          "net_income": {
+            "value": 4.404,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
             "precision": 3,
-            "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "modeled",
-            "is_backsolved": true,
-            "derivation_formula": "OperatingIncome(2.79) + InterestInc(0.873) + OtherInc(1.00) + TaxBenefit(0.39) - NetIncome(4.40)"
-          },
-          "net_income": {
-            "value": 4.4,
-            "unit": "currency",
-            "scale": 1000000000,
-            "currency": "USD",
-            "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
-            "tag": "official"
-          },
-          "gaap_ocf": {
-            "value": 9.63,
-            "unit": "currency",
-            "scale": 1000000000,
-            "currency": "USD",
-            "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "capex": {
-            "value": 19.59,
+            "value": 19.593,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
             "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
-          "fcf": {
-            "value": -9.96,
+          "cash_and_investments": {
+            "value": 89.855,
             "unit": "currency",
             "scale": 1000000000,
             "currency": "USD",
-            "measure_kind": "flow",
-            "precision": 2,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "measure_kind": "stock",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
+          },
+          "net_cash": {
+            "value": 51.011,
+            "unit": "currency",
+            "scale": 1000000000,
+            "currency": "USD",
+            "measure_kind": "stock",
+            "precision": 3,
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+            "tag": "official",
+            "note": "Unrestricted cash & mkt sec $89.855B - Debt & finance leases net $38.844B"
           },
           "starlink_subscribers_m": {
             "value": 13.6,
@@ -299,7 +298,7 @@
             "currency": null,
             "measure_kind": "stock",
             "precision": 1,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           },
           "ai_nameplate_gw": {
@@ -309,7 +308,7 @@
             "currency": null,
             "measure_kind": "stock",
             "precision": 1,
-            "source_id": "SRC-SPCX-SEC-26Q3",
+            "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
             "tag": "official"
           }
         }
@@ -446,6 +445,17 @@
   },
   "sources": [
     {
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "title": "Space Exploration Technologies Corp. Form 10-Q for Q3 2026 Ended September 30, 2026 (CIK 0001181412, Accession 0001628280-26-066880)",
+      "provider": "U.S. SEC EDGAR Official Filing",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-10-22",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "references/spacex/00_SpaceX_10Q_Q3_2026_PRIMARY_XBRL_AND_BS.md",
+      "filing_form": "Form 10-Q (Q3 2026)",
+      "excerpt": "2026-09-30 Total Assets $254,045M = Liabilities $77,277M + Equity $176,768M; Cash $51,294M + Mkt Sec $38,561M = $89,855M; PP&E Net $89,483M; Debt & Finance Leases $38,844M; Oct 15 basic shares 13,581.064M + 533M TSM dilutive = 14.114B."
+    },
+    {
       "source_id": "SRC-SPCX-SEC-26Q3",
       "title": "SpaceX Form S-1/424B4 (May 2026) & Q2/Q3 2026 Form 10-Q Filings Analysis (CIK 0001181412)",
       "provider": "SEC EDGAR / Primary Filing Extract",
@@ -495,6 +505,16 @@
       "accessed_at": "2026-12-24",
       "url_or_locator": "references/spacex/05_SpaceX_SupplyChain_Entities_Reports.md",
       "excerpt": "星舰整箭BOM 9000万美元（39台猛禽3900万+人工3500万+结构隔热瓦1300万+航电300万）；A股直供验证信维通信、通宇通讯、再升科技，海外SeAH、Hexcel、STMicro。"
+    },
+    {
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "title": "SpaceX SOTP DCF & 10-Year Fade Valuation Calibration Methodology",
+      "provider": "Company Anatomia Quantitative Modeling Framework",
+      "authority_tier": "broker_research",
+      "published_at": "2026-12-24",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md",
+      "excerpt": "SOTP WACC, terminal growth g <= WACC - 1pp, 10-year fade parameters, and strategic scenario probability weights."
     }
   ],
   "off_statement_metrics": [
@@ -510,7 +530,7 @@
           "currency": "USD",
           "measure_kind": "stock",
           "precision": 3,
-          "source_id": "SRC-SPCX-SEC-26Q3",
+          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
           "tag": "audited"
         },
         "2026Q3": {
@@ -520,7 +540,7 @@
           "currency": "USD",
           "measure_kind": "stock",
           "precision": 3,
-          "source_id": "SRC-SPCX-SEC-26Q3",
+          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
           "tag": "official"
         }
       }

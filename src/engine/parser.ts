@@ -46,7 +46,7 @@ export const WHITELISTED_FUNCTIONS = {
   sum: [1, null],
   mean: [1, null],
   fx: [3, 3],
-  vintage: [3, 3],
+  vintage: [3, 5],
   fail: [1, 1],
 } as const satisfies Record<string, readonly [number, number | null]>;
 
@@ -85,7 +85,10 @@ function tokenize(source: string): Token[] {
     }
 
     // Numbers: 123, 12.34, .5, 1e9, 1.5e-4
-    if ((ch >= '0' && ch <= '9') || (ch === '.' && i + 1 < n && source[i + 1]! >= '0' && source[i + 1]! <= '9')) {
+    if (
+      (ch >= '0' && ch <= '9') ||
+      (ch === '.' && i + 1 < n && source[i + 1]! >= '0' && source[i + 1]! <= '9')
+    ) {
       const start = i;
       while (i < n && source[i]! >= '0' && source[i]! <= '9') i++;
       if (i < n && source[i] === '.') {
@@ -347,10 +350,7 @@ export function parseExpression(expression: string): AstNode {
 
         if (peek().kind !== 'rparen') {
           while (true) {
-            if (
-              peek().kind === 'ident' &&
-              tokens[cursor + 1]?.kind === 'assign'
-            ) {
+            if (peek().kind === 'ident' && tokens[cursor + 1]?.kind === 'assign') {
               const kwName = consume().text;
               consume(); // '='
               if (fnName !== 'lag' || kwName !== 'initial' || keywordInitial !== undefined) {
@@ -375,6 +375,12 @@ export function parseExpression(expression: string): AstNode {
         const [minArity, maxArity] = WHITELISTED_FUNCTIONS[fnName];
         if (args.length < minArity || (maxArity !== null && args.length > maxArity)) {
           throw new FormulaCompileError('invalid_function_arity', fnName);
+        }
+        if (fnName === 'vintage' && args.length !== 3 && args.length !== 5) {
+          throw new FormulaCompileError(
+            'invalid_function_arity',
+            'vintage() 参数必须为 3 个 (capex, life, max_span) 或 5 个统一池参数 (capex, life, max_span, anchor_nbv, anchor_rem_factor)',
+          );
         }
         if (fnName === 'lag' && args.length === 3) {
           if (keywordInitial !== undefined) {
@@ -440,7 +446,7 @@ function validateSpecialCallSyntax(fnName: WhitelistedFunctionName, args: readon
     ) {
       throw new FormulaCompileError(
         'invalid_vintage_span',
-        'vintage(capex, life, max_span) 第 3 参数必须为 2..30 之间的固定整数字面量',
+        'vintage(capex, life, max_span, ...) 第 3 参数必须为 2..30 之间的固定整数字面量',
       );
     }
   }
@@ -458,7 +464,10 @@ function validateSpecialCallSyntax(fnName: WhitelistedFunctionName, args: readon
 function assertStringLiteralsRestricted(node: AstNode): void {
   switch (node.type) {
     case 'StringLiteral':
-      throw new FormulaCompileError('unsupported_expression', '字符串字面量仅允许用于 fx() 币种或 fail() 原因码');
+      throw new FormulaCompileError(
+        'unsupported_expression',
+        '字符串字面量仅允许用于 fx() 币种或 fail() 原因码',
+      );
     case 'UnaryExpr':
       assertStringLiteralsRestricted(node.operand);
       return;
@@ -528,7 +537,11 @@ export function extractDependencies(ast: AstNode): FormulaDependencies {
           const r = node.comparators[0]!;
           if (l.type === 'Identifier' && r.type === 'NumberLiteral' && !BUILTIN_SCALARS.has(l.name)) {
             thresholds.push([l.name, r.value]);
-          } else if (r.type === 'Identifier' && l.type === 'NumberLiteral' && !BUILTIN_SCALARS.has(r.name)) {
+          } else if (
+            r.type === 'Identifier' &&
+            l.type === 'NumberLiteral' &&
+            !BUILTIN_SCALARS.has(r.name)
+          ) {
             thresholds.push([r.name, l.value]);
           }
         }
@@ -547,11 +560,13 @@ export function extractDependencies(ast: AstNode): FormulaDependencies {
           return;
         }
         if (node.callee === 'vintage') {
-          // vintage(capex, life, max_span) reads capex at t (direct) AND t-1..t-max_span+1 (delayed),
-          // and reads life at t (direct). Note: max_span is fixed, so changing life never alters DAG!
+          // vintage(capex, life, max_span[, anchor_nbv, anchor_rem_factor])
           visit(node.args[0]!, isDelayed, limit);
           visit(node.args[0]!, true, limit);
           visit(node.args[1]!, isDelayed, limit);
+          visit(node.args[1]!, true, limit);
+          if (node.args[3]) visit(node.args[3], isDelayed, limit);
+          if (node.args[4]) visit(node.args[4], isDelayed, limit);
           return;
         }
         node.args.forEach((arg, idx) => {

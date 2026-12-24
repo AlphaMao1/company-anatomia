@@ -159,4 +159,71 @@ describe('Segment SOTP, Expandable Fade Period, Single-SBC Deduction & Unified J
     });
     assert.ok(Math.abs(resAdditive.couplingInteractionPerShare) < 1e-12);
   });
+
+  it('guarantees smooth linear probability slider continuity across 0 -> 0.5 -> 1 -> 1.5 -> 5% with zero cliff around 1% (B1.2)', () => {
+    const spacex = compileCompanyPack(loadCompanyPack(join(repoRoot, 'packs', 'spacex-spcx')));
+    const grid = [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 5.0];
+    const evCurve = grid.map(
+      (pct) =>
+        spacex.evaluateFull({ valveOverrides: { v_prob_ai_hypergrowth: pct } }).jointValuation
+          .expectedFairValuePerShare,
+    );
+
+    for (let i = 1; i < grid.length; i++) {
+      assert.ok(
+        evCurve[i]! > evCurve[i - 1]!,
+        `Expected strictly increasing E[V] from ${grid[i - 1]}% (${evCurve[i - 1]}) to ${grid[i]}% (${evCurve[i]})`,
+      );
+    }
+    // Check uniform derivative dE[V]/dp across 0.5% -> 1.0% -> 1.5% (must be linear to machine precision!)
+    const slopeBelow1 = (evCurve[4]! - evCurve[2]!) / (1.0 - 0.5);
+    const slopeAbove1 = (evCurve[6]! - evCurve[4]!) / (1.5 - 1.0);
+    assert.ok(
+      Math.abs(slopeBelow1 - slopeAbove1) < 1e-6,
+      `Discontinuous slope across 1% boundary: below=${slopeBelow1}, above=${slopeAbove1}`,
+    );
+  });
+
+  it('eliminates AI R&D cross-talk across Space & Connectivity segments (B8.1) and drops Connectivity EV when booster reuses = 1 (B8.2)', () => {
+    const spacex = compileCompanyPack(loadCompanyPack(join(repoRoot, 'packs', 'spacex-spcx')));
+    const base = spacex.evaluateCore();
+    const baseSpaceEv = base.sotpValuation.segments.find((s) => s.segmentId === 'space')!.segmentEnterpriseValue;
+    const baseConnEv = base.sotpValuation.segments.find((s) => s.segmentId === 'connectivity')!.segmentEnterpriseValue;
+    const baseSiEv = base.sotpValuation.segments.find((s) => s.segmentId === 'si')!.segmentEnterpriseValue;
+
+    // B8.1: Activate AI Hypergrowth (30GW, 90% util, $24.5B/GW) alone -> Space EV & Connectivity EV must have ZERO cross-talk!
+    const aiBoom = spacex.evaluateCore({
+      v_ai_compute_gw_2030: 30,
+      v_ai_utilization: 90,
+      v_ai_rev_per_gw: 24.5,
+    });
+    const boomSpaceEv = aiBoom.sotpValuation.segments.find((s) => s.segmentId === 'space')!.segmentEnterpriseValue;
+    const boomConnEv = aiBoom.sotpValuation.segments.find((s) => s.segmentId === 'connectivity')!.segmentEnterpriseValue;
+    const boomSiEv = aiBoom.sotpValuation.segments.find((s) => s.segmentId === 'si')!.segmentEnterpriseValue;
+
+    assert.ok(
+      Math.abs(boomSpaceEv - baseSpaceEv) < 1e-9,
+      `AI Hypergrowth must not pollute Space EV (base=${baseSpaceEv}, boom=${boomSpaceEv})`,
+    );
+    assert.ok(
+      Math.abs(boomConnEv - baseConnEv) < 1e-9,
+      `AI Hypergrowth must not pollute Connectivity EV (base=${baseConnEv}, boom=${boomConnEv})`,
+    );
+    assert.ok(boomSiEv > baseSiEv + 1500, 'AI Hypergrowth must expand SI EV substantially');
+
+    // B8.2: Set booster max reuses = 1 (expendable rocket) -> internal Starlink replenishment halts,
+    // constellation decays and hits constellation_capacity_cap, dropping Connectivity EV significantly below baseline!
+    const expendable = spacex.evaluateCore({ v_booster_max_reuses: 1 });
+    const expConnEv = expendable.sotpValuation.segments.find((s) => s.segmentId === 'connectivity')!.segmentEnterpriseValue;
+    const subsCell30 = expendable.modelEval.getCell('c_effective_starlink_subscribers', 'FY30E');
+    assert.equal(subsCell30.status, 'constrained');
+    if (subsCell30.status === 'constrained') {
+      assert.equal(subsCell30.bound, 'constellation_capacity_cap');
+      assert.equal(subsCell30.ui.badge, '星座容量受限');
+    }
+    assert.ok(
+      expConnEv < baseConnEv * 0.65,
+      `Expected Connectivity EV to drop substantially when booster reuses = 1 (base=$${baseConnEv.toFixed(1)}B, expendable=$${expConnEv.toFixed(1)}B)`,
+    );
+  });
 });

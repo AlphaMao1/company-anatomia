@@ -44,7 +44,8 @@
         }
       },
       "mechanism": "决定外部商业与国防发射单发客单价（内部星链发射按成本资本化并抵消，不按此报价计收）。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "official"
     },
     {
       "id": "d_f9_marginal_ops_cost_m",
@@ -58,7 +59,8 @@
       "default_value": 15,
       "historical_cells": {},
       "mechanism": "含一次性二级箭体 $10.0M + 推进剂 $0.4M + 海上回收翻修测控 $4.6M。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "industry"
     },
     {
       "id": "d_booster_max_reuses",
@@ -103,7 +105,8 @@
         }
       },
       "mechanism": "摊薄一级 $30M 与整流罩 $5M 制造硬件成本；当拧至 1 次时触发助推器年产线产能硬约束。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "industry"
     },
     {
       "id": "d_booster_fleet_size",
@@ -148,7 +151,8 @@
         }
       },
       "mechanism": "与单箭翻修周转天数共同决定全年物理发射窗口上限。",
-      "source_id": "SRC-SPCX-ZHONGTAI-2604"
+      "source_id": "SRC-SPCX-ZHONGTAI-2604",
+      "tag": "industry"
     },
     {
       "id": "d_booster_turnaround_days",
@@ -193,7 +197,8 @@
         }
       },
       "mechanism": "单枚助推器年周转次数 = 365 / 周转天数。",
-      "source_id": "SRC-SPCX-ZHONGTAI-2604"
+      "source_id": "SRC-SPCX-ZHONGTAI-2604",
+      "tag": "industry"
     },
     {
       "id": "d_annual_booster_mfg_cap",
@@ -207,7 +212,8 @@
       "default_value": 28,
       "historical_cells": {},
       "mechanism": "复用=1 次时每年最多仅能支撑 28 发一次性发射，构成硬产能瓶颈约束。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "industry"
     },
     {
       "id": "d_commercial_launch_demand",
@@ -252,7 +258,8 @@
         }
       },
       "mechanism": "约束外部高毛利商业发射上限，剩余机队运力用于内部星链与算力卫星组网。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "industry"
     },
     {
       "id": "d_dragon_and_nasa_rev_b",
@@ -266,7 +273,8 @@
       "default_value": 1.85,
       "historical_cells": {},
       "mechanism": "Space 分部除猎鹰商业发射外的政府载人/深空开发合同收入。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "modeled"
     },
     {
       "id": "d_raptor_unit_cost_m",
@@ -280,7 +288,8 @@
       "default_value": 1,
       "historical_cells": {},
       "mechanism": "整箭 39 台猛禽发动机成本 = 39 × 单台造价，直接驱动 Starship V3 整箭 BOM。",
-      "source_id": "SRC-SPCX-DONGWU-2512"
+      "source_id": "SRC-SPCX-DONGWU-2512",
+      "tag": "industry"
     },
     {
       "id": "d_starship_v3_commercial_year",
@@ -294,7 +303,8 @@
       "default_value": 2027,
       "historical_cells": {},
       "mechanism": "经 where(period_year >= 年份) 激活一箭 60 颗 V3 卫星低成本入轨与商业超重发射收入。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "modeled"
     },
     {
       "id": "d_starlink_subscribers_m",
@@ -339,7 +349,8 @@
         }
       },
       "mechanism": "驱动消费者宽带订阅基本盘营收与网关地面站运维负荷。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
     },
     {
       "id": "d_starlink_consumer_arpu",
@@ -384,7 +395,8 @@
         }
       },
       "mechanism": "反映国际新兴市场平价套餐下沉与高带宽套餐升级的均衡单价。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
     },
     {
       "id": "d_starlink_enterprise_d2c_b",
@@ -398,7 +410,8 @@
       "default_value": 22,
       "historical_cells": {},
       "mechanism": "涵盖万架民航客机、远洋海事、太空军 Starshield 专网及运营商 D2C 分成收入。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_sat_unit_mfg_cost_m",
@@ -412,7 +425,8 @@
       "default_value": 0.85,
       "historical_cells": {},
       "mechanism": "与内部发射成本一同资本化计入在轨星座资产池并按在轨寿命折旧。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "industry"
     },
     {
       "id": "d_sat_useful_life_years",
@@ -426,7 +440,8 @@
       "default_value": 5,
       "historical_cells": {},
       "mechanism": "驱动 vintage(capex_satellites, life, 15) 折旧释放速度，不破坏 DAG 拓扑。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
     },
     {
       "id": "d_ai_compute_gw",
@@ -437,7 +452,7 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 15,
+      "default_value": 16,
       "historical_cells": {
         "FY25A": {
           "value": 0.8,
@@ -446,12 +461,13 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPCX-SEC-26Q3",
+          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
           "tag": "audited"
         }
       },
       "mechanism": "SI 营收三叶子驱动之一，同步驱动新增 GW 算力集群资本开支（每新增 1 GW 对应硬件基建投入）。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
     },
     {
       "id": "d_ai_utilization_pct",
@@ -465,7 +481,8 @@
       "default_value": 82,
       "historical_cells": {},
       "mechanism": "SI 营收三叶子驱动之二；若第一大客户提前 90 天解约将冲击短期利用率。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_ai_rev_per_gw_b",
@@ -476,10 +493,11 @@
       "scale": 1000000000,
       "currency": null,
       "measure_kind": "flow",
-      "default_value": 20.5,
+      "default_value": 21.0,
       "historical_cells": {},
       "mechanism": "SI 营收三叶子驱动之三（2026Q3 约 1.55GW 均值实现年化 $27.8B 算力收入 ≈ $21B/有效GW）。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_cursor_and_x_rev_b",
@@ -490,10 +508,11 @@
       "scale": 1000000000,
       "currency": "USD",
       "measure_kind": "flow",
-      "default_value": 4.2,
+      "default_value": 4.8,
       "historical_cells": {},
       "mechanism": "2026-08-14 并表 Cursor（Q3 贡献 $608M）叠加 X 订阅及广告收入。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_ai_capex_per_new_gw_b",
@@ -507,7 +526,8 @@
       "default_value": 14.5,
       "historical_cells": {},
       "mechanism": "含 GB200/GB300 GPU 集群、Megapack 储能与液冷机房建设成本。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_gpu_useful_life_years",
@@ -521,7 +541,8 @@
       "default_value": 4,
       "historical_cells": {},
       "mechanism": "驱动 vintage(capex_ai_compute, life, 15) 算力折旧洪峰测算。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_facility_useful_life_years",
@@ -535,21 +556,23 @@
       "default_value": 20,
       "historical_cells": {},
       "mechanism": "驱动发射场与厂房长期固定资产折旧队列。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_rd_intensity_pct",
       "kind": "driver",
-      "label": "集团现金研发费用率（Starship V3/V4 + Grok 基座研发）",
+      "label": "SI 板块现金研发费用率（Grok 前沿基座与轨道算力架构研发，独立于航天/星链）",
       "layer": "S4",
       "unit": "%",
       "scale": 1,
       "currency": null,
       "measure_kind": "flow",
-      "default_value": 15.5,
+      "default_value": 18.5,
       "historical_cells": {},
-      "mechanism": "随营收规模扩大逐步摊薄研发占营收比。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "mechanism": "仅驱动 SI 板块现金研发支出（彻底切断跨分部 R&D 串扰）。",
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_space_capex_pre_starship_b",
@@ -563,7 +586,8 @@
       "default_value": 5.2,
       "historical_cells": {},
       "mechanism": "Starbase 与佛州工位高峰建设期年化基建投入。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_space_capex_post_starship_b",
@@ -577,7 +601,8 @@
       "default_value": 4.2,
       "historical_cells": {},
       "mechanism": "星舰转入常态商业运营后的工位维护与扩建投入。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_space_q4_stub_capex_b",
@@ -591,7 +616,8 @@
       "default_value": 1.65,
       "historical_cells": {},
       "mechanism": "衔接 9M26A $3.83B 已实现基地资本开支的 Q4 在建工程支出。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_ai_stub_anchor_gw",
@@ -605,7 +631,8 @@
       "default_value": 1.7,
       "historical_cells": {},
       "mechanism": "锚定 2026-09-30 10-Q 已建成 1.7 GW 超算容量。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
     },
     {
       "id": "d_ai_q4_committed_capex_b",
@@ -616,10 +643,11 @@
       "scale": 1000000000,
       "currency": "USD",
       "measure_kind": "flow",
-      "default_value": 26,
+      "default_value": 7.7,
       "historical_cells": {},
-      "mechanism": "对齐管理层 2026Q4 集团单季 $35–40B CapEx 指引中的 AI 算力交付节奏。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "mechanism": "衔接 2026Q4 新增算力 GW 投入，使集团 Q4E 单季总 CapEx 精准落在管理层 $35–40B 指引中心 (~$36.8B)。",
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_ai_q4_min_capex_b",
@@ -633,7 +661,8 @@
       "default_value": 4,
       "historical_cells": {},
       "mechanism": "即便远期算力滑块拧至下限，Q4 已锁定订单的最低资本支出。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_starship_commercial_addon_rev_b",
@@ -647,7 +676,8 @@
       "default_value": 1.8,
       "historical_cells": {},
       "mechanism": "星舰商业化后开启的大型空间站模块、深空与百吨级专车发射增量收入。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "modeled"
     },
     {
       "id": "d_starship_commercial_ops_cogs_b",
@@ -661,7 +691,8 @@
       "default_value": 0.55,
       "historical_cells": {},
       "mechanism": "对应星舰商业超重任务液氧甲烷、海上/塔架回收整备直接成本。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "modeled"
     },
     {
       "id": "d_ai_power_ops_per_gw_b",
@@ -675,7 +706,8 @@
       "default_value": 0.62,
       "historical_cells": {},
       "mechanism": "按工业电价与液冷机房运维测算的每 GW 年现金直接成本（不含 GPU 折旧）。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_space_min_sbc_b",
@@ -689,7 +721,8 @@
       "default_value": 0.8,
       "historical_cells": {},
       "mechanism": "反映 IPO 后航天骨干员工归属期股权激励刚性底盘。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_dso_days",
@@ -703,7 +736,8 @@
       "default_value": 48,
       "historical_cells": {},
       "mechanism": "2026Q3 因企业算力大单拉长至 54 天，稳态维持 48 天。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_dio_days",
@@ -717,7 +751,8 @@
       "default_value": 36,
       "historical_cells": {},
       "mechanism": "箭体、卫星与终端备料库存周转天数。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_dpo_days",
@@ -731,7 +766,8 @@
       "default_value": 62,
       "historical_cells": {},
       "mechanism": "对上游芯片与基建供应商账期。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_effective_tax_rate_pct",
@@ -745,7 +781,8 @@
       "default_value": 21,
       "historical_cells": {},
       "mechanism": "美国联邦+州综合有效税率（先抵扣存量 NOL 后计税）。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
     },
     {
       "id": "d_cash_yield_rate_pct",
@@ -759,7 +796,8 @@
       "default_value": 4.1,
       "historical_cells": {},
       "mechanism": "严格按期初正现金+短期投资余额计息（26Q3 单季 $873M 对应约 4.1% 年化）。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_debt_interest_rate_pct",
@@ -773,7 +811,8 @@
       "default_value": 6.1,
       "historical_cells": {},
       "mechanism": "2026-06 $25B 票据加权票息 5.855% 叠加 Valor 售后回租债务综合利率。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_penalty_overdraft_rate_pct",
@@ -787,7 +826,8 @@
       "default_value": 11.5,
       "historical_cells": {},
       "mechanism": "当重资本开支耗尽 $89.9B 现金储备导致期初现金 < 0 时按惩罚利率计息。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-SEC-26Q3",
+      "tag": "modeled"
     },
     {
       "id": "d_wacc_pct",
@@ -801,7 +841,8 @@
       "default_value": 10.2,
       "historical_cells": {},
       "mechanism": "SOTP 各分部折现基准利率（Space/Connectivity/SI 按风险溢价微调）。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_terminal_growth_pct",
@@ -815,7 +856,8 @@
       "default_value": 4,
       "historical_cells": {},
       "mechanism": "受 g <= WACC - 1.0pp 强联动安全差约束。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_fade_years",
@@ -829,7 +871,8 @@
       "default_value": 10,
       "historical_cells": {},
       "mechanism": "显式期 FY30E 后展开 10 年（FY31E–FY40E）衰减稳态过渡期。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_space_steady_margin_pct",
@@ -843,7 +886,8 @@
       "default_value": 28,
       "historical_cells": {},
       "mechanism": "星舰研发转入常规运营后的长期发射经营利润率。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_conn_steady_margin_pct",
@@ -857,7 +901,8 @@
       "default_value": 46,
       "historical_cells": {},
       "mechanism": "26Q3 已达 45.1% 经营利润率，稳态维持高网络经营杠杆。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_si_steady_margin_pct",
@@ -871,7 +916,8 @@
       "default_value": 27,
       "historical_cells": {},
       "mechanism": "对标成熟超大规模云与前沿模型基础设施稳态利润率。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_space_steady_capex_pct",
@@ -885,7 +931,8 @@
       "default_value": 10,
       "historical_cells": {},
       "mechanism": "全复用船队稳态维护更新资本密集度。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_conn_steady_capex_pct",
@@ -899,7 +946,8 @@
       "default_value": 12,
       "historical_cells": {},
       "mechanism": "5 年寿命星座进入稳态替换期后的资本开支占比。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_si_steady_capex_pct",
@@ -913,7 +961,8 @@
       "default_value": 16,
       "historical_cells": {},
       "mechanism": "从建设期 >100% CapEx/Rev 向稳态服务器更新周期收敛。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_prob_starship_orbital_breakthrough",
@@ -927,7 +976,8 @@
       "default_value": 45,
       "historical_cells": {},
       "mechanism": "控制战略因子 1 突破态权重（余量自动分配予基准渐进态）。",
-      "source_id": "SRC-SPCX-ZHESHANG-2607"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_prob_ai_orbital_hypergrowth",
@@ -941,7 +991,8 @@
       "default_value": 35,
       "historical_cells": {},
       "mechanism": "控制战略因子 2 高增态权重。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_prob_ai_customer_churn_shock",
@@ -955,7 +1006,8 @@
       "default_value": 20,
       "historical_cells": {},
       "mechanism": "体现 Customer B (占 Q3 营收 34.5%) 提前 90 天终止条款左尾风险（负向 ΔV 如实呈现）。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_prob_starlink_d2c_dominance",
@@ -969,7 +1021,203 @@
       "default_value": 40,
       "historical_cells": {},
       "mechanism": "控制战略因子 3 全球高渗透态权重。",
-      "source_id": "SRC-SPCX-SEC-26Q3"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_anchor_ppe_space_b",
+      "kind": "driver",
+      "label": "2026-09-30 锚点 Space 发射工位与箭体设施存量 PP&E 净值",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "default_value": 20.3,
+      "historical_cells": {},
+      "mechanism": "SEC 10-Q Note 5 发射场/机械设备/箭体厂房锚点净值 $20.300B，进入统一 vintage() 存量折旧池。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
+    },
+    {
+      "id": "d_anchor_ppe_sat_b",
+      "kind": "driver",
+      "label": "2026-09-30 锚点 Starlink 在轨卫星存量 PP&E 净值",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "default_value": 10.188,
+      "historical_cells": {},
+      "mechanism": "SEC 10-Q Note 5 在轨卫星原值 $14.738B 扣累计折旧后锚点净值 $10.188B，响应卫星寿命滑块。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
+    },
+    {
+      "id": "d_anchor_ppe_ai_b",
+      "kind": "driver",
+      "label": "2026-09-30 锚点 SI 超算服务器及在建集群存量 PP&E 净值",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "stock",
+      "default_value": 58.995,
+      "historical_cells": {},
+      "mechanism": "SEC 10-Q Note 5 服务器/CIP/机房锚点净值 $58.995B（三池合计精确 = $89.483B），响应 GPU 寿命滑块。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
+    },
+    {
+      "id": "d_anchor_rem_factor_space",
+      "kind": "driver",
+      "label": "锚点 Space 存量资产平均剩余成新率因子",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 0.85,
+      "historical_cells": {},
+      "mechanism": "Note 5 锚点存量基建成新率 ~85%。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_anchor_rem_factor_sat",
+      "kind": "driver",
+      "label": "锚点在轨卫星存量池平均剩余寿命因子",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 0.69,
+      "historical_cells": {},
+      "mechanism": "Note 5 在轨卫星净值/原值 = 10.188 / 14.738 = 0.691。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_anchor_rem_factor_ai",
+      "kind": "driver",
+      "label": "锚点 AI 超算存量池平均剩余寿命因子",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 0.88,
+      "historical_cells": {},
+      "mechanism": "Note 5 2025-2026 新投产 GPU 服务器集群成新率 ~88%。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_space_starship_rd_pre_b",
+      "kind": "driver",
+      "label": "Space 星舰商业投运前年度费用化试飞现金研发基数",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "default_value": 3.6,
+      "historical_cells": {},
+      "mechanism": "独立物理驱动 Starship 试飞迭代研发（9M26 Space R&D $3.231B 含 SBC，现金研发年化 ~$3.6B），零 AI 串扰。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_space_starship_rd_post_b",
+      "kind": "driver",
+      "label": "Space 星舰商业投运后常态航天器年度现金研发基数",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "default_value": 2.65,
+      "historical_cells": {},
+      "mechanism": "星舰转入商业化后费用化炸箭减少，维持 V4 与深空载荷常态研发，独立于 SI 营收。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_conn_rd_intensity_pct",
+      "kind": "driver",
+      "label": "Connectivity 星链专属芯片与直连网络现金研发占星链营收比",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 3.8,
+      "historical_cells": {},
+      "mechanism": "9M26 星链总 R&D $0.687B / $12.796B = 5.37%（扣除 SBC 后现金 R&D ~3.8%），仅挂钩星链自身营收。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_cursor_retention_annual_sbc_b",
+      "kind": "driver",
+      "label": "Cursor/Mesh 并购未归属留任奖励年度摊销基数",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 1000000000,
+      "currency": "USD",
+      "measure_kind": "flow",
+      "default_value": 6.4,
+      "historical_cells": {},
+      "mechanism": "10-Q Note 14 披露 2026-08-14 并购产生 $23.376B 未摊销留任 SBC 按 ~2.8 年归属（推高 Q4E 集团 SBC 至 ~$2.38B）。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
+    },
+    {
+      "id": "d_initial_active_sats",
+      "kind": "driver",
+      "label": "2025年末在轨活跃 Starlink 卫星基数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 9400,
+      "historical_cells": {},
+      "mechanism": "2025年末约 9,400 颗在轨活跃星（2026Q3 突破 11,100 颗），随新增发射与寿命离轨动态滚动。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
+    },
+    {
+      "id": "d_subs_per_active_sat_m",
+      "kind": "driver",
+      "label": "单颗在轨活跃卫星可承载宽带活跃用户物理容量上限（百万户/颗）",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1000000,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 0.00148,
+      "historical_cells": {},
+      "mechanism": "每颗活跃卫星约支撑 1,480 户并发家庭宽带（基准 ~31,000 颗星支撑 ~45.9M 户 > 34M 基准需求；52M D2C 爆发态需星舰 V3 快速复用突破增发 V3 星座方可完全解锁，复用=1 时星座萎缩硬钳制用户）！",
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "modeled"
+    },
+    {
+      "id": "d_one_year_step",
+      "kind": "driver",
+      "label": "单会计年度时间步长基准 (1 year)",
+      "layer": "S5",
+      "unit": "year",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 1,
+      "historical_cells": {},
+      "mechanism": "供年退役率 (1 year / 在轨寿命 years) 保持严格无量纲比例运算。",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "tag": "official"
     }
   ],
   "constraints": [
@@ -1035,6 +1283,54 @@
       "max_expr": "c_booster_mfg_launch_cap",
       "mechanism": "外部商业发射不得超过机队与制造产能约束后的实际总发射次数。",
       "source_id": "SRC-SPCX-ZHESHANG-2607"
+    },
+    {
+      "id": "c_effective_starlink_subscribers",
+      "kind": "constraint",
+      "label": "在轨星座容量约束后的实际可承载 Starlink 消费者活跃用户数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1000000,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY23A": {
+          "value": 2.3,
+          "unit": "1",
+          "scale": 1000000,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "audited"
+        },
+        "FY24A": {
+          "value": 4.6,
+          "unit": "1",
+          "scale": 1000000,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 8.9,
+          "unit": "1",
+          "scale": 1000000,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "tag": "audited"
+        }
+      },
+      "target_expr": "d_starlink_subscribers_m",
+      "min_expr": "0",
+      "max_expr": "constellation_max_subscribers_m",
+      "max_bound_kind": "constellation_capacity_cap",
+      "mechanism": "当一级助推器复用次数拧至 1 次导致内部组网发射归零、在轨卫星退役萎缩时，自动以 constellation_capacity_cap 钳制有效订阅用户并压降星链营收与 EV！",
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY"
     }
   ],
   "qualitative_nodes": [
@@ -1087,7 +1383,7 @@
       "scale": 1000000,
       "currency": "USD",
       "min": 45,
-      "max": 120,
+      "max": 155,
       "default_value": 74,
       "step": 1,
       "fine_step": 0.25,
@@ -1150,7 +1446,7 @@
       "scale": 1,
       "currency": null,
       "min": 1,
-      "max": 50,
+      "max": 60,
       "default_value": 25,
       "step": 1,
       "fine_step": 1,
@@ -1271,7 +1567,7 @@
       "scale": 1,
       "currency": null,
       "min": 10,
-      "max": 75,
+      "max": 120,
       "default_value": 28,
       "step": 1,
       "fine_step": 0.5,
@@ -1528,13 +1824,7 @@
       "anchors": {
         "logical_floor": 2,
         "base_anchor": 13.6,
-        "guidance_values": [
-          {
-            "label": "2026Q3 已实现 1,360 万户 (+88.9% YoY)",
-            "value": 13.6,
-            "source_id": "SRC-SPCX-SEC-26Q3"
-          }
-        ],
+        "guidance_values": [],
         "historical_values": {
           "FY23A": 2.3,
           "FY24A": 4.6,
@@ -1569,7 +1859,7 @@
       "scale": 1,
       "currency": "USD",
       "min": 35,
-      "max": 125,
+      "max": 210,
       "default_value": 68,
       "step": 1,
       "fine_step": 0.25,
@@ -1651,13 +1941,7 @@
       "anchors": {
         "logical_floor": 2,
         "base_anchor": 8.5,
-        "guidance_values": [
-          {
-            "label": "26Q3 政企海空年化已超 $8.5B",
-            "value": 8.5,
-            "source_id": "SRC-SPCX-SEC-26Q3"
-          }
-        ],
+        "guidance_values": [],
         "historical_values": {}
       },
       "top_pins": [
@@ -1733,7 +2017,7 @@
       "scale": 1,
       "currency": null,
       "min": 3,
-      "max": 8,
+      "max": 10.5,
       "default_value": 5,
       "step": 0.5,
       "fine_step": 0.1,
@@ -1788,15 +2072,15 @@
       "scale": 1,
       "currency": null,
       "min": 0,
-      "max": 45,
-      "default_value": 15,
+      "max": 60,
+      "default_value": 16,
       "step": 0.5,
       "fine_step": 0.1,
       "semantics": {
         "kind": "ramp_target",
         "target_period_id": "FY30E",
-        "ramp_shape": "s_curve",
-        "start_anchor_value": 1.7
+        "ramp_shape": "linear",
+        "start_anchor_value": 2.7
       },
       "piecewise_domain": {
         "hist_min": 1.7,
@@ -1810,19 +2094,8 @@
       },
       "anchors": {
         "logical_floor": 0,
-        "base_anchor": 1.7,
-        "guidance_values": [
-          {
-            "label": "2026年底管理层算力指引上沿 3.0 GW",
-            "value": 3,
-            "source_id": "SRC-SPCX-SEC-26Q3"
-          },
-          {
-            "label": "2027年底管理层算力规划 13.0 GW",
-            "value": 13,
-            "source_id": "SRC-SPCX-SEC-26Q3"
-          }
-        ],
+        "base_anchor": 16,
+        "guidance_values": [],
         "historical_values": {
           "FY25A": 0.8
         }
@@ -1888,7 +2161,8 @@
             "source_id": "SRC-SPCX-ZHESHANG-2607"
           }
         ],
-        "historical_values": {}
+        "historical_values": {},
+        "physical_cap_reason": "算力集群计费利用率受 100% 物理铭牌装机容量刚性封顶"
       },
       "top_pins": [
         {
@@ -1914,8 +2188,8 @@
       "scale": 1000000000,
       "currency": null,
       "min": 6,
-      "max": 40,
-      "default_value": 20.5,
+      "max": 48,
+      "default_value": 21.0,
       "step": 0.5,
       "fine_step": 0.1,
       "semantics": {
@@ -1935,7 +2209,7 @@
       },
       "anchors": {
         "logical_floor": 6,
-        "base_anchor": 20.5,
+        "base_anchor": 21.0,
         "guidance_values": [
           {
             "label": "匹配 26Q3 实绩 (~$21B/有效GW) 及 2026底 $100B 云年化 / Q1-27 $33-37B 指引区间",
@@ -1969,7 +2243,7 @@
       "scale": 1,
       "currency": null,
       "min": 2.5,
-      "max": 7,
+      "max": 8.5,
       "default_value": 4,
       "step": 0.5,
       "fine_step": 0.1,
@@ -2006,15 +2280,15 @@
     {
       "id": "v_rd_intensity",
       "target_driver_id": "d_rd_intensity_pct",
-      "label": "集团现金研发费用率（运行水平）",
+      "label": "SI 板块现金研发费用率（运行水平，独立于航天/星链）",
       "group_id": "si_ai_compute",
       "group_label": "③ SI 超算·轨道算力与研发烧钱引擎",
       "unit": "%",
       "scale": 1,
       "currency": null,
       "min": 6,
-      "max": 50,
-      "default_value": 15.5,
+      "max": 95,
+      "default_value": 18.5,
       "step": 0.5,
       "fine_step": 0.1,
       "semantics": {
@@ -2034,7 +2308,7 @@
       },
       "anchors": {
         "logical_floor": 6,
-        "base_anchor": 15.5,
+        "base_anchor": 18.5,
         "guidance_values": [],
         "historical_values": {
           "FY23A": 20.3,
@@ -2061,7 +2335,7 @@
       "scale": 1,
       "currency": null,
       "min": 7.5,
-      "max": 16,
+      "max": 21,
       "default_value": 10.2,
       "step": 0.1,
       "fine_step": 0.05,
@@ -2092,7 +2366,7 @@
           "rank": 1
         }
       ],
-      "source_id": "SRC-SPCX-SEC-26Q3",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "doc": {
         "meaning": "无杠杆自由现金流折现的集团基准加权平均资本成本（%）。",
         "calibration": "综合航天垄断现金牛与前沿超算高 Beta 风险特征锚定 10.2%。",
@@ -2141,7 +2415,7 @@
           "rank": 2
         }
       ],
-      "source_id": "SRC-SPCX-SEC-26Q3",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "doc": {
         "meaning": "2040E（10 年衰减稳态期末）之后的远期永续自由现金流增长率（%）。",
         "calibration": "长期名义 GDP 与太空基础设施渗透基准 4.0%；拧过 WACC-1pp 自动触发联动约束徽标。",
@@ -2188,7 +2462,7 @@
           "rank": 3
         }
       ],
-      "source_id": "SRC-SPCX-SEC-26Q3",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "doc": {
         "meaning": "FY30E 显式期结束后，高增速与重资本开支线性收敛至稳态的过渡期长度（年）。",
         "calibration": "对 CapEx/Rev 达 171% 的高投入转型公司默认设 10 年（FY31E–FY40E），总台可一键展开逐年复核。",
@@ -2229,7 +2503,8 @@
         "logical_floor": 0,
         "base_anchor": 45,
         "guidance_values": [],
-        "historical_values": {}
+        "historical_values": {},
+        "physical_cap_reason": "概率公理上界 100%"
       },
       "top_pins": [
         {
@@ -2237,7 +2512,7 @@
           "rank": 4
         }
       ],
-      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "doc": {
         "meaning": "战略因子 1（星舰 V3 快速复用 + 猛禽 3 降本至 $0.5M）达成概率，余量 1-P 自动归基准态。",
         "calibration": "与 AI 轨道算力因子存在真实物理耦合（星舰降本同步放大星座与轨道算力净现值）。",
@@ -2278,7 +2553,8 @@
         "logical_floor": 0,
         "base_anchor": 35,
         "guidance_values": [],
-        "historical_values": {}
+        "historical_values": {},
+        "physical_cap_reason": "三态互斥事件概率公理上界 <= 100%"
       },
       "top_pins": [
         {
@@ -2286,12 +2562,146 @@
           "rank": 5
         }
       ],
-      "source_id": "SRC-SPCX-SEC-26Q3",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "doc": {
         "meaning": "战略因子 2 正向突破态（2030E 达 30 GW 装机且高利用率维持）的概率权重。",
         "calibration": "与左尾大客户解约风险（默认 20%）及基准态（余量 45%）构成三态互斥因子（概率和恒为 1）。",
         "formula": "P(高增) + P(左尾降温) + P(基准余量) === 1.0",
         "transmission": "与星舰突破及星链骨干回传构成三因子 12 联合状态精确估值矩阵"
+      }
+    },
+    {
+      "id": "v_facility_useful_life",
+      "target_driver_id": "d_facility_useful_life_years",
+      "label": "发射基地与超级工厂折旧年限（运行水平）",
+      "group_id": "launch_unit",
+      "group_label": "① 发射与机队物理引擎",
+      "unit": "year",
+      "scale": 1,
+      "currency": null,
+      "min": 10,
+      "max": 45,
+      "default_value": 20,
+      "step": 1,
+      "fine_step": 0.5,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 15,
+        "hist_max": 25,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 15,
+        "high": 25,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 10,
+        "base_anchor": 20,
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [],
+      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+      "doc": {
+        "meaning": "发射工位、厂房与重型机械综合折旧年限（年）。",
+        "calibration": "Note 5 厂房与发射工位标准折旧区间 15–25 年。",
+        "formula": "vintage(space_facilities_capex, 基地折旧年限, 25, d_anchor_ppe_space_b, d_anchor_rem_factor_space)",
+        "transmission": "联动存量 $20.30B 基地净值与新增土建 CapEx 折旧进入 Space 损益表与税盾"
+      }
+    },
+    {
+      "id": "v_prob_ai_churn_shock",
+      "target_driver_id": "d_prob_ai_customer_churn_shock",
+      "label": "【情景概率】大客户 90 天解约与算力降温左尾风险概率",
+      "group_id": "valuation_sotp",
+      "group_label": "④ 分部 SOTP·衰减期与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0,
+      "max": 80,
+      "default_value": 20,
+      "step": 5,
+      "fine_step": 1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 10,
+        "hist_max": 45,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 10,
+        "high": 45,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0,
+        "base_anchor": 20,
+        "guidance_values": [],
+        "historical_values": {},
+        "physical_cap_reason": "三态互斥事件概率公理上界 <= 100%"
+      },
+      "top_pins": [],
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "doc": {
+        "meaning": "战略因子 2 左尾下行态（Customer B 解约导致算力利用率跌至 58%、装机放缓）的概率权重。",
+        "calibration": "10-Q 披露单一客户 Customer B 占 Q3 营收 34.5% 且含提前 90 天终止权。",
+        "formula": "P(30GW爆发) + P(左尾解约) + P(16GW基准余量) === 1.0",
+        "transmission": "与高增概率共同构成 3 态因子的 n-1=2 个独立概率滑块"
+      }
+    },
+    {
+      "id": "v_prob_starlink_d2c",
+      "target_driver_id": "d_prob_starlink_d2c_dominance",
+      "label": "【情景概率】Starlink V3 千兆家宽 + 手机直连全面爆发概率",
+      "group_id": "valuation_sotp",
+      "group_label": "④ 分部 SOTP·衰减期与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0,
+      "max": 100,
+      "default_value": 40,
+      "step": 5,
+      "fine_step": 1,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": true,
+        "annual_drift_pct": 0
+      },
+      "piecewise_domain": {
+        "hist_min": 20,
+        "hist_max": 70,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 20,
+        "high": 70,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0,
+        "base_anchor": 40,
+        "guidance_values": [],
+        "historical_values": {},
+        "physical_cap_reason": "概率公理上界 100%"
+      },
+      "top_pins": [],
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "doc": {
+        "meaning": "战略因子 3（2030E 达 5,200 万户 + 政企/D2C 年收突破 $36B）的达成概率。",
+        "calibration": "EchoStar 频谱预计 2027-11-30 交割叠加 V3 卫星星座扩容。",
+        "formula": "P(D2C爆发) + P(基准渗透余量) === 1.0",
+        "transmission": "补齐三因子 12 联合状态的第 4 个独立概率滑块"
       }
     }
   ]

@@ -12,7 +12,8 @@
       "wacc_delta_bps": -40,
       "steady_state_ebit_margin_node_id": "d_space_steady_margin_pct",
       "steady_state_capex_to_rev_node_id": "d_space_steady_capex_pct",
-      "steady_state_nwc_to_delta_rev": 0.015
+      "steady_state_nwc_to_delta_rev": 0.015,
+      "steady_state_da_to_capex_ratio": 0.95
     },
     {
       "segment_id": "connectivity",
@@ -20,7 +21,8 @@
       "wacc_delta_bps": -90,
       "steady_state_ebit_margin_node_id": "d_conn_steady_margin_pct",
       "steady_state_capex_to_rev_node_id": "d_conn_steady_capex_pct",
-      "steady_state_nwc_to_delta_rev": -0.01
+      "steady_state_nwc_to_delta_rev": -0.01,
+      "steady_state_da_to_capex_ratio": 0.95
     },
     {
       "segment_id": "si",
@@ -28,70 +30,69 @@
       "wacc_delta_bps": 80,
       "steady_state_ebit_margin_node_id": "d_si_steady_margin_pct",
       "steady_state_capex_to_rev_node_id": "d_si_steady_capex_pct",
-      "steady_state_nwc_to_delta_rev": 0.025
+      "steady_state_nwc_to_delta_rev": 0.025,
+      "steady_state_da_to_capex_ratio": 0.95
     }
   ],
   "ev_to_equity_bridge": [
     {
-      "id": "bridge_cash_and_securities",
-      "label": "加：账面现金及有价证券 (2026-09-30)",
+      "id": "bridge_cash_and_mkt_sec",
+      "label": "加：无受限现金及短期有价证券 (2026-09-30: $51.294B + $38.561B)",
       "sign": 1,
       "cell": {
-        "value": 89.9,
+        "value": 89.855,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "stock",
-        "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
         "tag": "official"
       }
     },
     {
-      "id": "bridge_senior_notes_debt",
-      "label": "减：优先票据及常规有息债务 ($25B 5.855% Notes 等)",
+      "id": "bridge_senior_notes_and_other_debt",
+      "label": "减：优先无担保票据及常规有息债务账面净额 (Note 9: $24.855B + $0.027B + $0.082B)",
       "sign": -1,
       "cell": {
-        "value": 25.1,
+        "value": 24.964,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "stock",
-        "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
         "tag": "official"
       }
     },
     {
-      "id": "bridge_valor_sale_leaseback_debt",
-      "label": "减：Valor 关联方算力售后回租债务",
+      "id": "bridge_valor_sale_leaseback",
+      "label": "减：Valor 关联方算力售后回租融资负债 (Note 9: $2.181B 流动 + $10.716B 非流动)",
       "sign": -1,
       "cell": {
-        "value": 12.9,
+        "value": 12.897,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "stock",
-        "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
         "tag": "official"
       }
     },
     {
-      "id": "bridge_lease_and_debt_adj",
-      "label": "减：经营租赁负债及债务摊销调整（对齐净现金 $51.0B）",
+      "id": "bridge_finance_lease_liabilities",
+      "label": "减：融资租赁负债 (Note 9: $0.983B，有息债务与融资租赁合计精确 = $38.844B)",
       "sign": -1,
       "cell": {
-        "value": 0.9,
+        "value": 0.983,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "stock",
-        "precision": 1,
-        "source_id": "SRC-SPCX-SEC-26Q3",
-        "tag": "modeled",
-        "is_backsolved": true,
-        "derivation_formula": "Cash 89.9 - DebtPrincipal 38.0 - NetCash 51.0 = 0.9"
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "tag": "official"
       }
     }
   ],
@@ -120,7 +121,8 @@
             "v_starship_v3_year": 2026,
             "v_raptor_unit_cost": 0.45,
             "v_booster_max_reuses": 40,
-            "v_commercial_launch_demand": 95
+            "v_commercial_launch_demand": 95,
+            "v_booster_fleet_size": 45
           }
         }
       ]
@@ -132,8 +134,8 @@
       "outcomes": [
         {
           "id": "steady_15gw_base",
-          "label": "15GW 稳步扩张（基准）",
-          "description": "2030E 达 15GW 装机、82% 利用率",
+          "label": "16GW 稳步扩张（基准）",
+          "description": "2030E 达 16GW 装机、82% 利用率（基准余量自动配平）",
           "is_baseline": true,
           "default_probability": 0.45,
           "valve_overrides": {}
@@ -161,7 +163,8 @@
             "v_ai_compute_gw_2030": 7.5,
             "v_ai_utilization": 58,
             "v_ai_rev_per_gw": 15.5
-          }
+          },
+          "probability_valve_id": "v_prob_ai_churn_shock"
         }
       ]
     },
@@ -188,9 +191,11 @@
             "v_starlink_subscribers_2030": 52,
             "v_starlink_consumer_arpu": 74,
             "v_starlink_enterprise_d2c_2030": 36
-          }
+          },
+          "probability_valve_id": "v_prob_starlink_d2c"
         }
       ]
     }
-  ]
+  ],
+  "intangibles_owner_segment_id": "si"
 }

@@ -46,6 +46,7 @@ function makeDriver(
     historical_cells: {},
     mechanism: 'test driver',
     source_id: 'SRC-TEST',
+    tag: 'modeled',
   };
 }
 
@@ -318,5 +319,99 @@ describe('Whitelisted AST Parser, Quantity Dimensions, vintage() & Sensitivity E
     assert.ok(tornado.items[0]!.swingAbs >= tornado.items[1]!.swingAbs);
     assert.equal(matrix5x5.grid.length, 5);
     assert.equal(matrix5x5.grid[0]!.length, 5);
+  });
+
+  it('enforces historical_cells lock priority strictly over period_expressions when t <= actualIndex (I3) and 5-arg unified vintage() (B5)', () => {
+    const lockedSeries: AnyModelNode = {
+      id: 'locked_hist_node',
+      kind: 'series',
+      label: 'Locked Hist Node',
+      layer: 'S4',
+      unit: 'currency',
+      scale: 1e9,
+      currency: 'USD',
+      measure_kind: 'flow',
+      historical_cells: {
+        FY24A: histCell(42.5, 'currency', 1e9, 'USD'),
+        FY25A: histCell(58.0, 'currency', 1e9, 'USD'),
+      },
+      period_expressions: {
+        FY24A: 'd_override_attempt * 10',
+        FY25A: 'd_override_attempt * 10',
+        FY26E: 'd_override_attempt * 2',
+      },
+      forecast_expr: 'd_override_attempt',
+      mechanism: 'I3 historical lock priority test',
+      source_id: 'SRC-TEST',
+    };
+    const ir = compileModelIR(
+      MINI_CALENDAR,
+      [
+        makeDriver('d_override_attempt', 99, { unit: 'currency', scale: 1e9, currency: 'USD' }),
+        makeDriver('d_anchor_pool', 100, { unit: 'currency', scale: 1e9, currency: 'USD' }),
+        makeDriver('d_rem_factor', 0.5, { unit: '1' }),
+        makeDriver('d_pool_life', 4, { unit: 'year' }),
+        makeSeries('s_zero_capex', '0', {
+          unit: 'currency',
+          scale: 1e9,
+          currency: 'USD',
+          historical_cells: {
+            FY24A: histCell(0, 'currency', 1e9, 'USD'),
+            FY25A: histCell(0, 'currency', 1e9, 'USD'),
+          },
+        }),
+        makeSeries(
+          's_stock_da',
+          'vintage(s_zero_capex, d_pool_life, 10, d_anchor_pool, d_rem_factor)',
+          {
+            unit: 'currency',
+            scale: 1e9,
+            currency: 'USD',
+            historical_cells: {
+              FY24A: histCell(0, 'currency', 1e9, 'USD'),
+              FY25A: histCell(0, 'currency', 1e9, 'USD'),
+            },
+          },
+        ),
+        lockedSeries,
+      ],
+      [],
+    );
+    const ev = ir.evaluate();
+    // FY24A and FY25A (t <= actualIndex) MUST stay locked to historical_cells (42.5, 58.0), ignoring period_expressions!
+    assert.equal(ev.getNumberOrNull('locked_hist_node', 'FY24A'), 42.5);
+    assert.equal(ev.getNumberOrNull('locked_hist_node', 'FY25A'), 58.0);
+    // FY26E (t > actualIndex) uses period_expressions['FY26E'] = 99 * 2 = 198
+    assert.equal(ev.getNumberOrNull('locked_hist_node', 'FY26E'), 198);
+
+    // 5-arg vintage: anchor_nbv = 100, life = 4, rem_factor = 0.5 -> remaining life = 2.0 yrs -> 50/yr in FY26E & FY27E, 0 thereafter
+    const stockDa = ['FY26E', 'FY27E', 'FY28E', 'FY29E'].map(
+      (p) => ev.getNumberOrNull('s_stock_da', p) ?? 0,
+    );
+    assert.deepEqual(
+      stockDa.map((x) => Number(x.toFixed(6))),
+      [50, 50, 0, 0],
+    );
+  });
+
+  it('connects end-to-end Causal DAG from leaf sliders all the way to 3-statement & Fair Value per share nodes (I7)', () => {
+    const cp = compileCompanyPack(loadCompanyPack(join(repoRoot, 'packs', 'spacex-spcx')));
+    const pathToFv = cp.getTopCausalPaths('v_ai_compute_gw_2030', 'val_fair_value_per_share', 3);
+    assert.ok(pathToFv.paths.length >= 1, 'Expected causal path from v_ai_compute_gw_2030 to val_fair_value_per_share');
+    assert.equal(
+      pathToFv.paths[0]!.nodeIds[pathToFv.paths[0]!.nodeIds.length - 1],
+      'val_fair_value_per_share',
+    );
+
+    const pathProbToJoint = cp.getTopCausalPaths('v_prob_ai_hypergrowth', 'val_expected_fair_value_per_share', 3);
+    assert.ok(pathProbToJoint.paths.length >= 1, 'Expected causal path from probability slider to val_joint_expected_per_share');
+
+    const fvDeps = cp.inspectNodeDependencies('val_fair_value_per_share');
+    assert.ok(fvDeps.directUpstream.includes('val_equity_value'));
+    const segEvDeps = cp.inspectNodeDependencies('val_segment_ev_si');
+    assert.ok(segEvDeps.directUpstream.includes('d_wacc_pct'));
+    const ebitDeps = cp.inspectNodeDependencies('acct_consolidated_ebit');
+    assert.ok(ebitDeps.directUpstream.includes('acct_consolidated_revenue'));
+    assert.ok(ebitDeps.directUpstream.includes('acct_da_total'));
   });
 });

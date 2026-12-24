@@ -12,7 +12,8 @@
       "wacc_delta_bps": -30,
       "steady_state_ebit_margin_node_id": "d_goods_steady_margin_pct",
       "steady_state_capex_to_rev_node_id": "d_goods_steady_capex_pct",
-      "steady_state_nwc_to_delta_rev": -0.015
+      "steady_state_nwc_to_delta_rev": -0.015,
+      "steady_state_da_to_capex_ratio": 0.95
     },
     {
       "segment_id": "equipment_sales",
@@ -20,7 +21,8 @@
       "wacc_delta_bps": 40,
       "steady_state_ebit_margin_node_id": "d_equip_steady_margin_pct",
       "steady_state_capex_to_rev_node_id": "d_equip_steady_capex_pct",
-      "steady_state_nwc_to_delta_rev": 0.01
+      "steady_state_nwc_to_delta_rev": 0.01,
+      "steady_state_da_to_capex_ratio": 0.95
     },
     {
       "segment_id": "franchise_services",
@@ -28,22 +30,23 @@
       "wacc_delta_bps": -50,
       "steady_state_ebit_margin_node_id": "d_franch_steady_margin_pct",
       "steady_state_capex_to_rev_node_id": "d_franch_steady_capex_pct",
-      "steady_state_nwc_to_delta_rev": -0.02
+      "steady_state_nwc_to_delta_rev": -0.02,
+      "steady_state_da_to_capex_ratio": 0.95
     }
   ],
   "ev_to_equity_bridge": [
     {
       "id": "bridge_cash_deposits_wealth_mgmt",
-      "label": "加：现金、定期存款、受限制现金及理财产品 (2026-06-30)",
+      "label": "加：无受限现金、流动/非流动定期存款及 FVTPL 理财产品 (2026-06-30: 60.2794 + 75.1526 + 80.9606)",
       "sign": 1,
       "cell": {
-        "value": 216.407,
+        "value": 216.3926,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "stock",
         "precision": 4,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
         "tag": "official"
       }
     },
@@ -52,48 +55,59 @@
       "label": "减：计息银行借款（《2026中期報告》核验：零计息银行借款）",
       "sign": -1,
       "cell": {
-        "value": 0,
+        "value": 0.0,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "stock",
         "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official"
+      }
+    },
+    {
+      "id": "bridge_special_dividend_202611",
+      "label": "减：2026-11-06 已除息派付特别股息（RMB 2.65/股 × 379,618,800 股 = 10.0599亿元）",
+      "sign": -1,
+      "cell": {
+        "value": 10.0599,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
         "tag": "official"
       }
     },
     {
       "id": "bridge_ifrs16_lease_liabilities",
-      "label": "减：IFRS 16 供应链仓库与门店租赁负债",
+      "label": "减：IFRS 16 租赁负债（流动 0.9408亿 + 非流动 1.3367亿 = 2.2775亿；UFCF 未重复扣减租赁本金）",
       "sign": -1,
       "cell": {
-        "value": 1.68,
+        "value": 2.2775,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "stock",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "modeled",
-        "is_backsolved": true,
-        "derivation_formula": "2026-06-30 IFRS 16 lease liabilities matching 3.5mn H1 finance cost"
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official"
       }
     },
     {
-      "id": "bridge_minority_interest_fulu",
-      "label": "减：非控股股东权益（鲜啤福鹿家等非全资附属公司）",
+      "id": "bridge_minority_interest_nci",
+      "label": "减：非控股股东权益 NCI（鲜啤福鹿家等非全资附属公司 3.3234亿元）",
       "sign": -1,
       "cell": {
-        "value": 1.45,
+        "value": 3.3234,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "stock",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "modeled",
-        "is_backsolved": true,
-        "derivation_formula": "2026H1 少数股东损益 23.0mn (2319.3 - 2296.3) 按 ~15x 隐含少数股东账面价值"
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official"
       }
     }
   ],
@@ -138,7 +152,7 @@
       "outcomes": [
         {
           "id": "steady_sss_base",
-          "label": "单店 495 杯稳态（基准）",
+          "label": "单店 516 杯稳态（基准）",
           "description": "主动控速守住老加盟商 ~15 个月回本线",
           "is_baseline": true,
           "default_probability": 0.5,
@@ -167,7 +181,8 @@
             "v_cups_per_day": 440,
             "v_cup_price": 6.15,
             "v_base_churn_cn": 6.2
-          }
+          },
+          "probability_valve_id": "v_prob_tea_price_war"
         }
       ]
     },
@@ -194,9 +209,11 @@
             "v_self_prod_rate": 74,
             "v_raw_cost_shock": -1,
             "v_selling_admin_rate": 9.8
-          }
+          },
+          "probability_valve_id": "v_prob_fresh_supply_harvest"
         }
       ]
     }
-  ]
+  ],
+  "intangibles_owner_segment_id": "supply_chain_goods"
 }

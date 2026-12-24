@@ -65,8 +65,8 @@ describe('Built-In 3-Statement Kernel (US_GAAP vs IFRS_HKFRS16), NOL, Funding Ga
     // Verify debt principal was NOT secretly plugged by an automatic revolver!
     assert.equal(
       cellNumericValue(firstGap.balanceSheet.totalDebtPrincipal),
-      38.0,
-      'Debt principal must remain untouched (zero automatic revolver plug!)',
+      37.861,
+      'Debt principal ($24.964B Notes/other + $12.897B Valor = $37.861B) must remain untouched (zero automatic revolver plug!)',
     );
 
     // Next period after negative closing cash MUST incur positive penaltyOverdraftInterest
@@ -167,5 +167,41 @@ describe('Built-In 3-Statement Kernel (US_GAAP vs IFRS_HKFRS16), NOL, Funding Ga
         assert.ok(hub.balanceErrorPx <= 0.5, `Hub ${hub.hubId} px error ${hub.balanceErrorPx} > 0.5`);
       }
     }
+  });
+
+  it('emits hatched undisclosed segment placeholders on SpaceX FY23A/FY24A, separate NCI link on Mixue, and adaptive 10x reScaled flag (B2.1 & I4)', () => {
+    const spacex = compileCompanyPack(loadCompanyPack(join(repoRoot, 'packs', 'spacex-spcx')));
+    const spxCore = spacex.evaluateCore();
+    const fy23Sankey = buildDeterministicBalancedSankey(spxCore.accounting.byPeriod.FY23A!, {
+      sessionLockedPxPerUnit: spacex.sessionLockedSankeyPxPerUnit,
+    });
+    assert.ok(
+      fy23Sankey.undisclosedSegmentPlaceholders.some((p) => p.includes('未披露分部口径')),
+      'FY23A Sankey must emit explicit undisclosed segment placeholder rather than fabricating Space external revenue',
+    );
+    assert.equal(fy23Sankey.segmentProfitWaterfallStatus, 'undisclosed');
+
+    // Extreme 12x scale compression triggers adaptive reScaled=true without overflowing viewport
+    const tinyScaleSankey = buildDeterministicBalancedSankey(spxCore.accounting.byPeriod.FY30E!, {
+      sessionLockedPxPerUnit: 50.0,
+      targetMaxRibbonPx: 240,
+    });
+    assert.equal(tinyScaleSankey.scaleInfo.reScaled, true);
+
+    // Mixue separate minority interest (NCI) outflow link & dual FY26E cash flow closure (10.0599亿 special dividend in 2026H2E)
+    const mixue = compileCompanyPack(loadCompanyPack(join(repoRoot, 'packs', 'mixue-02097')));
+    const mxCore = mixue.evaluateCore();
+    const mx26 = mxCore.accounting.byPeriod.FY26E!;
+    const mxSankey26 = buildDeterministicBalancedSankey(mx26, {
+      sessionLockedPxPerUnit: mixue.sessionLockedSankeyPxPerUnit,
+    });
+    assert.ok(
+      mxSankey26.links.some((l) => l.id === 'out_minority_interest_nci' && l.amount > 0),
+      'Mixue Sankey must separate minority interest (NCI) from parent net profit',
+    );
+    assert.ok(
+      Math.abs((cellNumericValue(mx26.cashFlow.dividendsPaid) ?? 0) - 10.0599) < 1e-4,
+      'Mixue FY26E cash flow must reflect 2026-11-06 paid special dividend of 10.0599亿 RMB',
+    );
   });
 });

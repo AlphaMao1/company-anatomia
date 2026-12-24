@@ -53,18 +53,17 @@
         }
       },
       "stub_realized_cell": {
-        "value": 143.376,
+        "value": 142.6491,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 4,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "modeled",
-        "is_backsolved": true,
-        "derivation_formula": "2026H1 商品和设备总收入 147.9760亿 - 新开 5,455 店设备收入 4.6000亿"
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official",
+        "note": "2026 中报附注 5 商品销售收入 RMB 14,264,907 千元 = 142.6491 亿元"
       },
-      "stub_remainder_expr": "0.5 * global_average_active_stores * store_annual_gmv_w * d_purchase_ratio_pct",
+      "stub_remainder_expr": "d_h2_summer_seasonality_weight * global_average_active_stores * store_annual_gmv_w * d_purchase_ratio_pct",
       "forecast_expr": "global_average_active_stores * store_annual_gmv_w * d_purchase_ratio_pct",
       "mechanism": "2026H1 锁定 143.38 亿元；2026H2E 与后续年度由在营均店 × 单店年流水 × 进货占比物理推导（占集团营收 ~94%）。",
       "source_id": "SRC-MIXUE-FINDB-26H1"
@@ -121,16 +120,15 @@
         }
       },
       "stub_realized_cell": {
-        "value": 4.6,
+        "value": 5.3265,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 4,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "modeled",
-        "is_backsolved": true,
-        "derivation_formula": "2026H1 新开 5,455 家店 × ~8.43万元设备及老店冰机升级 (与商品合计精确等于披露 147.9760亿)"
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official",
+        "note": "2026 中报附注 5 设备销售收入 RMB 532,656 千元 = 5.3265 亿元"
       },
       "stub_remainder_expr": "0.5 * (d_new_tier12_stores + d_new_tier3_stores + d_new_overseas_stores) * flywheel_open_multiplier * d_equip_pack_price_w",
       "forecast_expr": "annual_gross_new_stores * d_equip_pack_price_w",
@@ -189,15 +187,15 @@
         }
       },
       "stub_realized_cell": {
-        "value": 4.182,
+        "value": 4.1824,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 4,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
         "tag": "official",
-        "note": "《2026中期報告》披露加盟和相关服务收入 418.2 百万元"
+        "note": "2026 中报附注 5 加盟及相关服务收入 RMB 418,241 千元 = 4.1824 亿元 (三项合计精确 = 152.1580 亿元)"
       },
       "stub_remainder_expr": "0.5 * global_average_active_stores * d_annual_franchise_fee_w",
       "forecast_expr": "global_average_active_stores * d_annual_franchise_fee_w",
@@ -283,7 +281,7 @@
       "currency": "CNY",
       "measure_kind": "flow",
       "historical_cells": {},
-      "forecast_expr": "global_average_active_stores * store_annual_gmv_w * d_purchase_ratio_pct + (d_new_tier12_stores + d_new_tier3_stores + d_new_overseas_stores) * flywheel_open_multiplier * d_equip_pack_price_w + global_average_active_stores * d_annual_franchise_fee_w",
+      "forecast_expr": "(2 * d_h2_summer_seasonality_weight) * global_average_active_stores * store_annual_gmv_w * d_purchase_ratio_pct + (d_new_tier12_stores + d_new_tier3_stores + d_new_overseas_stores) * flywheel_open_multiplier * d_equip_pack_price_w + global_average_active_stores * d_annual_franchise_fee_w",
       "mechanism": "供 2026H2E 残缺下半年资本开支与费用配比计算。",
       "source_id": "SRC-MIXUE-FINDB-26H1"
     },
@@ -347,16 +345,16 @@
         }
       },
       "stub_realized_cell": {
-        "value": 4.94,
+        "value": 1.8809,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "2026H1 Total CapEx 7.60 * 65%"
+        "derivation_formula": "2026H1 PP&E Cash CapEx 2.8937亿 * 65% = 1.8809亿"
       },
       "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * d_capex_intensity_pct * 0.65",
       "forecast_expr": "consolidated_revenue_cny * d_capex_intensity_pct * 0.65",
@@ -423,16 +421,16 @@
         }
       },
       "stub_realized_cell": {
-        "value": 2.66,
+        "value": 1.0128,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "2026H1 Total CapEx 7.60 * 35%"
+        "derivation_formula": "2026H1 PP&E Cash CapEx 2.8937亿 * 35% = 1.0128亿"
       },
       "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * d_capex_intensity_pct * 0.35",
       "forecast_expr": "consolidated_revenue_cny * d_capex_intensity_pct * 0.35",
@@ -504,9 +502,22 @@
       "currency": "CNY",
       "measure_kind": "flow",
       "historical_cells": {},
-      "forecast_expr": "vintage(capex_smart_factories, d_factory_useful_life_years, 20)",
-      "mechanism": "固定 20 年最大跨度直线折旧卷积核。",
-      "source_id": "SRC-MIXUE-FINDB-26H1"
+      "forecast_expr": "vintage(capex_smart_factories, d_factory_useful_life_years, 20, d_anchor_ppe_factories_yi, d_anchor_rem_life_factor_mixue)",
+      "mechanism": "B5 单一真相源：统一 35.6818 亿存量工厂基地净值与后续新增产线 CapEx Cohort，S5 与三表 100% 同源。",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "stub_realized_cell": {
+        "value": 1.569,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2026H1 PP&E D&A 2.4139亿 * 65% = 1.5690亿"
+      },
+      "stub_remainder_expr": "vintage(capex_smart_factories, d_factory_useful_life_years, 20, d_anchor_ppe_factories_yi, d_anchor_rem_life_factor_mixue)"
     },
     {
       "id": "vintage_da_cold_chain",
@@ -518,9 +529,22 @@
       "currency": "CNY",
       "measure_kind": "flow",
       "historical_cells": {},
-      "forecast_expr": "vintage(capex_cold_chain_warehouses, d_cold_chain_useful_life_years, 15)",
-      "mechanism": "固定 15 年最大跨度直线折旧卷积核。",
-      "source_id": "SRC-MIXUE-FINDB-26H1"
+      "forecast_expr": "vintage(capex_cold_chain_warehouses, d_cold_chain_useful_life_years, 15, d_anchor_ppe_cold_chain_yi, d_anchor_rem_life_factor_mixue)",
+      "mechanism": "B5 单一真相源：统一 19.2132 亿存量冷链立体仓净值与后续新增仓配 CapEx Cohort。",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "stub_realized_cell": {
+        "value": 0.8449,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2026H1 PP&E D&A 2.4139亿 * 35% = 0.8449亿"
+      },
+      "stub_remainder_expr": "vintage(capex_cold_chain_warehouses, d_cold_chain_useful_life_years, 15, d_anchor_ppe_cold_chain_yi, d_anchor_rem_life_factor_mixue)"
     },
     {
       "id": "goods_cash_cogs",
@@ -544,7 +568,7 @@
         "is_backsolved": true,
         "derivation_formula": "2026H1 Goods cash COGS matching 30.43% consolidated GM after D&A"
       },
-      "stub_remainder_expr": "0.5 * global_average_active_stores * store_annual_gmv_w * d_purchase_ratio_pct * (1 - c_goods_gross_margin_pct - 0.013)",
+      "stub_remainder_expr": "d_h2_summer_seasonality_weight * global_average_active_stores * store_annual_gmv_w * d_purchase_ratio_pct * (1 - c_goods_gross_margin_pct - 0.013)",
       "forecast_expr": "rev_supply_chain_goods * (1 - c_goods_gross_margin_pct - 0.013)",
       "mechanism": "扣除内置三表核自动注入的 ~1.3% 产线冷链折旧后，使 GAAP 商品毛利率精确对齐 c_goods_gross_margin_pct。",
       "source_id": "SRC-MIXUE-FINDB-26H1"
@@ -776,19 +800,19 @@
       "measure_kind": "flow",
       "historical_cells": {},
       "stub_realized_cell": {
-        "value": 0.42,
+        "value": 0.035,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "2026H1 post-IPO RSU share-based payment allocation (supply chain)"
+        "derivation_formula": "75.6% of 2026H1 SBC 0.0463亿"
       },
-      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.0026",
-      "forecast_expr": "consolidated_revenue_cny * 0.0026",
+      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.00024",
+      "forecast_expr": "consolidated_revenue_cny * 0.00024",
       "mechanism": "港股上市后员工受限制股份单位激励（三表四处联动，DCF 估值不加回）。",
       "source_id": "SRC-MIXUE-FINDB-26H1"
     },
@@ -803,19 +827,19 @@
       "measure_kind": "flow",
       "historical_cells": {},
       "stub_realized_cell": {
-        "value": 0.05,
+        "value": 0.0046,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "2026H1 equipment team SBC"
+        "derivation_formula": "10.0% of 2026H1 SBC 0.0463亿"
       },
-      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.0003",
-      "forecast_expr": "consolidated_revenue_cny * 0.0003",
+      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.00003",
+      "forecast_expr": "consolidated_revenue_cny * 0.00003",
       "mechanism": "设备研发团队股权激励。",
       "source_id": "SRC-MIXUE-FINDB-26H1"
     },
@@ -830,21 +854,99 @@
       "measure_kind": "flow",
       "historical_cells": {},
       "stub_realized_cell": {
-        "value": 0.08,
+        "value": 0.0067,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
-        "precision": 2,
-        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
         "tag": "modeled",
         "is_backsolved": true,
-        "derivation_formula": "2026H1 franchise & overseas leadership SBC"
+        "derivation_formula": "14.4% of 2026H1 SBC 0.0463亿 (sum = 0.0463 exact)"
       },
-      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.0005",
-      "forecast_expr": "consolidated_revenue_cny * 0.0005",
+      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.00004",
+      "forecast_expr": "consolidated_revenue_cny * 0.00004",
       "mechanism": "海外大区与数字化运营团队股权激励。",
       "source_id": "SRC-MIXUE-FINDB-26H1"
+    },
+    {
+      "id": "dividends_paid_schedule_yi",
+      "kind": "series",
+      "label": "现金股息派付日程（2026H2E 锁定 10.0599 亿已付特别股息，2027E+ 常态年分红）",
+      "layer": "VALUATION",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "stub_realized_cell": {
+        "value": 0.0,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official",
+        "note": "2026H1 期内派付现金股息为 0"
+      },
+      "stub_remainder_expr": "d_special_dividend_2026h2_yi",
+      "forecast_expr": "d_dividend_payout_annual_yi",
+      "mechanism": "2026-11-06 已除息派付特别股息 10.0599 亿元进入 2026H2E CFF 与期末留存收益扣减；后续年度按常态分红滚动。",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM"
+    },
+    {
+      "id": "minority_interest_income_yi",
+      "kind": "series",
+      "label": "非控股股东应占期内损益（NCI，鲜啤福鹿家等非全资附属公司）",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "stub_realized_cell": {
+        "value": 0.2296,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official",
+        "note": "2026 中报非控股权益应占利润 RMB 22,958 千元 = 0.2296 亿元"
+      },
+      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.0015",
+      "forecast_expr": "consolidated_revenue_cny * 0.0015",
+      "mechanism": "单独进入 S4 桑基图「少数股东损益 (NCI)」节点与资产负债表非控股权益滚动，严禁混入其他非经营损失。",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM"
+    },
+    {
+      "id": "other_operating_income_net_yi",
+      "kind": "series",
+      "label": "计入经营利润内的其他收入及收益净额（政府补助与经营杂项净额）",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "stub_realized_cell": {
+        "value": 1.2755,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "official",
+        "note": "2026 中报其他收入及收益净额 RMB 127,549 千元 = 1.2755 亿元"
+      },
+      "stub_remainder_expr": "0.5 * consolidated_run_rate_rev_cny * 0.0020",
+      "forecast_expr": "consolidated_revenue_cny * 0.0020",
+      "mechanism": "港交所利润表格式下计入营业利润内的经营补助与净收益（存款利息收入在预测期单独归入财务利息收入，绝不重复计息）。",
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM"
     }
   ],
   "hierarchy_rules": [

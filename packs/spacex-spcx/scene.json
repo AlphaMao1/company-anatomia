@@ -53,13 +53,13 @@
     "visual_bindings": [
       {
         "visual_prop": "leo_satellite_cloud_density",
-        "dsl_expression": "annual_sats_deployed * 3.5",
+        "dsl_expression": "in_orbit_active_sats",
         "unit_display": "颗在轨活跃星"
       },
       {
         "visual_prop": "subscriber_beam_coverage_m",
-        "dsl_expression": "d_starlink_subscribers_m",
-        "unit_display": "百万户"
+        "dsl_expression": "c_effective_starlink_subscribers",
+        "unit_display": "百万有效活跃户"
       }
     ]
   },
@@ -700,6 +700,11 @@
       {
         "visual_prop": "gpu_vintage_da_b",
         "dsl_expression": "vintage_da_ai_gpu",
+        "unit_display": "$B/年"
+      },
+      {
+        "visual_prop": "space_facilities_vintage_da_b",
+        "dsl_expression": "vintage_da_space_facilities",
         "unit_display": "$B/年"
       }
     ]

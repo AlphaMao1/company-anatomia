@@ -1,6 +1,9 @@
 import { AccountingKernelResult } from '../accounting/kernel.js';
-import { ModelEvaluationResult } from '../engine/compiler.js';
-import { checkFxConversion, unitInfo } from '../engine/quantity.js';
+import {
+  CompiledValuationFxEvaluator,
+  compileValuationFxFormula,
+  ModelEvaluationResult,
+} from '../engine/compiler.js';
 import {
   cellConstrained,
   cellNumericValue,
@@ -12,14 +15,19 @@ import { MetaJson } from '../schema/meta.js';
 import { ValuationShard } from '../schema/model.js';
 
 /**
- * Segment SOTP + Transparent Expandable Fade Period DCF Valuation Kernel (A-17):
+ * Segment SOTP + Transparent Expandable Fade Period DCF Valuation Kernel (A-17, I1, I6, I8, B8):
  * - Fractional-year discounting anchored strictly to meta.as_of_price_date;
  * - SBC deducted strictly ONCE: DCF UFCF does NOT add back SBC, and per-share value
  *   divides strictly by current fully diluted share count;
- * - Coupled constraint: effective terminal growth g <= WACC - 1.0pp (emits constrained('wacc_spread'));
- * - Non-positive final UFCF automatically disables perpetual Gordon Growth terminal value;
- * - Expandable year-by-year Fade Period table + permanent PV(explicit) + PV(fade) + PV(terminal) === EV;
- * - Itemized EV -> Equity Bridge + mandatory fx() cross-currency conversion when reporting != trading currency.
+ * - Zero silent clamps (I1):
+ *   - Removes silent -50% clip on Fade starting EBIT margin and removes hardcoded 0.92 steady-state D&A/CapEx;
+ *   - Uses segment-configured steady_state_da_to_capex_ratio from valuation.json;
+ *   - Surfaces WACC floor / tax rate bounds / terminal growth spread as explicit TaggedCells;
+ * - Decoupled per-segment NWC and intangibles owner attribution (B8.1: zero artificial cross-talk across segments);
+ * - IFRS 16 non-double-counting (I8): when EV-to-Equity bridge deducts IFRS 16 lease liabilities as debt,
+ *   EBIT already includes ROU depreciation as ongoing replacement lease cost, so UFCF neither adds back ROU
+ *   depreciation nor deducts financing lease principal repayment a second time;
+ * - Cross-currency fx_conversion.formula_expression is compiled and evaluated through the AST compiler (I6).
  */
 
 export interface ExplicitDcfPeriodRow {
@@ -61,6 +69,7 @@ export interface SegmentSotpValuationOutput {
   readonly segmentId: string;
   readonly label: string;
   readonly segmentWaccPct: number;
+  readonly effectiveWaccCell: TaggedCell;
   readonly rawTerminalGrowthPct: number;
   readonly effectiveTerminalGrowthCell: TaggedCell;
   readonly explicitRows: readonly ExplicitDcfPeriodRow[];
@@ -90,6 +99,7 @@ export interface SotpDcfValuationResult {
   readonly tradingCurrency: string;
   readonly monetaryScale: number;
   readonly fadeYears: number;
+  readonly effectiveUnleveredTaxRateCell: TaggedCell;
   readonly segments: readonly SegmentSotpValuationOutput[];
   readonly pvExplicitTotal: number;
   readonly pvFadeTotal: number;
@@ -130,47 +140,64 @@ export function computeFirstPeriodRemainingYears(
   return Math.max(1 / 365, diffDays / 365.0);
 }
 
-export function validateValuationFxSpec(meta: MetaJson, valShard: ValuationShard): void {
+/**
+ * Validates cross-currency fx_conversion and compiles its formula_expression via the whitelisted AST compiler (I6).
+ */
+export function validateValuationFxSpec(
+  meta: MetaJson,
+  valShard: ValuationShard,
+  rateNodeUnit?: string,
+): CompiledValuationFxEvaluator | null {
   if (meta.reporting_currency !== meta.trading_currency) {
     if (!valShard.fx_conversion) {
       throw new Error(
         `跨币种估值必须配置 fx_conversion (${meta.reporting_currency} -> ${meta.trading_currency})`,
       );
     }
-    const perShareReporting = unitInfo({
-      unit: `${meta.reporting_currency}/share`,
-      currency: null,
-      scale: 1,
-    });
-    checkFxConversion(
-      { dimensions: perShareReporting.dimensions },
-      { dimensions: [] },
+    if (
+      valShard.fx_conversion.source_currency !== meta.reporting_currency ||
+      valShard.fx_conversion.target_currency !== meta.trading_currency
+    ) {
+      throw new Error(
+        `fx_conversion 币种 (${valShard.fx_conversion.source_currency} -> ${valShard.fx_conversion.target_currency}) 与 meta (${meta.reporting_currency} -> ${meta.trading_currency}) 不一致`,
+      );
+    }
+    return compileValuationFxFormula(
+      valShard.fx_conversion.formula_expression,
+      valShard.fx_conversion.rate_node_id,
+      meta.reporting_currency,
       meta.trading_currency,
+      rateNodeUnit,
     );
   }
+  return null;
 }
+
+const MIN_ARBITRAGE_FREE_WACC_PCT = 2.0;
 
 export function runSegmentSotpValuation(
   meta: MetaJson,
   valShard: ValuationShard,
   modelEval: ModelEvaluationResult,
   accounting: AccountingKernelResult,
+  compiledFxEvaluator?: CompiledValuationFxEvaluator | null,
 ): SotpDcfValuationResult {
   const lastPeriodId = meta.calendar.fiscal_years[meta.calendar.fiscal_years.length - 1]!;
   const readScalar = (nodeId: string): number => modelEval.getNumberOrNull(nodeId, lastPeriodId) ?? 0;
 
-  const baseWaccPct = Math.max(2.0, readScalar(valShard.wacc_node_id));
+  const rawBaseWaccPct = readScalar(valShard.wacc_node_id);
   const rawTerminalGPct = readScalar(valShard.terminal_growth_node_id);
-  const fadeYears = Math.max(
-    0,
-    Math.min(valShard.max_fade_years, Math.round(readScalar(valShard.fade_years_node_id))),
-  );
-  const unleveredTaxRate = Math.min(
-    0.6,
-    Math.max(0, readScalar(valShard.unlevered_tax_rate_node_id) / 100),
-  );
+  const rawFadeYears = Math.round(readScalar(valShard.fade_years_node_id));
+  const fadeYears = Math.max(0, Math.min(valShard.max_fade_years, rawFadeYears));
 
-  // Post-anchor forecast periods (e.g. FY26E stub remainder, FY27E..FY30E)
+  const rawTaxRatePct = readScalar(valShard.unlevered_tax_rate_node_id);
+  const clampedTaxRatePct = Math.min(60, Math.max(0, rawTaxRatePct));
+  const effectiveUnleveredTaxRateCell: TaggedCell =
+    rawTaxRatePct < -1e-9 || rawTaxRatePct > 60 + 1e-9
+      ? cellConstrained(clampedTaxRatePct, 'tax_rate_cap', 'c_unlevered_tax_rate_bounds', rawTaxRatePct)
+      : cellOk(clampedTaxRatePct);
+  const unleveredTaxRate = clampedTaxRatePct / 100;
+
   const postAnchorPeriods = accounting.periods.filter((p) => p.postAnchorStep !== null);
   if (postAnchorPeriods.length === 0) {
     throw new Error('估值内核至少需要 1 个锚点后预测期间');
@@ -187,6 +214,11 @@ export function runSegmentSotpValuation(
     meta.calendar.fiscal_year_end_mmdd,
   );
 
+  const intangOwnerId = valShard.intangibles_owner_segment_id;
+  const hasExplicitIntangOwner =
+    Boolean(intangOwnerId) &&
+    valShard.segments_sotp.some((s) => s.segment_id === intangOwnerId);
+
   const segOutputs: SegmentSotpValuationOutput[] = [];
   let pvExplicitTotal = 0;
   let pvFadeTotal = 0;
@@ -194,7 +226,12 @@ export function runSegmentSotpValuation(
   let totalExplicitSbcDeducted = 0;
 
   for (const segSpec of valShard.segments_sotp) {
-    const segWaccPct = Math.max(2.0, baseWaccPct + segSpec.wacc_delta_bps / 100);
+    const rawSegWaccPct = rawBaseWaccPct + segSpec.wacc_delta_bps / 100;
+    const isWaccFloored = rawSegWaccPct < MIN_ARBITRAGE_FREE_WACC_PCT - 1e-9;
+    const segWaccPct = isWaccFloored ? MIN_ARBITRAGE_FREE_WACC_PCT : rawSegWaccPct;
+    const effectiveWaccCell: TaggedCell = isWaccFloored
+      ? cellConstrained(segWaccPct, 'wacc_floor', 'c_wacc_positive_floor', rawSegWaccPct)
+      : cellOk(segWaccPct);
     const segWacc = segWaccPct / 100;
 
     // Coupled guardrail: g <= WACC - 1.0pp
@@ -203,16 +240,22 @@ export function runSegmentSotpValuation(
     const effectiveGPct = isGConstrained ? maxAllowedGPct : rawTerminalGPct;
     const effectiveG = effectiveGPct / 100;
     const effectiveGCell: TaggedCell = isGConstrained
-      ? cellConstrained(
-          effectiveGPct,
-          'wacc_spread',
-          'c_terminal_g_wacc_spread',
-          rawTerminalGPct,
-        )
+      ? cellConstrained(effectiveGPct, 'wacc_spread', 'c_terminal_g_wacc_spread', rawTerminalGPct)
       : cellOk(effectiveGPct);
 
     const steadyMargin = readScalar(segSpec.steady_state_ebit_margin_node_id) / 100;
-    const steadyCapexToRev = Math.max(0, readScalar(segSpec.steady_state_capex_to_rev_node_id) / 100);
+    const steadyCapexToRev = Math.max(
+      0,
+      readScalar(segSpec.steady_state_capex_to_rev_node_id) / 100,
+    );
+    const steadyDaToCapexRatio = segSpec.steady_state_da_to_capex_ratio;
+
+    const intangShare = hasExplicitIntangOwner
+      ? segSpec.segment_id === intangOwnerId
+        ? 1.0
+        : 0.0
+      : 1 / valShard.segments_sotp.length;
+    const equalCorpShare = 1 / valShard.segments_sotp.length;
 
     const explicitRows: ExplicitDcfPeriodRow[] = [];
     let pvExplicit = 0;
@@ -225,39 +268,45 @@ export function runSegmentSotpValuation(
         throw new Error(`valuation.json 引用了未知的分部 ID "${segSpec.segment_id}"`);
       }
 
-      // Share of group working capital & lease non-cash net adjustments by positive segment revenue weight
-      const posSegRevSum = step.segmentBreakdowns.reduce((s, b) => s + Math.max(0, b.revenue), 0);
-      const revWeight =
-        posSegRevSum > 0
-          ? Math.max(0, segData.revenue) / posSegRevSum
-          : 1 / step.segmentBreakdowns.length;
+      // Intersegment elimination EBIT impact (0 when internal launch is eliminated at cost)
+      const elimEbitImpact = segData.isIntersegmentSupplier
+        ? step.intersegmentRevenueElim - step.intersegmentCogsElim
+        : 0;
 
-      // Include net elimination EBIT impact (typically 0 when internal launch is eliminated at cost)
-      const elimEbitImpact = (step.intersegmentRevenueElim - step.intersegmentCogsElim) * revWeight;
-      // Include corporate lease/intangibles opex allocated in consolidated EBIT beyond segment operatingIncome
-      const sumSegEbit = step.segmentBreakdowns.reduce((s, b) => s + b.operatingIncome, 0);
-      const unallocatedCorpOpex =
-        step.incomeStatement.operatingIncome - (sumSegEbit + (step.intersegmentRevenueElim - step.intersegmentCogsElim));
+      // Attribute intangible amortization to its owner segment, and remaining corporate lease/other op items
+      // cleanly without revenue-weight cross-talk across segments!
+      const pureCorpLeaseAndOtherOp =
+        step.corporateUnallocatedEbitAdjustment + step.incomeStatement.amortIntangibles;
+      const ebitAfterSbc =
+        segData.operatingIncome +
+        elimEbitImpact -
+        step.incomeStatement.amortIntangibles * intangShare +
+        pureCorpLeaseAndOtherOp * equalCorpShare;
 
-      const ebitAfterSbc = segData.operatingIncome + elimEbitImpact + unallocatedCorpOpex * revWeight;
       const unleveredTaxes = Math.max(0, ebitAfterSbc) * unleveredTaxRate;
       const nopat = ebitAfterSbc - unleveredTaxes;
 
-      // Non-cash D&A add-back (excluding SBC! SBC is NEVER added back in DCF UFCF!)
-      // Under IFRS_HKFRS16, deduct lease principal repayment so ROU add-back doesn't overstate UFCF
-      const leaseNetNonCash =
-        step.incomeStatement.amortRou +
-        step.cashFlow.usGaapLeasePrincipalAdj -
-        step.cashFlow.ifrsLeasePrincipalPaid;
+      // Non-cash D&A add-back (strictly WITHOUT SBC add-back! SBC is deducted once!).
+      // IFRS 16 non-double-counting (I8):
+      //   Under IFRS_HKFRS16, EV-to-Equity Bridge deducts IFRS 16 Lease Liabilities as debt;
+      //   consolidated EBIT already deducts ROU depreciation (ongoing replacement lease cost),
+      //   so UFCF neither adds back ROU depreciation nor deducts financing lease principal repayment again!
+      //   Under US_GAAP, operating lease cost is inside EBIT and operating lease cash outflow = amortRou + usGaapLeasePrincipalAdj.
+      const usGaapLeaseNetNonCash =
+        meta.accounting_profile === 'US_GAAP'
+          ? (step.incomeStatement.amortRou + step.cashFlow.usGaapLeasePrincipalAdj) * equalCorpShare
+          : 0;
+
       const daAddBack =
         segData.daInCogs +
         segData.daInOpex +
-        (step.incomeStatement.amortIntangibles + leaseNetNonCash) * revWeight;
+        step.incomeStatement.amortIntangibles * intangShare +
+        usGaapLeaseNetNonCash;
 
-      const capex = segData.capex + step.cashFlow.intangiblesAcq * revWeight;
-      const wcChange = step.cashFlow.workingCapitalCashChange * revWeight;
+      const capex = segData.capex + step.cashFlow.intangiblesAcq * intangShare;
+      // Decoupled per-segment working capital change (B8.1: zero cross-segment contamination!)
+      const wcChange = segData.workingCapitalCashChange;
 
-      // UFCF strictly WITHOUT SBC add-back!
       const ufcf = nopat + daAddBack - capex + wcChange;
       const expYears = firstRemYears + k;
       const df = Math.pow(1 + segWacc, -expYears);
@@ -271,7 +320,7 @@ export function runSegmentSotpValuation(
         stepFraction: step.stepFraction,
         discountExponentYears: expYears,
         discountFactor: df,
-        revenue: segData.revenue + step.intersegmentRevenueElim * revWeight,
+        revenue: segData.externalRevenue,
         ebitAfterSbc,
         sbcNotAddedBack: segData.sbcExpense,
         unleveredTaxes,
@@ -284,28 +333,26 @@ export function runSegmentSotpValuation(
       });
     }
 
-    // Transparent Expandable Fade Period (e.g. FY31E..FY40E)
+    // Transparent Expandable Fade Period — ZERO silent -50% margin clip or 0.92 hardcoding (I1)!
     const lastExplicit = explicitRows[explicitRows.length - 1]!;
     const prevExplicit = explicitRows.length >= 2 ? explicitRows[explicitRows.length - 2]! : null;
     const lastAnnualRev = lastExplicit.revenue / lastExplicit.stepFraction;
-    const prevAnnualRev = prevExplicit ? prevExplicit.revenue / prevExplicit.stepFraction : lastAnnualRev;
+    const prevAnnualRev = prevExplicit
+      ? prevExplicit.revenue / prevExplicit.stepFraction
+      : lastAnnualRev;
 
     const startGrowth =
-      prevAnnualRev > 1e-6
-        ? Math.min(0.85, Math.max(-0.25, (lastAnnualRev - prevAnnualRev) / prevAnnualRev))
-        : effectiveG;
+      prevAnnualRev > 1e-6 ? (lastAnnualRev - prevAnnualRev) / prevAnnualRev : effectiveG;
     const startMargin =
-      lastAnnualRev > 1e-6
-        ? Math.min(0.75, Math.max(-0.5, lastExplicit.ebitAfterSbc / lastExplicit.revenue))
-        : steadyMargin;
+      lastExplicit.revenue > 1e-6 ? lastExplicit.ebitAfterSbc / lastExplicit.revenue : steadyMargin;
     const startCapexPct =
-      lastAnnualRev > 1e-6
-        ? Math.min(1.5, Math.max(0, lastExplicit.capex / lastExplicit.revenue))
+      lastExplicit.revenue > 1e-6
+        ? Math.max(0, lastExplicit.capex / lastExplicit.revenue)
         : steadyCapexToRev;
     const startDaPct =
-      lastAnnualRev > 1e-6
-        ? Math.min(0.8, Math.max(0, lastExplicit.daAddBack / lastExplicit.revenue))
-        : steadyCapexToRev;
+      lastExplicit.revenue > 1e-6
+        ? Math.max(0, lastExplicit.daAddBack / lastExplicit.revenue)
+        : steadyCapexToRev * steadyDaToCapexRatio;
 
     const fadeSchedule: FadeDcfYearRow[] = [];
     let pvFade = 0;
@@ -316,10 +363,11 @@ export function runSegmentSotpValuation(
     for (let f = 1; f <= fadeYears; f++) {
       const alpha = f / fadeYears;
       const gFade = startGrowth + (effectiveG - startGrowth) * alpha;
-      const nextRev = curRev * (1 + gFade);
+      const nextRev = Math.max(0, curRev * (1 + gFade));
       const mFade = startMargin + (steadyMargin - startMargin) * alpha;
       const capPctFade = startCapexPct + (steadyCapexToRev - startCapexPct) * alpha;
-      const daPctFade = startDaPct + (steadyCapexToRev * 0.92 - startDaPct) * alpha;
+      const targetSteadyDaPct = steadyCapexToRev * steadyDaToCapexRatio;
+      const daPctFade = startDaPct + (targetSteadyDaPct - startDaPct) * alpha;
 
       const ebitF = nextRev * mFade;
       const nopatF = ebitF - Math.max(0, ebitF) * unleveredTaxRate;
@@ -386,6 +434,7 @@ export function runSegmentSotpValuation(
       segmentId: segSpec.segment_id,
       label: segSpec.label,
       segmentWaccPct: segWaccPct,
+      effectiveWaccCell,
       rawTerminalGrowthPct: rawTerminalGPct,
       effectiveTerminalGrowthCell: effectiveGCell,
       explicitRows,
@@ -436,24 +485,22 @@ export function runSegmentSotpValuation(
 
   const fairValuePerShareReporting = (equityValueReporting * monetaryScale) / totalSharesCount;
 
-  // Cross-currency fx() conversion when reporting_currency != trading_currency
+  // Cross-currency fx() conversion via AST-compiled formula_expression (I6)
   let fxRateApplied = 1.0;
+  let fairValuePerShareTradingCell: TaggedCell = cellOk(fairValuePerShareReporting);
   if (meta.reporting_currency !== meta.trading_currency) {
     if (!valShard.fx_conversion) {
       throw new Error('Missing mandatory fx_conversion');
     }
     fxRateApplied = readScalar(valShard.fx_conversion.rate_node_id);
+    const rateUnit = modelEval.nodeMetaById.get(valShard.fx_conversion.rate_node_id)?.node.unit;
+    const fxEval =
+      compiledFxEvaluator ?? validateValuationFxSpec(meta, valShard, rateUnit)!;
+    fairValuePerShareTradingCell = fxEval.evaluate(fairValuePerShareReporting, fxRateApplied);
   }
 
-  const fairValuePerShareTrading =
-    fxRateApplied > 0 ? fairValuePerShareReporting * fxRateApplied : 0;
-  const fairValuePerShareTradingCell: TaggedCell =
-    fxRateApplied <= 0
-      ? cellUndefined('zero_denominator')
-      : cellOk(fairValuePerShareTrading);
-
-  const spotPriceTrading =
-    (meta.spot_price.value ?? 0) * meta.spot_price.scale;
+  const fairValuePerShareTrading = cellNumericValue(fairValuePerShareTradingCell) ?? 0;
+  const spotPriceTrading = (meta.spot_price.value ?? 0) * meta.spot_price.scale;
   const upsideVsSpotPct =
     spotPriceTrading > 0
       ? ((fairValuePerShareTrading - spotPriceTrading) / spotPriceTrading) * 100
@@ -466,6 +513,7 @@ export function runSegmentSotpValuation(
     tradingCurrency: meta.trading_currency,
     monetaryScale,
     fadeYears,
+    effectiveUnleveredTaxRateCell,
     segments: segOutputs,
     pvExplicitTotal,
     pvFadeTotal,
