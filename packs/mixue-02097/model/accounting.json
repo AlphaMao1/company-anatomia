@@ -1,0 +1,2484 @@
+{
+  "shard": "accounting",
+  "monetary_unit": "currency",
+  "monetary_scale": 100000000,
+  "currency": "CNY",
+  "segments": [
+    {
+      "id": "supply_chain_goods",
+      "label": "商品销售（自产饮品食材与包材供应链）",
+      "revenue_node_id": "rev_supply_chain_goods",
+      "cash_cogs_node_id": "goods_cash_cogs",
+      "cash_rd_node_id": "goods_cash_rd",
+      "cash_sga_node_id": "goods_cash_sga",
+      "sbc_node_id": "goods_sbc",
+      "da_allocation_asset_ids": [
+        "smart_factories",
+        "cold_chain_warehouses"
+      ],
+      "include_in_carveout": true,
+      "is_intersegment_supplier": false
+    },
+    {
+      "id": "equipment_sales",
+      "label": "设备销售（新店智能制冰/封口/咖啡机）",
+      "revenue_node_id": "rev_equipment_sales",
+      "cash_cogs_node_id": "equip_cash_cogs",
+      "cash_rd_node_id": "equip_cash_rd",
+      "cash_sga_node_id": "equip_cash_sga",
+      "sbc_node_id": "equip_sbc",
+      "da_allocation_asset_ids": [],
+      "include_in_carveout": true,
+      "is_intersegment_supplier": false
+    },
+    {
+      "id": "franchise_services",
+      "label": "加盟和相关服务（品牌授权/培训/数字化督导）",
+      "revenue_node_id": "rev_franchise_services",
+      "cash_cogs_node_id": "franch_cash_cogs",
+      "cash_rd_node_id": "franch_cash_rd",
+      "cash_sga_node_id": "franch_cash_sga",
+      "sbc_node_id": "franch_sbc",
+      "da_allocation_asset_ids": [],
+      "include_in_carveout": true,
+      "is_intersegment_supplier": false
+    }
+  ],
+  "eliminations": {},
+  "asset_classes": [
+    {
+      "id": "smart_factories",
+      "label": "大咖国际六大智能食材生产基地",
+      "segment_id": "supply_chain_goods",
+      "capex_node_id": "capex_smart_factories",
+      "useful_life_node_id": "d_factory_useful_life_years",
+      "max_span": 20,
+      "in_cogs_ratio": 0.85,
+      "da_node_id": "vintage_da_factories",
+      "anchor_nbv_driver_id": "d_anchor_ppe_factories_yi",
+      "anchor_net_book_value": {
+        "value": 35.6818,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2026-06-30 PP&E net 54.8950亿 allocated to smart_factories"
+      },
+      "anchor_rem_factor_driver_id": "d_anchor_rem_life_factor_mixue"
+    },
+    {
+      "id": "cold_chain_warehouses",
+      "label": "全球 31+9 国数字化冷链立体仓设备",
+      "segment_id": "supply_chain_goods",
+      "capex_node_id": "capex_cold_chain_warehouses",
+      "useful_life_node_id": "d_cold_chain_useful_life_years",
+      "max_span": 15,
+      "in_cogs_ratio": 0.7,
+      "da_node_id": "vintage_da_cold_chain",
+      "anchor_nbv_driver_id": "d_anchor_ppe_cold_chain_yi",
+      "anchor_net_book_value": {
+        "value": 19.2132,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2026-06-30 PP&E net 54.8950亿 allocated to cold_chain_warehouses"
+      },
+      "anchor_rem_factor_driver_id": "d_anchor_rem_life_factor_mixue"
+    }
+  ],
+  "working_capital": {
+    "dso_node_id": "d_dso_days",
+    "dio_node_id": "d_dio_days",
+    "dpo_node_id": "d_dpo_days"
+  },
+  "tax_and_interest": {
+    "effective_tax_rate_node_id": "d_effective_tax_rate_pct",
+    "opening_nol_balance": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled",
+      "note": "集团持续高额盈利，模型假设锚点时点无可抵扣亏损存量（极端亏损压测下自动启用累计）"
+    },
+    "nol_offset_cap_ratio": 1,
+    "cash_yield_rate_node_id": "d_cash_yield_rate_pct",
+    "debt_interest_rate_node_id": "d_debt_interest_rate_pct",
+    "penalty_overdraft_rate_node_id": "d_penalty_overdraft_rate_pct",
+    "other_operating_income_node_id": "other_operating_income_net_yi",
+    "minority_interest_node_id": "minority_interest_income_yi"
+  },
+  "bridge_items": {
+    "intangibles_goodwill": {
+      "roll": {
+        "mode": "flat"
+      },
+      "links": {
+        "income_statement": [
+          "sgaExpense (amortIntangibles)"
+        ],
+        "balance_sheet": [
+          "intangibles_and_goodwill"
+        ],
+        "cash_flow_statement": [
+          "daAddBack",
+          "intangiblesAcquisitions"
+        ],
+        "disclosure_notes": [
+          "鲜啤福鹿家并购商誉及商标使用权按 IFRS 减值测试口径 flat 结转"
+        ]
+      }
+    },
+    "deferred_revenue": {
+      "roll": {
+        "mode": "ratio_of",
+        "driver_node_id": "consolidated_revenue_cny",
+        "anchor_ratio": 0.017
+      },
+      "links": {
+        "income_statement": [
+          "revenue (B2B prepayments recognized upon shipment)"
+        ],
+        "balance_sheet": [
+          "deferred_revenue"
+        ],
+        "cash_flow_statement": [
+          "workingCapitalCashChange (gaapOcf)"
+        ],
+        "disclosure_notes": [
+          "加盟商先款后货预收货款及递延加盟服务费，随营收规模同步滚动"
+        ]
+      }
+    },
+    "lease_rou_and_liab": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "lease_interest_rate": 0.028,
+      "annual_lease_principal_payment": 1.0858,
+      "annual_new_lease_additions": 1.15,
+      "links": {
+        "income_statement": [
+          "sgaExpense (amortRou)",
+          "leaseFinanceInterest (IFRS 16 finance cost below EBIT)"
+        ],
+        "balance_sheet": [
+          "lease_rou_assets",
+          "lease_liabilities"
+        ],
+        "cash_flow_statement": [
+          "ifrsLeasePrincipalPaid (IFRS 16 CFF financing outflow)"
+        ],
+        "disclosure_notes": [
+          "严格遵循 IFRS / HKFRS 16：使用权资产折旧进经营费用、租赁利息进财务成本、租赁本金偿还进筹资现金流 CFF"
+        ]
+      }
+    },
+    "sbc": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "links": {
+        "income_statement": [
+          "rdExpense",
+          "sgaExpense",
+          "sbcExpense"
+        ],
+        "balance_sheet": [
+          "paid_in_capital_and_apic",
+          "retained_earnings"
+        ],
+        "cash_flow_statement": [
+          "sbcAddBack (gaapOcf only; NOT added back in DCF UFCF)"
+        ]
+      }
+    },
+    "financing_and_dividends": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "dividends_paid_node_id": "dividends_paid_schedule_yi",
+      "links": {
+        "income_statement": [
+          "interestExpense"
+        ],
+        "balance_sheet": [
+          "notes_and_bank_debt",
+          "retained_earnings"
+        ],
+        "cash_flow_statement": [
+          "dividendsPaid",
+          "ifrsLeasePrincipalPaid",
+          "cffTotal"
+        ]
+      }
+    },
+    "other_buckets": {
+      "roll": {
+        "mode": "flat"
+      },
+      "links": {
+        "income_statement": [],
+        "balance_sheet": [
+          "other_current_assets",
+          "other_non_current_assets",
+          "other_current_liabilities",
+          "other_non_current_liabilities",
+          "other_equity_and_oci"
+        ],
+        "cash_flow_statement": [
+          "workingCapitalCashChange"
+        ]
+      }
+    }
+  },
+  "anchor_balance_sheet": {
+    "anchor_date": "2026-06-30",
+    "cash_and_equivalents": {
+      "value": 60.2794,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报现金及现金等价物 RMB 6,027,942 千元"
+    },
+    "short_term_investments": {
+      "value": 139.0624,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报流动 FVTPL 理财 80.9606亿 + 流动定期存款及受限现金 58.1018亿 = 139.0624亿"
+    },
+    "accounts_receivable": {
+      "value": 0.6092,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报贸易应收款项 RMB 60,920 千元"
+    },
+    "inventory": {
+      "value": 38.2818,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报存货 RMB 3,828,176 千元"
+    },
+    "other_current_assets": {
+      "value": 6.1338,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报预付款项、其他应收款项及其他流动资产 RMB 613,380 千元"
+    },
+    "ppe_net": {
+      "value": 54.895,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报物业、厂房及设备 RMB 5,489,503 千元"
+    },
+    "lease_rou_assets": {
+      "value": 5.4338,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报使用权资产 (IFRS 16 ROU) RMB 543,375 千元"
+    },
+    "intangibles_and_goodwill": {
+      "value": 2.606,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报商誉 0.9185亿 + 其他无形资产 1.6875亿 = 2.6060亿"
+    },
+    "other_non_current_assets": {
+      "value": 21.4448,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报非流动定存 17.1656亿 + 投房 0.4130亿 + 联营 1.1082亿 + FVOCI 0.0659亿 + DTA 1.1395亿 + 其他非流动资产 1.5526亿"
+    },
+    "total_assets": {
+      "value": 328.7462,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报资产总值 RMB 32,874,618 千元 (流动 244.3666亿 + 非流动 84.3796亿)"
+    },
+    "accounts_payable": {
+      "value": 18.5985,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报贸易应付款项 RMB 1,859,852 千元"
+    },
+    "deferred_revenue": {
+      "value": 6.0064,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报合约负债 = 流动 5.9403亿 + 非流动 0.0661亿 = 6.0064亿"
+    },
+    "other_current_liabilities": {
+      "value": 28.0238,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报其他应付款及应计费用 24.4875亿 + 应付税款 3.5363亿 = 28.0238亿"
+    },
+    "notes_and_bank_debt": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报核验：零计息银行借款 (RMB 0)"
+    },
+    "sale_leaseback_debt": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "lease_liabilities": {
+      "value": 2.2775,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报 IFRS 16 租赁负债 = 流动 0.9408亿 + 非流动 1.3367亿 = 2.2775亿"
+    },
+    "other_non_current_liabilities": {
+      "value": 3.2067,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报递延收益 2.2433亿 + 非流动应付款 0.2816亿 + DTL 0.5718亿 + 其他 0.1100亿"
+    },
+    "total_liabilities": {
+      "value": 58.1129,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报负债总额 RMB 5,811,291 千元"
+    },
+    "paid_in_capital_and_apic": {
+      "value": 67.663,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报股本 3.7962亿 + 资本及股份溢价储备 63.8668亿"
+    },
+    "retained_earnings": {
+      "value": 199.6469,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报保留利润 199.6469亿 (母公司权益合计 = 267.3099亿)"
+    },
+    "other_equity_and_oci": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "non_controlling_interest": {
+      "value": 3.3234,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报非控股权益 (NCI) RMB 332,336 千元 = 3.3234亿元"
+    },
+    "total_equity": {
+      "value": 270.6333,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报权益总额 RMB 27,063,327 千元 (58.1129 + 270.6333 = 328.7462 exact)"
+    }
+  },
+  "historical_periods": {
+    "FY22A": {
+      "revenue": {
+        "value": 135.7558,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 97.2874,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "135.7558 - 38.4684"
+      },
+      "gross_profit": {
+        "value": 38.4684,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "rd_expense": {
+        "value": 0.323,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 13.777,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Total Opex 14.10 - R&D 0.323"
+      },
+      "impairment_expense": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY22A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "operating_income": {
+        "value": 24.3684,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "GP 38.4684 - Opex 14.1000"
+      },
+      "interest_income": {
+        "value": 0.98,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Interest & wealth mgmt income (~0.95亿 net other)"
+      },
+      "interest_expense": {
+        "value": 0.03,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Lease & minor bank interest"
+      },
+      "other_non_op_income": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY22A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "income_tax_expense": {
+        "value": 5.3512,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "EBT 25.3184 - NetProfit 19.9672"
+      },
+      "net_income": {
+        "value": 19.9672,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 2.15,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-ZYP-2609",
+        "tag": "industry"
+      },
+      "sbc_expense": {
+        "value": 0.15,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Pre-IPO employee share incentive"
+      },
+      "gaap_ocf": {
+        "value": 24.3063,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 9.9729,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": 14.3334,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "OCF 24.3063 - Audited PP&E CapEx 9.9729"
+      },
+      "cash_and_investments": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_debt": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_assets": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_liabilities": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_equity": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      }
+    },
+    "FY23A": {
+      "revenue": {
+        "value": 203.0247,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 143.035,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "203.0247 - 59.9897"
+      },
+      "gross_profit": {
+        "value": 59.9897,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "rd_expense": {
+        "value": 0.85,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 20.6,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Total Opex 21.45 - R&D 0.85"
+      },
+      "impairment_expense": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY23A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "operating_income": {
+        "value": 38.5397,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "GP 59.9897 - Opex 21.4500"
+      },
+      "interest_income": {
+        "value": 1.48,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Cash & wealth mgmt yield"
+      },
+      "interest_expense": {
+        "value": 0.06,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Lease finance cost"
+      },
+      "other_non_op_income": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY23A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "income_tax_expense": {
+        "value": 8.5863,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "EBT 39.9597 - NetProfit 31.3734"
+      },
+      "net_income": {
+        "value": 31.3734,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 3.05,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-ZYP-2609",
+        "tag": "industry"
+      },
+      "sbc_expense": {
+        "value": 0.25,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Employee incentive plan"
+      },
+      "gaap_ocf": {
+        "value": 37.9387,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 16.8529,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": 21.0858,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "OCF 37.9387 - Audited PP&E CapEx 16.8529"
+      },
+      "cash_and_investments": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_debt": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_assets": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_liabilities": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_equity": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      }
+    },
+    "FY24A": {
+      "revenue": {
+        "value": 248.2887,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 167.6866,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "248.2887 - 80.6021"
+      },
+      "gross_profit": {
+        "value": 80.6021,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "rd_expense": {
+        "value": 0.74,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "~0.30% R&D ratio"
+      },
+      "sga_expense": {
+        "value": 25.61,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Total Opex 26.35 - R&D 0.74"
+      },
+      "impairment_expense": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY24A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "operating_income": {
+        "value": 54.2521,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "GP 80.6021 - Opex 26.3500"
+      },
+      "interest_income": {
+        "value": 1.91,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Interest & deposit income"
+      },
+      "interest_expense": {
+        "value": 0.06,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Lease finance cost"
+      },
+      "other_non_op_income": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY24A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "income_tax_expense": {
+        "value": 11.7371,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "EBT 56.1021 - NetProfit 44.3650"
+      },
+      "net_income": {
+        "value": 44.365,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 3.85,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-ZYP-2609",
+        "tag": "industry"
+      },
+      "sbc_expense": {
+        "value": 0.45,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Share award scheme expense"
+      },
+      "gaap_ocf": {
+        "value": 60.0871,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 14.3861,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": 45.701,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "OCF 60.0871 - Audited PP&E CapEx 14.3861"
+      },
+      "cash_and_investments": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_debt": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_assets": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_liabilities": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      },
+      "total_equity": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed"
+      }
+    },
+    "FY25A": {
+      "revenue": {
+        "value": 335.5992,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 231.0816,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "335.5992 - 104.5176"
+      },
+      "gross_profit": {
+        "value": 104.5176,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "rd_expense": {
+        "value": 1.0068,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "335.5992 * 0.30%"
+      },
+      "sga_expense": {
+        "value": 32.184,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "335.5992 * (6.07% + 3.52%)"
+      },
+      "impairment_expense": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY25A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "operating_income": {
+        "value": 71.3268,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "GP 104.5176 - R&D 1.0068 - SGA 32.1840"
+      },
+      "interest_income": {
+        "value": 2.85,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "IPO proceeds + operating cash deposit yield"
+      },
+      "interest_expense": {
+        "value": 0.0568,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2025A finance cost ~0.017% (lease + 28.2mn year-end bank loan)"
+      },
+      "other_non_op_income": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY25A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
+      },
+      "income_tax_expense": {
+        "value": 15.253,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "EBT 74.1200 - NetProfit 58.8670"
+      },
+      "net_income": {
+        "value": 58.867,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 5.1,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-ZYP-2609",
+        "tag": "industry"
+      },
+      "sbc_expense": {
+        "value": 0.95,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Post-IPO RSU share-based compensation"
+      },
+      "gaap_ocf": {
+        "value": 60.3903,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 6.8513,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2025AR",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": 53.539,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-FINDB-26H1",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "OCF 60.3903 - Audited PP&E CapEx 6.8513"
+      },
+      "cash_and_investments": {
+        "value": 173.1866,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2025-12-31 现金 74.2910亿 + 流动理财及定存 98.8956亿 (另非流动定存 26.7136亿)"
+      },
+      "total_debt": {
+        "value": 0.2817,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2025-12-31 计息银行借款 RMB 28,166 千元 = 0.2817亿元"
+      },
+      "total_assets": {
+        "value": 307.9363,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2025-12-31 经审核资产总值 RMB 30,793,625 千元"
+      },
+      "total_liabilities": {
+        "value": 60.2487,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2025-12-31 经审核负债总额 RMB 6,024,867 千元"
+      },
+      "total_equity": {
+        "value": 247.6876,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2025-12-31 经审核权益总额 RMB 24,768,758 千元 (母公司 244.4904亿 + NCI 3.1972亿)"
+      },
+      "cash_and_equivalents": {
+        "value": 74.291,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2026 中报比较期 2025-12-31 经审核现金及现金等价物 7,429,100 千元，无缝衔接 FY26E 期初现金"
+      },
+      "short_term_investments": {
+        "value": 98.8956,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2026 中报比较期 2025-12-31 流动 FVTPL 理财 89.3513亿 + 流动定期及受限 9.5443亿 = 98.8956亿"
+      }
+    }
+  },
+  "stub_realized_statements": {
+    "revenue": {
+      "value": 152.158,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 营业收入 RMB 15,215,804 千元"
+    },
+    "cogs": {
+      "value": 105.8611,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 销售成本 RMB 10,586,111 千元"
+    },
+    "gross_profit": {
+      "value": 46.2969,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 毛利 RMB 4,629,693 千元"
+    },
+    "rd_expense": {
+      "value": 0.4039,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 研发开支 RMB 40,392 千元"
+    },
+    "sga_expense": {
+      "value": 17.3298,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 销售及分销 11.2294亿 + 行政开支 6.1005亿 = 17.3298亿元 (11.39%)"
+    },
+    "impairment_expense": {
+      "value": 0.0645,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 减值亏损合计 RMB 6,448 千元"
+    },
+    "other_operating_income_net": {
+      "value": 0.0144,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 其他收入及收益净额 1.2755亿 剔除利息收入 1.2611亿 = 0.0144亿，与 H2E 营业利润口径统一"
+    },
+    "operating_income": {
+      "value": 28.5131,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 剔除利息收入后的营业利润 = 46.2969 - 17.3298 - 0.4039 - 0.0645 + 0.0144 = 28.5131亿（税前利润 29.7571亿不变）"
+    },
+    "interest_income": {
+      "value": 1.2611,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026 中报现金流量表附注披露 2026H1 利息收入 126,112 千元 = 1.2611亿"
+    },
+    "interest_expense": {
+      "value": 0.0348,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 财务成本 RMB 3,482 千元（租赁利息 0.0316亿 + 银行借款清零前利息 0.0032亿）"
+    },
+    "other_non_op_income": {
+      "value": 0.0177,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 分占联营公司利润 RMB 1,770 千元"
+    },
+    "income_tax_expense": {
+      "value": 6.5644,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 所得税开支 RMB 656,435 千元"
+    },
+    "net_income": {
+      "value": 23.1927,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 期内利润总额 RMB 2,319,272 千元（归母 22.9631亿 + 非控股 0.2296亿）"
+    },
+    "minority_interest_income": {
+      "value": 0.2296,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 非控股权益应占利润 RMB 22,958 千元"
+    },
+    "da_total": {
+      "value": 3.1537,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 折旧及摊销合计 RMB 315,367 千元"
+    },
+    "da_ppe": {
+      "value": 2.4139,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 PP&E 折旧 2.4139亿元"
+    },
+    "amort_intangibles": {
+      "value": 0.1182,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 无形资产摊销 0.1090亿 + 投资性物业折旧 0.0092亿 = 0.1182亿元"
+    },
+    "amort_rou": {
+      "value": 0.6216,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 使用权资产 (ROU) 折旧 0.6216亿元"
+    },
+    "sbc_expense": {
+      "value": 0.0463,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 以股权结算的股份支付开支 RMB 4,632 千元"
+    },
+    "gaap_ocf": {
+      "value": 20.4982,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 经营活动现金流量净额 RMB 2,049,818 千元"
+    },
+    "working_capital_and_other_ocf": {
+      "value": -5.959,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "2026H1 OCF 20.4982 - (NI 23.1927 + DA 3.1537 + Imp 0.0645 + SBC 0.0463) = -5.9590"
+    },
+    "capex": {
+      "value": 2.8937,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 购置物业、厂房及设备现金流出 2.8937亿元（另无形+土地 ROU 0.4123亿含于 other_investing_cf）"
+    },
+    "fcf": {
+      "value": 17.6045,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "2026H1 OCF 20.4982 - PP&E CapEx 2.8937 = 17.6045"
+    },
+    "other_investing_cf": {
+      "value": -30.9509,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 定期存款与理财配置净流出及无形/土地购置合计 -30.9509亿元"
+    },
+    "cfi_total": {
+      "value": -33.8446,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 投资活动现金流量净额 RMB (3,384,460) 千元 (-2.8937 - 30.9509)"
+    },
+    "debt_issued": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "debt_repaid": {
+      "value": 0.2817,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 偿还全部计息银行借款 0.2817亿元"
+    },
+    "equity_issued": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "dividends_paid": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "ifrs_lease_principal_paid": {
+      "value": 0.5429,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 偿还 IFRS 16 租赁本金 0.5429亿元"
+    },
+    "other_financing_cf": {
+      "value": 0.3069,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 非控股股东注资及其他筹资净额 +0.3069亿元"
+    },
+    "cff_total": {
+      "value": -0.5177,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 融资活动现金流量净额 RMB (51,767) 千元 (-0.2817 - 0.5429 + 0.3069)"
+    },
+    "fx_effect_on_cash": {
+      "value": -0.1475,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 汇率变动对现金的影响 -0.1475亿元"
+    },
+    "net_cash_change": {
+      "value": -14.0116,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026H1 现金及现金等价物净减少 -14.0116亿元 (20.4982 - 33.8446 - 0.5177 - 0.1475)"
+    },
+    "beginning_cash_cf_basis": {
+      "value": 74.291,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2025-12-31 期初现金及现金等价物 74.2910亿元"
+    },
+    "ending_cash_cf_basis": {
+      "value": 60.2794,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official",
+      "note": "2026-06-30 期末现金及现金等价物 60.2794亿元"
+    },
+    "realized_segments": [
+      {
+        "segment_id": "supply_chain_goods",
+        "revenue": {
+          "value": 142.6491,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+          "tag": "official"
+        },
+        "gaap_cogs": {
+          "value": 101.3514,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "2026H1 Total COGS 105.8611 - Equip COGS 3.7819 - Franch COGS 0.7278"
+        },
+        "gross_profit": {
+          "value": 41.2977,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "142.6491 - 101.3514 (28.95% goods GM)"
+        },
+        "rd_expense": {
+          "value": 0.2827,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "70% of 0.4039"
+        },
+        "sga_expense": {
+          "value": 15.7701,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "91% of 17.3298"
+        },
+        "other_operating_income_net": {
+          "value": -0.0501,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "0.0144 ex-interest other op income (1.2755 - 1.2611 interest) - 0.0645 impairment"
+        },
+        "operating_income": {
+          "value": 25.1948,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "41.2977 - 0.0501 - 0.2827 - 15.7701 (matches consolidated ex-interest EBIT 28.5131)"
+        },
+        "da_total": {
+          "value": 2.9014,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "PP&E 2.4139 + share of ROU/Intang"
+        },
+        "sbc_expense": {
+          "value": 0.035,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Share of 0.0463"
+        },
+        "capex": {
+          "value": 2.8937,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，集团 2026H1 PP&E CapEx 2.8937亿按业务归属分配至商品供应链板块"
+        }
+      },
+      {
+        "segment_id": "equipment_sales",
+        "revenue": {
+          "value": 5.3265,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+          "tag": "official"
+        },
+        "gaap_cogs": {
+          "value": 3.7819,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "5.3265 * 71.0%"
+        },
+        "gross_profit": {
+          "value": 1.5446,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "5.3265 - 3.7819"
+        },
+        "rd_expense": {
+          "value": 0.0646,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "16% of 0.4039"
+        },
+        "sga_expense": {
+          "value": 0.6932,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "4% of 17.3298"
+        },
+        "other_operating_income_net": {
+          "value": 0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，设备销售板块其他经营收益分配为 0"
+        },
+        "operating_income": {
+          "value": 0.7868,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "1.5446 - 0.0646 - 0.6932"
+        },
+        "da_total": {
+          "value": 0.1261,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "4% share of ROU/Intang"
+        },
+        "sbc_expense": {
+          "value": 0.0046,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "10% of 0.0463"
+        },
+        "capex": {
+          "value": 0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，设备销售轻资产端 CapEx 分配为 0"
+        }
+      },
+      {
+        "segment_id": "franchise_services",
+        "revenue": {
+          "value": 4.1824,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+          "tag": "official"
+        },
+        "gaap_cogs": {
+          "value": 0.7278,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "4.1824 * 17.4%"
+        },
+        "gross_profit": {
+          "value": 3.4546,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "4.1824 - 0.7278 (41.2977 + 1.5446 + 3.4546 = 46.2969 exact)"
+        },
+        "rd_expense": {
+          "value": 0.0566,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "14% of 0.4039"
+        },
+        "sga_expense": {
+          "value": 0.8665,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "5% of 17.3298"
+        },
+        "other_operating_income_net": {
+          "value": 0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，加盟服务板块其他经营收益分配为 0"
+        },
+        "operating_income": {
+          "value": 2.5315,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "3.4546 - 0.0566 - 0.8665 (25.1948 + 0.7868 + 2.5315 = 28.5131 exact)"
+        },
+        "da_total": {
+          "value": 0.1262,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Remaining ROU/Intang D&A"
+        },
+        "sbc_expense": {
+          "value": 0.0067,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "14.4% of 0.0463"
+        },
+        "capex": {
+          "value": 0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 4,
+          "source_id": "SRC-MIXUE-VALUATION-MODEL",
+          "tag": "modeled",
+          "note": "HKEX Note 4 不列报法定经营分部，加盟服务轻资产端 CapEx 分配为 0"
+        }
+      }
+    ],
+    "cash_and_investments": {
+      "value": 216.3926,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "total_debt": {
+      "value": 0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "total_assets": {
+      "value": 328.7462,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "total_liabilities": {
+      "value": 58.1129,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    },
+    "total_equity": {
+      "value": 270.6333,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 4,
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "tag": "official"
+    }
+  },
+  "profit_waterfall_mode": "product_line_gross_profit_bridge",
+  "sbc_expense_split": {
+    "cogs": 0.15,
+    "rd": 0.2,
+    "sga": 0.65
+  },
+  "historical_product_line_gross_profits": {
+    "FY22A": {
+      "supply_chain_goods": {
+        "value": 34.0983,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Consolidated GP 38.4684 - Equip GP 2.0938 - Franchise GP 2.2763"
+      },
+      "equipment_sales": {
+        "value": 2.0938,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Equipment Rev 7.22 * 29.0% margin"
+      },
+      "franchise_services": {
+        "value": 2.2763,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Franchise Rev 2.7558 * 82.6% margin"
+      }
+    },
+    "FY23A": {
+      "supply_chain_goods": {
+        "value": 54.4979,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Consolidated GP 59.9897 - Equip GP 2.1344 - Franchise GP 3.3574"
+      },
+      "equipment_sales": {
+        "value": 2.1344,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Equipment Rev 7.36 * 29.0% margin"
+      },
+      "franchise_services": {
+        "value": 3.3574,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Franchise Rev 4.0647 * 82.6% margin"
+      }
+    },
+    "FY24A": {
+      "supply_chain_goods": {
+        "value": 73.278,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Consolidated GP 80.6021 - Equip GP 2.204 - Franchise GP 5.1201"
+      },
+      "equipment_sales": {
+        "value": 2.204,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Equipment Rev 7.6 * 29.0% margin"
+      },
+      "franchise_services": {
+        "value": 5.1201,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Franchise Rev 6.1987 * 82.6% margin"
+      }
+    },
+    "FY25A": {
+      "supply_chain_goods": {
+        "value": 94.7045,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Consolidated GP 104.5176 - Equip GP 2.958 - Franchise GP 6.8551"
+      },
+      "equipment_sales": {
+        "value": 2.958,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Equipment Rev 10.2 * 29.0% margin"
+      },
+      "franchise_services": {
+        "value": 6.8551,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-VALUATION-MODEL",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Franchise Rev 8.2992 * 82.6% margin"
+      }
+    }
+  }
+}

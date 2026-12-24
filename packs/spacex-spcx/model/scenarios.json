@@ -1,0 +1,47 @@
+{
+  "shard": "scenarios",
+  "default_preset_id": "base",
+  "presets": [
+    {
+      "id": "base",
+      "label": "26Q3 基准校准",
+      "description": "锚定 2026Q3 10-Q 实况（13.6M 星链户→34M，1.7GW 算力→15GW，星舰 2027 商业投运，10年透明衰减期）",
+      "valve_overrides": {},
+      "table_period_overrides": {}
+    },
+    {
+      "id": "bear",
+      "label": "晨星审慎 / 算力降温",
+      "description": "大客户退租拉低算力利用率至 62%、2030 算力停滞在 7GW、星舰延期至 2029、WACC 抬升至 11.8%",
+      "valve_overrides": {
+        "v_ai_compute_gw_2030": 7,
+        "v_ai_utilization": 62,
+        "v_ai_rev_per_gw": 15.5,
+        "v_starship_v3_year": 2029,
+        "v_starlink_subscribers_2030": 23,
+        "v_starlink_consumer_arpu": 58,
+        "v_wacc": 11.8,
+        "v_terminal_growth": 3
+      },
+      "table_period_overrides": {}
+    },
+    {
+      "id": "bull",
+      "label": "星舰 V3 + 轨道算力爆发",
+      "description": "星舰 2026 底快速复用、猛禽 3 降至 $0.5M、2030 算力冲至 28GW 且星链突破 4800 万户",
+      "valve_overrides": {
+        "v_raptor_unit_cost": 0.5,
+        "v_starship_v3_year": 2026,
+        "v_booster_max_reuses": 38,
+        "v_starlink_subscribers_2030": 48,
+        "v_starlink_enterprise_d2c_2030": 32,
+        "v_ai_compute_gw_2030": 28,
+        "v_ai_utilization": 90,
+        "v_ai_rev_per_gw": 24.5,
+        "v_wacc": 9.5,
+        "v_terminal_growth": 4.5
+      },
+      "table_period_overrides": {}
+    }
+  ]
+}

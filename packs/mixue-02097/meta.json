@@ -1,0 +1,590 @@
+{
+  "schema_version": "2.2.0",
+  "slug": "mixue-02097",
+  "company_name": "蜜雪集团",
+  "company_name_en": "MIXUE Group",
+  "ticker": "02097.HK",
+  "exchange": "HKEX",
+  "archetype": "franchise_supply_chain_retail",
+  "accounting_profile": "IFRS_HKFRS16",
+  "reporting_currency": "CNY",
+  "trading_currency": "HKD",
+  "as_of_price_date": "2026-12-23",
+  "spot_price": {
+    "value": 190.8,
+    "unit": "HKD/share",
+    "scale": 1,
+    "currency": "HKD",
+    "measure_kind": "stock",
+    "precision": 2,
+    "source_id": "SRC-MIXUE-PEERS-2612",
+    "tag": "official"
+  },
+  "current_diluted_shares": {
+    "value": 0.3796188,
+    "unit": "share",
+    "scale": 1000000000,
+    "currency": null,
+    "measure_kind": "stock",
+    "precision": 6,
+    "source_id": "SRC-MIXUE-HKEX-MONTHLY-202611",
+    "tag": "official",
+    "note": "港交所 2026年11月证券变动月报表：H股 150,883,058 股 + 内资股 228,735,742 股 = 379,618,800 股 (0.3796188B)，0 库存股，附注9确认无摊薄潜在普通股"
+  },
+  "debt_status_statement": "截至 2026-06-30 无受限广义现金及理财合计 216.3926 亿元（现金 60.2794亿 + 流动/非流动定存 75.1526亿 + FVTPL 理财 80.9606亿，另受限现金 0.1149亿），零计息银行借款（2025年末 0.2817亿已清零）；表内 IFRS 16 租赁负债 2.2775 亿元（使用权资产 5.4338 亿元）；2026-11-06 已除息派付特别股息 10.0599 亿元（RMB 2.65/股）。",
+  "layer_titles": {
+    "S1": "01 市场空间",
+    "S2": "02 产业链条",
+    "S3": "03 同业对比",
+    "S4": "04 公司财务",
+    "S5": "05 规模运转",
+    "S6": "06 单点模型",
+    "VALUATION": "∑ 估值与三表"
+  },
+  "layer_subtitles": {
+    "S1": "全国 3 万乡镇渗透漏斗与五级开店天花板",
+    "S2": "六大自产基地·31+9国冷链仓配护城河",
+    "S3": "港股现制茶饮五强 1:1 标准店型竞技场",
+    "S4": "B2B 食材设备账本（785亿终端 GMV 严格表外隔离）",
+    "S5": "滞后回本开店飞轮与工厂冷链折旧队列",
+    "S6": "下沉标准店 vs 一线高租店 & 6.4元单杯剖面",
+    "VALUATION": "IFRS 16 三表 + CNY→HKD 汇率桥 + 联合情景总台"
+  },
+  "calendar": {
+    "fiscal_years": [
+      "FY22A",
+      "FY23A",
+      "FY24A",
+      "FY25A",
+      "FY26E",
+      "FY27E",
+      "FY28E",
+      "FY29E",
+      "FY30E"
+    ],
+    "fiscal_year_numbers": [
+      2022,
+      2023,
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ],
+    "actual_through": "FY25A",
+    "fiscal_year_end_mmdd": "12-31",
+    "stub_period": {
+      "period_id": "FY26E",
+      "realized_label": "2026H1",
+      "realized_fraction": 0.5,
+      "remaining_label": "2026H2E",
+      "remaining_fraction": 0.5,
+      "balance_sheet_anchor_date": "2026-06-30"
+    },
+    "snapshots": [
+      {
+        "snapshot_id": "2026H1",
+        "label": "2026H1 中报实数 (截至 2026-06-30)",
+        "kind": "H1",
+        "period_end": "2026-06-30",
+        "metrics": {
+          "revenue": {
+            "value": 152.158,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "goods_and_equip_revenue": {
+            "value": 147.9756,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "franchise_service_revenue": {
+            "value": 4.1824,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "gross_profit": {
+            "value": 46.2969,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "selling_distribution_expense": {
+            "value": 11.2294,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "admin_expense": {
+            "value": 6.1005,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "rd_expense": {
+            "value": 0.4039,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "finance_cost_lease": {
+            "value": 0.0348,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "profit_for_period": {
+            "value": 23.1927,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "attributable_net_profit": {
+            "value": 22.9631,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "gaap_ocf": {
+            "value": 20.4982,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "total_cash_and_wealth_mgmt": {
+            "value": 216.3926,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "stock",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official",
+            "note": "Unrestricted cash + time deposits + FVTPL (216.5074 incl. 0.1149 restricted)"
+          },
+          "interest_bearing_bank_debt": {
+            "value": 0,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "stock",
+            "precision": 2,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official",
+            "note": "零计息银行借款"
+          },
+          "stores_total": {
+            "value": 63987,
+            "unit": "1",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "stock",
+            "precision": 0,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "stores_tier12": {
+            "value": 25019,
+            "unit": "1",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "stock",
+            "precision": 0,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official",
+            "note": "一线 2,906 + 新一线 10,696 + 二线 11,417"
+          },
+          "stores_tier3_below": {
+            "value": 34590,
+            "unit": "1",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "stock",
+            "precision": 0,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "stores_overseas": {
+            "value": 4378,
+            "unit": "1",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "stock",
+            "precision": 0,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "h1_new_stores_opened": {
+            "value": 5455,
+            "unit": "1",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "flow",
+            "precision": 0,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "h1_stores_closed": {
+            "value": 1289,
+            "unit": "1",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "flow",
+            "precision": 0,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "franchisees_count": {
+            "value": 29775,
+            "unit": "1",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "stock",
+            "precision": 0,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "goods_sales_revenue": {
+            "value": 142.6491,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "equipment_sales_revenue": {
+            "value": 5.3266,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "other_operating_income_net": {
+            "value": 1.2755,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "operating_income": {
+            "value": 29.7742,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "minority_interest_income": {
+            "value": 0.2296,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "da_total": {
+            "value": 3.1537,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "sbc_expense": {
+            "value": 0.0463,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "capex_ppe": {
+            "value": 2.8937,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          }
+        }
+      },
+      {
+        "snapshot_id": "2025H1",
+        "label": "2025H1 中报同比基数",
+        "kind": "H1",
+        "period_end": "2025-06-30",
+        "metrics": {
+          "revenue": {
+            "value": 148.7481,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "goods_and_equip_revenue": {
+            "value": 144.947,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "franchise_service_revenue": {
+            "value": 3.801,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "gross_profit": {
+            "value": 47.0637,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "attributable_net_profit": {
+            "value": 26.9288,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          },
+          "gaap_ocf": {
+            "value": 32.7538,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 4,
+            "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+            "tag": "official"
+          }
+        }
+      }
+    ]
+  },
+  "sources": [
+    {
+      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+      "title": "蜜雪冰城股份有限公司《2026 中期报告》（截至 2026-06-30 止六个月，安永审阅，2026-09-23 港交所刊发）",
+      "provider": "香港交易所披露易 (HKEXnews Official Filing)",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-09-23",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "docs/primary_filings/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md",
+      "filing_form": "HKEX 2026 Interim Report",
+      "excerpt": "2026-06-30 总资产 328.7462亿 = 负债 58.1129亿 + 权益 270.6333亿（母公司 267.3099亿 + NCI 3.3234亿）；零计息银行借款；租赁负债 2.2775亿；2026H1 营收 152.1580亿、营业利润 29.7742亿、OCF 20.4982亿；2026-06-30 全球门店 63,987 家；2026-11-06 派付特别股息 10.0599亿元（每股 2.65 元）。"
+    },
+    {
+      "source_id": "SRC-MIXUE-HKEX-2025AR",
+      "title": "蜜雪冰城股份有限公司《2025 年度报告》《2024 年度报告》及《2025 全球发售招股章程》（安永审计 FY2022A–FY2025A）",
+      "provider": "香港交易所披露易 (HKEXnews Official Filing)",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-04-23",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "docs/primary_filings/00_Mixue_2024_2025AR_HKEX_PRIMARY.md",
+      "filing_form": "HKEX 2025 Annual Report & Global Offering Prospectus",
+      "excerpt": "安永审计 FY22A–FY25A 营收 135.7558/203.0247/248.2887/335.5992 亿元、毛利 38.4684/59.9897/80.6021/104.5176 亿元、归母净利 19.9672/31.3734/44.3650/58.8670 亿元、OCF 24.3063/37.9387/60.0871/60.3903 亿元、PP&E CapEx 9.9729/16.8529/14.3861/6.8513 亿元；FY25A 商品314.3947/设备13.2656/加盟7.9389 亿元；期末全球门店 28,983/37,565/46,479/59,823 家。"
+    },
+    {
+      "source_id": "SRC-MIXUE-HKEX-MONTHLY-202611",
+      "title": "蜜雪集团《截至2026年11月30日止月份之股份发行人的证券变动月报表》（2026-12-04 提交）",
+      "provider": "香港交易所披露易 (HKEXnews Official Filing)",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-12-04",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "docs/primary_filings/00_Mixue_2026H1_HKEX_PRIMARY_BS_AND_DIVIDEND.md",
+      "filing_form": "HKEX Monthly Return (FF301)",
+      "excerpt": "已发行股份总数精确为 379,618,800 股（上市 H 股 150,883,058 股 + 非上市内资股 228,735,742 股，库存股 0）。"
+    },
+    {
+      "source_id": "SRC-MIXUE-FINDB-26H1",
+      "title": "FIN 海外财务行情数据库蜜雪集团结构化财务聚合表",
+      "provider": "亿信数科 FIN 开放平台",
+      "authority_tier": "fin_api",
+      "published_at": "2026-08-28",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#16_findb_financials_deep",
+      "excerpt": "FIN API 二次结构化聚合的蜜雪集团 2022A–2026H1 财务指标表。"
+    },
+    {
+      "source_id": "SRC-MIXUE-OMNI-OPS",
+      "title": "FIN 经营指标库蜜雪集团 2023A–2026H1 门店线级与仓配指标聚合",
+      "provider": "FIN ominigraphsearch:operation",
+      "authority_tier": "fin_api",
+      "published_at": "2026-08-28",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#18_omni_operation_full",
+      "excerpt": "FIN API 聚合的蜜雪集团城市线级门店、闭店率与 31+9 国仓配经营数据。"
+    },
+    {
+      "source_id": "SRC-MIXUE-PEERS-2612",
+      "title": "港股现制茶饮板块最新行情与同业对比数据库（截至 2026-12-23）",
+      "provider": "FIN 海外财务行情数据库",
+      "authority_tier": "company_official",
+      "published_at": "2026-12-23",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#17_findb_peers_deep",
+      "excerpt": "2026-12-23 收盘价：蜜雪集团 (02097.HK) 190.80 HKD，古茗 (01364.HK) 23.26 HKD，茶百道 (02555.HK) 4.035 HKD，奈雪的茶 (02150.HK) 0.735 HKD。"
+    },
+    {
+      "source_id": "SRC-MIXUE-ZYP-2609",
+      "title": "中邮证券《蜜雪集团：26年聚焦单店模型优化，多品牌战略进入新阶段》及 2025 年度业绩说明会纪要",
+      "provider": "中邮证券研究所 / 2025FY 业绩说明会",
+      "authority_tier": "broker_research",
+      "published_at": "2026-09-05",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "references/mixue/MIXUE_FIN_API_SUMMARY.md#21_fetch_report_zyp",
+      "excerpt": "2025A 商品设备毛利率 29.9%、加盟服务毛利率 82.6%；全国约 3 万个乡镇目前覆盖不到 6,000 个；总股本约 3.80 亿股；2025 并表鲜啤福鹿家 1,354 家门店。"
+    },
+    {
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "title": "蜜雪集团 B2B 供应链 SOTP 与 5 年衰减期估值参数校准方法论",
+      "provider": "Company Anatomia Quantitative Modeling Framework",
+      "authority_tier": "broker_research",
+      "published_at": "2026-12-24",
+      "accessed_at": "2026-12-24",
+      "url_or_locator": "docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md",
+      "excerpt": "WACC, terminal growth g <= WACC - 1pp, 5-year fade parameters, and strategic scenario probability weights."
+    }
+  ],
+  "off_statement_metrics": [
+    {
+      "id": "system_retail_gmv",
+      "label": "全网加盟门店终端零售总流水 (System-wide Retail GMV)",
+      "boundary_warning": "财报边界外指标（严禁混淆为蜜雪集团营业收入）：消费者在门店购买饮品的终端零售额归加盟商所有；蜜雪集团仅按 ~40.5% 原料进货占比 + 新店设备 + 加盟费确认 B2B 营业收入（2025A 终端流水约 785 亿元 vs 集团财报营收 335.60 亿元）。",
+      "values_by_period": {
+        "FY22A": {
+          "value": 307,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "B2B Goods Revenue 125.78 / ~41% supply procurement ratio"
+        },
+        "FY23A": {
+          "value": 478,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "B2B Goods Revenue 191.60 / ~40.1% supply procurement ratio"
+        },
+        "FY24A": {
+          "value": 583,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "B2B Goods Revenue 234.49 / ~40.2% supply procurement ratio"
+        },
+        "FY25A": {
+          "value": 785,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 1,
+          "source_id": "SRC-MIXUE-ZYP-2609",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "B2B Goods Revenue 314.3947 / ~40.0% supply procurement ratio"
+        }
+      }
+    }
+  ]
+}

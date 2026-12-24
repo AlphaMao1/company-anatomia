@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, rmSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(import.meta.dirname, '..');
+const scriptDir = import.meta.dirname ?? dirname(fileURLToPath(import.meta.url));
+const root = resolve(scriptDir, '..');
 const distTest = join(root, 'dist-test');
 rmSync(distTest, { recursive: true, force: true });
 
