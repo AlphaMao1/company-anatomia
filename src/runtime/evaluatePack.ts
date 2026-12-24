@@ -33,7 +33,7 @@ import {
   TornadoScanResult,
 } from '../engine/sensitivity.js';
 import { cellNumericValue } from '../engine/types.js';
-import { LoadedCompanyPack } from '../schema/loader.js';
+import type { LoadedCompanyPack } from '../schema/browserLoader.js';
 import {
   runSegmentSotpValuation,
   SotpDcfValuationResult,

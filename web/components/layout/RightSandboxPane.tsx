@@ -1,0 +1,779 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronRight,
+  HelpCircle,
+  PanelRightClose,
+  PanelRightOpen,
+  RotateCcw,
+  Search,
+  Sliders,
+  X,
+} from 'lucide-react';
+import {
+  sliderTrackToValue,
+  ValveOverrideReport,
+  valueToSliderTrack,
+} from '../../../src/engine/valves.js';
+import { ValveSpec } from '../../../src/schema/valves.js';
+import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
+import { formatFiniteNumber, formatValveValue } from '../../lib/formatters.js';
+import { ValvePopover } from '../common/ValvePopover.js';
+import { CellStateBadge } from '../common/EvidenceBadge.js';
+
+export const RightSandboxPane: React.FC = () => {
+  const compiledPack = useWorkbenchStore((s) => s.compiledPack);
+  const evaluation = useWorkbenchStore((s) => s.evaluation);
+  const activeLayer = useWorkbenchStore((s) => s.activeLayer);
+  const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const activePresetId = useWorkbenchStore((s) => s.activePresetId);
+  const pendingPresetConfirmId = useWorkbenchStore((s) => s.pendingPresetConfirmId);
+  const rightSandboxCollapsed = useWorkbenchStore((s) => s.rightSandboxCollapsed);
+  const sandboxNotice = useWorkbenchStore((s) => s.sandboxNotice);
+
+  const setRightSandboxCollapsed = useWorkbenchStore((s) => s.setRightSandboxCollapsed);
+  const requestPresetSwitch = useWorkbenchStore((s) => s.requestPresetSwitch);
+  const confirmPresetSwitch = useWorkbenchStore((s) => s.confirmPresetSwitch);
+  const cancelPresetSwitch = useWorkbenchStore((s) => s.cancelPresetSwitch);
+  const resetAll = useWorkbenchStore((s) => s.resetAll);
+  const setValve = useWorkbenchStore((s) => s.setValve);
+  const setSliderDragging = useWorkbenchStore((s) => s.setSliderDragging);
+  const clearTableOverridesForDriver = useWorkbenchStore((s) => s.clearTableOverridesForDriver);
+  const openCausalModalForValve = useWorkbenchStore((s) => s.openCausalModalForValve);
+  const clearSandboxNotice = useWorkbenchStore((s) => s.clearSandboxNotice);
+
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [popoverState, setPopoverState] = useState<{
+    valve: ValveSpec;
+    rect: DOMRect;
+  } | null>(null);
+
+  const valves = compiledPack.pack.model.drivers.valves;
+  const presets = compiledPack.pack.model.scenarios.presets;
+  const meta = compiledPack.pack.meta;
+  const cal = meta.calendar;
+  const actualIdx = cal.fiscal_years.indexOf(cal.actual_through);
+  const periodIdx = cal.fiscal_years.indexOf(activePeriodId);
+  const isHistoricalView = periodIdx >= 0 && periodIdx <= actualIdx;
+
+  const reportByValveId = useMemo(() => {
+    const map = new Map<string, ValveOverrideReport>();
+    for (const r of evaluation.modelEval.driverInputs.valveReports) {
+      map.set(r.valveId, r);
+    }
+    return map;
+  }, [evaluation.modelEval.driverInputs.valveReports]);
+
+  const sourceById = useMemo(
+    () => new Map(meta.sources.map((s) => [s.source_id, s])),
+    [meta.sources],
+  );
+
+  // Modified valves list (stable declaration order, NEVER re-sorted dynamically during drag!)
+  const modifiedValves = useMemo(
+    () =>
+      valves.filter((v) => {
+        const rep = reportByValveId.get(v.id);
+        return Boolean(rep?.isModifiedFromDefault || (rep?.overriddenYearCount ?? 0) > 0);
+      }),
+    [valves, reportByValveId],
+  );
+
+  // Static Top 3-5 pinned valves declared by Pack for current activeLayer (A-06: never re-sorted during drag!)
+  const staticTopPinnedValves = useMemo(() => {
+    return valves
+      .map((v) => {
+        const pin = v.top_pins.find((tp) => tp.layer === activeLayer);
+        return pin ? { valve: v, rank: pin.rank } : null;
+      })
+      .filter((x): x is { valve: ValveSpec; rank: number } => x !== null)
+      .sort((a, b) => a.rank - b.rank)
+      .map((x) => x.valve);
+  }, [valves, activeLayer]);
+
+  const topPinnedIds = useMemo(
+    () => new Set(staticTopPinnedValves.map((v) => v.id)),
+    [staticTopPinnedValves],
+  );
+
+  // Remaining valves grouped by group_id
+  const remainingGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const groups = new Map<
+      string,
+      { groupId: string; groupLabel: string; items: ValveSpec[]; modCount: number }
+    >();
+
+    for (const v of valves) {
+      if (!q && topPinnedIds.has(v.id)) continue;
+      if (
+        q &&
+        !v.label.toLowerCase().includes(q) &&
+        !v.group_label.toLowerCase().includes(q) &&
+        !v.target_driver_id.toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      const g = groups.get(v.group_id) ?? {
+        groupId: v.group_id,
+        groupLabel: v.group_label,
+        items: [],
+        modCount: 0,
+      };
+      g.items.push(v);
+      const rep = reportByValveId.get(v.id);
+      if (rep?.isModifiedFromDefault || (rep?.overriddenYearCount ?? 0) > 0) {
+        g.modCount++;
+      }
+      groups.set(v.group_id, g);
+    }
+    return Array.from(groups.values());
+  }, [valves, topPinnedIds, searchQuery, reportByValveId]);
+
+  if (rightSandboxCollapsed) {
+    return (
+      <aside
+        className="right-sandbox-collapsed-strip"
+        data-testid="sandbox-pane"
+        onClick={() => setRightSandboxCollapsed(false)}
+        title="展开右侧常驻物理推演沙盘"
+      >
+        <PanelRightOpen size={16} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
+        <div
+          style={{
+            writingMode: 'vertical-rl',
+            fontWeight: 700,
+            fontSize: 12,
+            letterSpacing: '0.12em',
+            color: 'var(--ink-secondary)',
+          }}
+        >
+          物理耦合推演沙盘 ({valves.length} 阀)
+        </div>
+        {modifiedValves.length > 0 && (
+          <span
+            className="tabular-nums-mono"
+            style={{
+              padding: '2px 5px',
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: 'var(--prussian)',
+              color: '#FFFFFF',
+              fontSize: 10.5,
+              fontWeight: 700,
+            }}
+          >
+            {modifiedValves.length}
+          </span>
+        )}
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="right-sandbox" data-testid="sandbox-pane" style={{ width: 340 }}>
+      {/* Sandbox Header */}
+      <div
+        style={{
+          padding: '10px 12px',
+          borderBottom: '1px solid var(--border)',
+          backgroundColor: 'var(--surface)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Sliders size={15} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
+            <span style={{ fontWeight: 700, fontSize: 13.5, fontFamily: 'var(--font-heading)' }}>
+              常驻物理推演沙盘
+            </span>
+            <span
+              className="tabular-nums-mono"
+              style={{ fontSize: 11, color: 'var(--ink-muted)' }}
+            >
+              ({valves.length} 叶子阀)
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <button
+              type="button"
+              className="cmd-btn"
+              data-testid="sandbox-reset-btn"
+              style={{ height: 26, padding: '0 8px', fontSize: 11.5 }}
+              onClick={resetAll}
+              title="一键还原全部滑块与表格覆写至基准锚点"
+            >
+              <RotateCcw size={12} strokeWidth={1.5} />
+              <span>还原</span>
+            </button>
+            <button
+              type="button"
+              className="cmd-btn"
+              style={{ height: 26, padding: '0 6px' }}
+              onClick={() => setRightSandboxCollapsed(true)}
+              title="折叠为 44px 侧边条"
+              aria-label="折叠沙盘"
+            >
+              <PanelRightClose size={13} strokeWidth={1.5} />
+            </button>
+          </div>
+        </div>
+
+        {/* Scenario Presets Row */}
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${presets.length}, 1fr)`, gap: 4 }}>
+          {presets.map((pr) => {
+            const isAct = activePresetId === pr.id;
+            return (
+              <button
+                key={pr.id}
+                type="button"
+                data-testid={`preset-btn-${pr.id}`}
+                className={`cmd-btn ${isAct ? 'active' : ''}`}
+                style={{
+                  justifyContent: 'center',
+                  height: 27,
+                  padding: '0 4px',
+                  fontSize: 11.5,
+                  overflow: 'hidden',
+                }}
+                onClick={() => requestPresetSwitch(pr.id)}
+                title={pr.description}
+              >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{pr.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Secondary Confirmation Banner when switching presets with unsaved manual edits */}
+        {pendingPresetConfirmId && (
+          <div
+            data-testid="preset-switch-confirm-banner"
+            style={{
+              padding: '8px 10px',
+              borderRadius: 'var(--radius-control)',
+              backgroundColor: 'var(--ochre-soft)',
+              border: '1px solid var(--ochre)',
+              fontSize: 11.5,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+            }}
+          >
+            <span style={{ color: 'var(--ink)', fontWeight: 600 }}>
+              切换预设将覆盖当前手动调参，是否继续？
+            </span>
+            <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+              <button
+                type="button"
+                className="cmd-btn active"
+                style={{ height: 23, padding: '0 7px', fontSize: 11 }}
+                onClick={confirmPresetSwitch}
+              >
+                确认
+              </button>
+              <button
+                type="button"
+                className="cmd-btn"
+                style={{ height: 23, padding: '0 7px', fontSize: 11 }}
+                onClick={cancelPresetSwitch}
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Search Filter */}
+        <div style={{ position: 'relative' }}>
+          <Search
+            size={13}
+            strokeWidth={1.5}
+            style={{
+              position: 'absolute',
+              left: 9,
+              top: 8,
+              color: 'var(--ink-muted)',
+              pointerEvents: 'none',
+            }}
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="搜索物理阀门、驱动因子或分组…"
+            data-testid="sandbox-search-input"
+            style={{
+              width: '100%',
+              height: 29,
+              padding: '0 26px 0 28px',
+              fontSize: 12,
+              borderRadius: 'var(--radius-control)',
+              border: '1px solid var(--border)',
+              backgroundColor: 'var(--paper)',
+              color: 'var(--ink)',
+            }}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              style={{
+                position: 'absolute',
+                right: 6,
+                top: 6,
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer',
+                color: 'var(--ink-muted)',
+              }}
+            >
+              <X size={13} strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable Valve Stack */}
+      <div className="sandbox-scroll">
+        {/* Historical Lock Auto-Clone Toast (A-07) */}
+        {sandboxNotice && (
+          <div
+            data-testid="historical-lock-notice"
+            style={{
+              padding: '7px 10px',
+              marginBottom: 10,
+              borderRadius: 'var(--radius-control)',
+              backgroundColor: 'var(--prussian-soft)',
+              border: '1px solid var(--prussian)',
+              fontSize: 11.5,
+              color: 'var(--prussian)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+            }}
+          >
+            <span>{sandboxNotice}</span>
+            <button
+              type="button"
+              onClick={clearSandboxNotice}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer',
+                color: 'var(--prussian)',
+                padding: 0,
+              }}
+            >
+              <X size={13} strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
+
+        {/* Dynamic [已改动 (N)] Group */}
+        {!searchQuery && modifiedValves.length > 0 && (
+          <div style={{ marginBottom: 12 }} data-testid="modified-valves-group">
+            <div
+              style={{
+                fontSize: 11.5,
+                fontWeight: 700,
+                color: 'var(--prussian)',
+                marginBottom: 6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span>已改动阀门 ({modifiedValves.length})</span>
+            </div>
+            {modifiedValves.map((v) => (
+              <ValveSliderCard
+                key={`mod-${v.id}`}
+                valve={v}
+                report={reportByValveId.get(v.id)}
+                activePeriodId={activePeriodId}
+                isHistoricalView={isHistoricalView}
+                interpolatedCurrentPeriodVal={evaluation.modelEval.getNumberOrNull(
+                  v.target_driver_id,
+                  activePeriodId,
+                )}
+                onSetValve={setValve}
+                onSetDragging={setSliderDragging}
+                onClearTableOverride={clearTableOverridesForDriver}
+                onOpenPopover={(valve, rect) => setPopoverState({ valve, rect })}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Current Layer Static Top 3-5 Pinned Core Valves (never re-sorted during drag!) */}
+        {!searchQuery && staticTopPinnedValves.length > 0 && (
+          <div style={{ marginBottom: 14 }} data-testid="top-pinned-valves-group">
+            <div
+              style={{
+                fontSize: 11.5,
+                fontWeight: 700,
+                color: 'var(--ink-secondary)',
+                marginBottom: 6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span>本层核心置顶驱动 ({meta.layer_titles[activeLayer]})</span>
+              <span className="tabular-nums-mono" style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+                静态排序
+              </span>
+            </div>
+            {staticTopPinnedValves.map((v) => (
+              <ValveSliderCard
+                key={v.id}
+                valve={v}
+                report={reportByValveId.get(v.id)}
+                activePeriodId={activePeriodId}
+                isHistoricalView={isHistoricalView}
+                interpolatedCurrentPeriodVal={evaluation.modelEval.getNumberOrNull(
+                  v.target_driver_id,
+                  activePeriodId,
+                )}
+                onSetValve={setValve}
+                onSetDragging={setSliderDragging}
+                onClearTableOverride={clearTableOverridesForDriver}
+                onOpenPopover={(valve, rect) => setPopoverState({ valve, rect })}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Remaining Collapsible Valve Groups */}
+        {remainingGroups.map((grp) => {
+          const isOpen = Boolean(searchQuery) || (openGroups[grp.groupId] ?? false);
+          return (
+            <div key={grp.groupId} style={{ marginBottom: 8 }}>
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenGroups((prev) => ({ ...prev, [grp.groupId]: !isOpen }))
+                }
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '7px 9px',
+                  borderRadius: 'var(--radius-control)',
+                  border: '1px solid var(--border)',
+                  backgroundColor: 'var(--surface)',
+                  color: 'var(--ink)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  marginBottom: isOpen ? 6 : 0,
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  {isOpen ? (
+                    <ChevronDown size={13} strokeWidth={1.5} />
+                  ) : (
+                    <ChevronRight size={13} strokeWidth={1.5} />
+                  )}
+                  <span>{grp.groupLabel}</span>
+                </span>
+                <span className="tabular-nums-mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                  {grp.modCount > 0 ? `${grp.modCount}/` : ''}
+                  {grp.items.length}
+                </span>
+              </button>
+
+              {isOpen &&
+                grp.items.map((v) => (
+                  <ValveSliderCard
+                    key={v.id}
+                    valve={v}
+                    report={reportByValveId.get(v.id)}
+                    activePeriodId={activePeriodId}
+                    isHistoricalView={isHistoricalView}
+                    interpolatedCurrentPeriodVal={evaluation.modelEval.getNumberOrNull(
+                      v.target_driver_id,
+                      activePeriodId,
+                    )}
+                    onSetValve={setValve}
+                    onSetDragging={setSliderDragging}
+                    onClearTableOverride={clearTableOverridesForDriver}
+                    onOpenPopover={(valve, rect) => setPopoverState({ valve, rect })}
+                  />
+                ))}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Floating Portal [?] Popover */}
+      {popoverState && (
+        <ValvePopover
+          valve={popoverState.valve}
+          sourceCard={sourceById.get(popoverState.valve.source_id)}
+          anchorRect={popoverState.rect}
+          onClose={() => setPopoverState(null)}
+          onInspectCausalDag={(vid) => openCausalModalForValve(vid)}
+        />
+      )}
+    </aside>
+  );
+};
+
+interface ValveSliderCardProps {
+  readonly valve: ValveSpec;
+  readonly report?: ValveOverrideReport;
+  readonly activePeriodId: string;
+  readonly isHistoricalView: boolean;
+  readonly interpolatedCurrentPeriodVal: number | null;
+  readonly onSetValve: (valveId: string, val: number) => void;
+  readonly onSetDragging: (dragging: boolean, releasedValveId?: string) => void;
+  readonly onClearTableOverride: (driverId: string) => void;
+  readonly onOpenPopover: (valve: ValveSpec, rect: DOMRect) => void;
+}
+
+const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
+  valve,
+  report,
+  activePeriodId,
+  isHistoricalView,
+  interpolatedCurrentPeriodVal,
+  onSetValve,
+  onSetDragging,
+  onClearTableOverride,
+  onOpenPopover,
+}) => {
+  // When viewing a historical year, echo the historical calibrated reading on display;
+  // dragging immediately clones to sandbox and jumps to FY26E (A-07)!
+  const currentSliderValue = isHistoricalView
+    ? valve.anchors.historical_values[activePeriodId] ?? report?.sliderValue ?? valve.default_value
+    : report?.sliderValue ?? valve.default_value;
+
+  const trackRatio = valueToSliderTrack(valve, currentSliderValue);
+  const anchorRatio = valueToSliderTrack(valve, valve.anchors.base_anchor);
+  const isModified = Boolean(report?.isModifiedFromDefault);
+
+  const semanticsBadge =
+    valve.semantics.kind === 'ramp_target'
+      ? `${valve.semantics.target_period_id} 目标`
+      : valve.semantics.kind === 'run_rate_level'
+        ? '运行水平'
+        : '里程碑年份';
+
+  const snapToStep = (raw: number, fine: boolean): number => {
+    if (valve.semantics.kind === 'event_timing') {
+      return Math.round(raw);
+    }
+    const st = fine ? valve.fine_step : valve.step;
+    const stepped = valve.min + Math.round((raw - valve.min) / st) * st;
+    return Number(Math.min(valve.max, Math.max(valve.min, stepped)).toFixed(6));
+  };
+
+  return (
+    <div className={`valve-card ${isModified ? 'modified' : ''}`}>
+      {/* Top Title + [?] Button */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 6,
+          marginBottom: 4,
+        }}
+      >
+        <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--ink)', lineHeight: 1.3 }}>
+          {valve.label}
+        </div>
+        <button
+          type="button"
+          data-testid={`valve-help-${valve.id}`}
+          onClick={(e) => onOpenPopover(valve, e.currentTarget.getBoundingClientRect())}
+          style={{
+            border: 'none',
+            background: 'transparent',
+            padding: 0,
+            cursor: 'pointer',
+            color: 'var(--ink-muted)',
+            flexShrink: 0,
+          }}
+          title="查看物理含义、校准依据、耦合公式与传导链"
+          aria-label={`${valve.label} 说明`}
+        >
+          <HelpCircle size={14} strokeWidth={1.5} />
+        </button>
+      </div>
+
+      {/* Explicit 3-Semantics Tag + Current Year Interpolated Reading + Table Override Badge */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 4,
+          marginBottom: 5,
+          fontSize: 10.5,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+          <span
+            style={{
+              padding: '0 5px',
+              borderRadius: 3,
+              backgroundColor: 'var(--subtle)',
+              border: '1px solid var(--border)',
+              color: 'var(--ink-secondary)',
+              fontWeight: 600,
+            }}
+          >
+            {semanticsBadge}
+          </span>
+
+          {valve.semantics.kind === 'ramp_target' && interpolatedCurrentPeriodVal !== null && (
+            <span className="tabular-nums-mono" style={{ color: 'var(--ink-muted)' }}>
+              {activePeriodId}: {formatFiniteNumber(interpolatedCurrentPeriodVal, 2)}
+            </span>
+          )}
+
+          {isHistoricalView && (
+            <span style={{ color: 'var(--ink-muted)' }}>历史实数回显</span>
+          )}
+        </div>
+
+        {/* Table Period Override Priority Badge ("N 年被覆写") */}
+        {report?.overrideBadgeText && (
+          <span
+            data-testid={`valve-override-badge-${valve.id}`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: '0 5px',
+              borderRadius: 3,
+              backgroundColor: 'var(--ochre-soft)',
+              border: '1px solid var(--ochre)',
+              color: 'var(--ochre)',
+              fontWeight: 700,
+            }}
+          >
+            <span>{report.overrideBadgeText}</span>
+            <button
+              type="button"
+              onClick={() => onClearTableOverride(valve.target_driver_id)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                padding: 0,
+                cursor: 'pointer',
+                color: 'var(--ochre)',
+                fontWeight: 700,
+                fontSize: 10,
+              }}
+              title="清除表格逐年覆写，恢复滑块控制"
+            >
+              ×
+            </button>
+          </span>
+        )}
+
+        {report?.wasClampedToBounds && <CellStateBadge cell={report.sliderCell} />}
+      </div>
+
+      {/* Piecewise-Linear Track (Center 60% Historical Fine Band) + Direct Numeric Input */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="piecewise-track-wrap" style={{ flex: 1 }}>
+          <div className="piecewise-band-bg" title="中段 60% 历史/指引精细调节带" />
+          <div
+            className="base-anchor-tick"
+            style={{ left: `${anchorRatio * 100}%` }}
+            title={`基准锚点: ${valve.anchors.base_anchor}`}
+          />
+          <input
+            type="range"
+            className="valve-range-input"
+            data-testid={`valve-slider-${valve.id}`}
+            min={0}
+            max={1000}
+            step={1}
+            value={Math.round(trackRatio * 1000)}
+            aria-label={valve.label}
+            onPointerDown={() => onSetDragging(true)}
+            onPointerUp={() => onSetDragging(false, valve.id)}
+            onChange={(e) => {
+              const nextTrack = Number(e.target.value) / 1000;
+              const rawVal = sliderTrackToValue(valve, nextTrack);
+              const fine =
+                e.nativeEvent instanceof MouseEvent ? e.nativeEvent.shiftKey : false;
+              onSetValve(valve.id, snapToStep(rawVal, fine));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                const delta = e.shiftKey ? valve.fine_step : valve.step;
+                onSetValve(valve.id, snapToStep(currentSliderValue - delta, e.shiftKey));
+              } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const delta = e.shiftKey ? valve.fine_step : valve.step;
+                onSetValve(valve.id, snapToStep(currentSliderValue + delta, e.shiftKey));
+              }
+            }}
+          />
+        </div>
+
+        <input
+          type="number"
+          className="tabular-nums-mono"
+          data-testid={`valve-input-${valve.id}`}
+          min={valve.min}
+          max={valve.max}
+          step={valve.fine_step}
+          value={Number(currentSliderValue.toFixed(4))}
+          onChange={(e) => {
+            const parsed = Number(e.target.value);
+            if (Number.isFinite(parsed)) {
+              onSetValve(valve.id, parsed);
+            }
+          }}
+          style={{
+            width: 68,
+            height: 24,
+            padding: '0 5px',
+            textAlign: 'right',
+            fontSize: 11.5,
+            fontWeight: 700,
+            borderRadius: 4,
+            border: '1px solid var(--border-strong)',
+            backgroundColor: 'var(--paper)',
+            color: 'var(--ink)',
+          }}
+        />
+      </div>
+
+      {/* Bottom Scale Endpoints & Formatted Value Readout */}
+      <div
+        className="tabular-nums-mono"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          fontSize: 10,
+          color: 'var(--ink-muted)',
+          marginTop: 2,
+        }}
+      >
+        <span>{valve.min}</span>
+        <span style={{ color: 'var(--prussian)', fontWeight: 600 }}>
+          {formatValveValue(currentSliderValue, valve.unit, valve.currency, valve.scale)}
+        </span>
+        <span>{valve.max}</span>
+      </div>
+    </div>
+  );
+};

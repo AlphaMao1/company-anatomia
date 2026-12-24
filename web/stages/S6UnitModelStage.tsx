@@ -1,0 +1,438 @@
+import React, { useMemo } from 'react';
+import { ArrowLeft, Box, Layers } from 'lucide-react';
+import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
+import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
+import {
+  formatFiniteNumber,
+  formatTaggedCellText,
+} from '../lib/formatters.js';
+import { ExplodedCutawayEngine } from '../scene25d/ExplodedCutawayEngine.js';
+import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
+import { CellStateBadge } from '../components/common/EvidenceBadge.js';
+
+export const S6UnitModelStage: React.FC = () => {
+  const compiledPack = useWorkbenchStore((s) => s.compiledPack);
+  const evaluation = useWorkbenchStore((s) => s.evaluation);
+  const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const theme = useWorkbenchStore((s) => s.theme);
+  const activeCapsuleId = useWorkbenchStore((s) => s.activeCapsuleId);
+  const selectedPartId = useWorkbenchStore((s) => s.selectedPartId);
+  const hoveredPartId = useWorkbenchStore((s) => s.hoveredPartId);
+  const explodeRatio = useWorkbenchStore((s) => s.explodeRatio);
+  const matchCutMetrics = useWorkbenchStore((s) => s.diagnostics.matchCutMetrics);
+
+  const setActiveCapsuleId = useWorkbenchStore((s) => s.setActiveCapsuleId);
+  const setSelectedPartId = useWorkbenchStore((s) => s.setSelectedPartId);
+  const setHoveredPartId = useWorkbenchStore((s) => s.setHoveredPartId);
+  const setExplodeRatio = useWorkbenchStore((s) => s.setExplodeRatio);
+  const escapeBack = useWorkbenchStore((s) => s.escapeBack);
+
+  const meta = compiledPack.pack.meta;
+  const s6 = compiledPack.pack.scene.s6_unit_economics;
+  const s2Entities = compiledPack.pack.scene.s2_value_chain.entities;
+  const scale = compiledPack.pack.model.accounting.monetary_scale;
+
+  const capsule =
+    s6.capsules.find((c) => c.capsule_id === activeCapsuleId) ?? s6.capsules[0]!;
+
+  const entityNameById = useMemo(
+    () => new Map(s2Entities.map((e) => [e.id, e.name])),
+    [s2Entities],
+  );
+
+  // Evaluate summary metrics (e.g. F9 full cost/margin, store payback months including explicit "永不回本" badge!)
+  const summaryEvaluated = useMemo(() => {
+    return capsule.summary_metrics.map((m) => {
+      const res = evaluateSceneDslExpression(
+        m.dsl_expression,
+        evaluation.modelEval,
+        meta.calendar,
+        activePeriodId,
+        { unitDisplay: m.unit_display, packMonetaryScale: scale },
+      );
+      return { metric: m, cell: res.cell, value: res.value };
+    });
+  }, [capsule.summary_metrics, evaluation.modelEval, meta.calendar, activePeriodId, scale]);
+
+  // Evaluate per-part BOM costs via whitelisted DSL
+  const partsEvaluated = useMemo(() => {
+    const inferredUnitHint = capsule.summary_metrics[0]?.unit_display;
+    const raw = capsule.parts.map((part) => {
+      const res = evaluateSceneDslExpression(
+        part.bom_cost_dsl_expression,
+        evaluation.modelEval,
+        meta.calendar,
+        activePeriodId,
+        { unitDisplay: inferredUnitHint, packMonetaryScale: scale },
+      );
+      return {
+        part,
+        cell: res.cell,
+        costVal: res.value ?? 0,
+      };
+    });
+    const totalBom = Math.max(
+      1e-9,
+      raw.reduce((acc, p) => acc + Math.max(0, p.costVal), 0),
+    );
+    return raw.map((item) => ({
+      ...item,
+      sharePct: (Math.max(0, item.costVal) / totalBom) * 100,
+    }));
+  }, [capsule, evaluation.modelEval, meta.calendar, activePeriodId, scale]);
+
+  const unitSuffix = useMemo(() => {
+    const u0 = capsule.summary_metrics[0]?.unit_display ?? '';
+    if (u0.includes('$M')) return '$M';
+    if (u0.includes('$B')) return '$B';
+    if (u0.includes('元/杯')) return '元';
+    if (meta.reporting_currency === 'CNY') return '万元';
+    return '$M';
+  }, [capsule, meta.reporting_currency]);
+
+  const partCostLabelsById = useMemo(() => {
+    const rec: Record<string, string> = {};
+    for (const p of partsEvaluated) {
+      rec[p.part.part_id] =
+        unitSuffix === '$M' || unitSuffix === '$B'
+          ? `${unitSuffix.replace('M', '')}${formatFiniteNumber(p.costVal, 2)}${unitSuffix.slice(1)}`
+          : `${formatFiniteNumber(p.costVal, 2)} ${unitSuffix}`;
+    }
+    return rec;
+  }, [partsEvaluated, unitSuffix]);
+
+  const plateRows: PlateLedgerRow[] = useMemo(() => {
+    return partsEvaluated.map((item) => ({
+      id: item.part.part_id,
+      label: item.part.label,
+      formula: item.part.bom_cost_dsl_expression,
+      formattedValue: partCostLabelsById[item.part.part_id] ?? '—',
+      benchmarkOrShare: `BOM 占比 ${formatFiniteNumber(item.sharePct, 1)}% · ${item.part.reusable_tag}`,
+      tag: 'modeled',
+      sourceId: meta.sources[0]!.source_id,
+      cell: item.cell,
+    }));
+  }, [partsEvaluated, partCostLabelsById, meta.sources]);
+
+  return (
+    <div className="below-fold-plates" data-testid="stage-S6" style={{ paddingTop: 14 }}>
+      {/* Top Capsule Selector Bar + Explode 0%..100% Slider + Esc Back */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 10,
+          padding: '10px 14px',
+          backgroundColor: 'var(--surface)',
+          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius-card)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="cmd-btn"
+            data-testid="s6-esc-back-btn"
+            onClick={escapeBack}
+            title="按 Esc 退回上一空间层级"
+          >
+            <ArrowLeft size={13} strokeWidth={1.5} />
+            <span>Esc 返回</span>
+          </button>
+
+          {s6.capsules.map((cap) => {
+            const active = cap.capsule_id === capsule.capsule_id;
+            return (
+              <button
+                key={cap.capsule_id}
+                type="button"
+                data-testid={`s6-capsule-tab-${cap.capsule_id}`}
+                className={`cmd-btn ${active ? 'active' : ''}`}
+                onClick={() => setActiveCapsuleId(cap.capsule_id)}
+              >
+                <Layers size={13} strokeWidth={1.5} />
+                <span>{cap.title.slice(0, 16)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Smooth 0% -> 100% Isometric Explode Slider */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-secondary)' }}>
+            轴测爆炸拆解度
+          </span>
+          <input
+            type="range"
+            data-testid="explode-slider"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round(explodeRatio * 100)}
+            onChange={(e) => setExplodeRatio(Number(e.target.value) / 100)}
+            style={{ width: 130, accentColor: 'var(--prussian)', cursor: 'pointer' }}
+            aria-label="轴测爆炸拆解度滑块"
+          />
+          <span
+            className="tabular-nums-mono"
+            style={{ fontWeight: 700, fontSize: 12.5, width: 42, color: 'var(--prussian)' }}
+          >
+            {Math.round(explodeRatio * 100)}%
+          </span>
+        </div>
+      </div>
+
+      {/* Main Split Workspace: Left/Center >= 360px 2.5D Cutaway Canvas + Right 324px BOM Ledger */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(360px, 1fr) 324px',
+          gap: 14,
+          alignItems: 'start',
+        }}
+      >
+        <ExplodedCutawayEngine
+          capsule={capsule}
+          theme={theme}
+          explodeRatio={explodeRatio}
+          selectedPartId={selectedPartId}
+          hoveredPartId={hoveredPartId}
+          partCostLabelsById={partCostLabelsById}
+          onHoverPart={setHoveredPartId}
+          onSelectPart={setSelectedPartId}
+        />
+
+        {/* Right Resident Unit BOM Cost & Payback Ledger */}
+        <div
+          data-testid="s6-bom-ledger"
+          style={{
+            backgroundColor: 'var(--surface)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-card)',
+            padding: '12px 14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 14, fontFamily: 'var(--font-heading)' }}>
+              {capsule.title}
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', marginTop: 2 }}>
+              {capsule.subtitle}
+            </div>
+          </div>
+
+          {/* Summary Unit Economics Metrics */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: 8,
+            }}
+          >
+            {summaryEvaluated.map(({ metric, cell }) => {
+              const formatted = formatTaggedCellText(cell, { decimals: 2 });
+              return (
+                <div
+                  key={metric.visual_prop}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 'var(--radius-control)',
+                    backgroundColor: 'var(--paper)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                    {metric.unit_display ?? metric.visual_prop}
+                  </div>
+                  <div
+                    className="tabular-nums-mono"
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: formatted.isNonNumeric ? 'var(--danger)' : 'var(--prussian)',
+                      marginTop: 2,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    {cell.status !== 'ok' ? (
+                      <CellStateBadge cell={cell} />
+                    ) : (
+                      <span>{formatted.text}</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Interactive Part-by-Part BOM Breakdown (Bidirectional Hover/Click Sync with 2.5D Canvas) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            {partsEvaluated.map(({ part, costVal, sharePct }) => {
+              const isFocus =
+                hoveredPartId === part.part_id || selectedPartId === part.part_id;
+              const suppliers = part.supplier_entity_ids
+                .map((id) => entityNameById.get(id) ?? id)
+                .join(' · ');
+
+              return (
+                <div
+                  key={part.part_id}
+                  data-testid={`s6-bom-part-${part.part_id}`}
+                  onMouseEnter={() => setHoveredPartId(part.part_id)}
+                  onMouseLeave={() => setHoveredPartId(null)}
+                  onClick={() =>
+                    setSelectedPartId(selectedPartId === part.part_id ? null : part.part_id)
+                  }
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 'var(--radius-control)',
+                    border: `1px solid ${isFocus ? 'var(--prussian)' : 'var(--border)'}`,
+                    backgroundColor: isFocus ? 'var(--prussian-soft)' : 'var(--paper)',
+                    cursor: 'pointer',
+                    transition: 'all 120ms ease',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 6,
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, fontSize: 12 }}>{part.label}</span>
+                    <span
+                      className="tabular-nums-mono"
+                      style={{ fontWeight: 700, fontSize: 12.5, color: 'var(--prussian)', flexShrink: 0 }}
+                    >
+                      {partCostLabelsById[part.part_id] ?? formatFiniteNumber(costVal, 2)}
+                    </span>
+                  </div>
+
+                  <div
+                    className="tabular-nums-mono"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: 10.5,
+                      color: 'var(--ink-secondary)',
+                      marginTop: 4,
+                    }}
+                  >
+                    <span>
+                      占比 {formatFiniteNumber(sharePct, 1)}% ·{' '}
+                      {part.reusable_tag === 'reusable'
+                        ? '可复用摊销'
+                        : part.reusable_tag === 'expendable'
+                          ? '单次消耗'
+                          : part.reusable_tag === 'capex'
+                            ? '资本化投入'
+                            : '持续运营'}
+                    </span>
+                    {!part.outline && <span>细件免吞描边</span>}
+                  </div>
+
+                  {suppliers && (
+                    <div
+                      style={{
+                        fontSize: 10.5,
+                        color: 'var(--ink-muted)',
+                        marginTop: 3,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                      title={suppliers}
+                    >
+                      供应节点: {suppliers}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Match-Cut A-20 Registration Precision & .glb Upgrade Slot Footer */}
+          <div
+            className="tabular-nums-mono"
+            style={{
+              paddingTop: 8,
+              borderTop: '1px solid var(--border)',
+              fontSize: 10.5,
+              color: 'var(--ink-muted)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 3,
+            }}
+          >
+            {matchCutMetrics && (
+              <div>
+                Match-Cut 配准误差: 主轴 {matchCutMetrics.principalAxisErrorDeg}° (≤2°) · 中心{' '}
+                {(matchCutMetrics.centerOffsetRatioOfDiag * 100).toFixed(2)}% (≤2%) · 尺寸{' '}
+                {matchCutMetrics.sizeScaleErrorPct.toFixed(2)}% (±5%)
+              </div>
+            )}
+            {capsule.glb_upgrade_slot && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--prussian)' }}>
+                <Box size={11} strokeWidth={1.5} />
+                <span>旗舰真 3D 升级槽位已预留: {capsule.glb_upgrade_slot}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Below-the-fold AnatomyPlateCard Formula & Provenance Table */}
+      <AnatomyPlateCard
+        plateId="s6-unit-bom-table"
+        title={`${capsule.title} — 零件级 BOM 耦合公式与供应商溯源明细`}
+        primaryTag="modeled"
+        primarySourceId={meta.sources[0]?.source_id}
+        tableRows={plateRows}
+      >
+        <div style={{ overflowX: 'auto' }}>
+          <table className="ledger-table">
+            <thead>
+              <tr>
+                <th>总成部件 ID</th>
+                <th>物理组件名称</th>
+                <th>白名单 DSL 成本公式</th>
+                <th className="num">当前单件成本</th>
+                <th className="num">BOM 占比</th>
+              </tr>
+            </thead>
+            <tbody>
+              {partsEvaluated.map(({ part, sharePct }) => (
+                <tr
+                  key={part.part_id}
+                  className="clickable-row"
+                  onClick={() =>
+                    setSelectedPartId(selectedPartId === part.part_id ? null : part.part_id)
+                  }
+                >
+                  <td className="tabular-nums-mono">{part.part_id}</td>
+                  <td style={{ fontWeight: 600 }}>{part.label}</td>
+                  <td className="tabular-nums-mono" style={{ fontSize: 11.5 }}>
+                    {part.bom_cost_dsl_expression}
+                  </td>
+                  <td className="num tabular-nums-mono" style={{ fontWeight: 700 }}>
+                    {partCostLabelsById[part.part_id]}
+                  </td>
+                  <td className="num tabular-nums-mono">{formatFiniteNumber(sharePct, 1)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </AnatomyPlateCard>
+    </div>
+  );
+};

@@ -302,3 +302,6 @@ export const SceneJsonSchema = z
   .strict();
 
 export type SceneJson = z.infer<typeof SceneJsonSchema>;
+export type RegistrationKeypoint = z.infer<typeof RegistrationKeypointSchema>;
+export type ExplodedPartSpec = z.infer<typeof ExplodedPartSpecSchema>;
+export type S6UnitCapsule = z.infer<typeof S6UnitCapsuleSchema>;
