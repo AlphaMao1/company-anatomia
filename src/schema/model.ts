@@ -409,6 +409,8 @@ export const HistoricalStatementPeriodSchema = z
     gaap_ocf: CellMetadataSchema,
     capex: CellMetadataSchema,
     fcf: CellMetadataSchema,
+    cash_and_equivalents: CellMetadataSchema.optional().describe('可选：历史期单独列示的现金及现金等价物（与短期理财/定期存款拆分，衔接次年现金流量表期初）'),
+    short_term_investments: CellMetadataSchema.optional().describe('可选：历史期单独列示的短期投资/理财/定期存款'),
     cash_and_investments: CellMetadataSchema,
     total_debt: CellMetadataSchema,
     total_assets: CellMetadataSchema,
@@ -495,6 +497,9 @@ export const AccountingShardSchema = z
         dso_node_id: IdentifierSchema,
         dio_node_id: IdentifierSchema,
         dpo_node_id: IdentifierSchema,
+        capex_ap_days_node_id: IdentifierSchema.optional().describe(
+          '可选：重资本开支企业的工程/设备应付账款天数节点（如 SpaceX 10-Q 披露 $11.827B 应付 PP&E 工程款），避免锚点期 AP 断崖',
+        ),
       })
       .strict(),
     tax_and_interest: z

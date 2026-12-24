@@ -125,6 +125,23 @@ export function assertAccountingIdentities(
     });
   }
 
+  // R2: Verify sum(asset_classes.anchor_net_book_value) === anchor_balance_sheet.ppe_net
+  const abPpeNet = ab.ppe_net.value ?? NaN;
+  const assetClassNbvSum = accountingShard.asset_classes.reduce(
+    (sum, ac) => sum + (ac.anchor_net_book_value.value ?? 0),
+    0,
+  );
+  totalChecks++;
+  if (!Number.isFinite(abPpeNet) || Math.abs(assetClassNbvSum - abPpeNet) > abTol) {
+    violations.push({
+      code: 'asset_classes_nbv_sum_mismatch',
+      periodId: ab.anchor_date,
+      message: `资产折旧池锚点净值之和 (${assetClassNbvSum}) != 锚点资产负债表 PP&E 净值 (${abPpeNet})`,
+      observedDiff: Math.abs(assetClassNbvSum - abPpeNet),
+      tolerance: abTol,
+    });
+  }
+
   // Verify bridge item 3-statement mapping declarations are complete
   for (const [bridgeName, bridgeObj] of Object.entries(accountingShard.bridge_items)) {
     totalChecks++;

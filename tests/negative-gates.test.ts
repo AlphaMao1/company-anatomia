@@ -263,4 +263,164 @@ describe('Mandatory Negative Mutation Gates (N1–N7: Zero Rubber-Stamping Proof
       `Expected smooth interpolation between 0% (${evAt0Pct}) and 100% (${evAt100Pct}), got 1%=${evAt1Pct}`,
     );
   });
+
+  it('N8 (R3): format-agnostic table auditor MUST catch all 5 real-world layouts ("其中：", out-of-table unit, column-header unit, approx+official, English indent)', () => {
+    // 1. Chinese "其中：" child row + out-of-table unit line ("单位：亿元")
+    const mdQiZhong = `
+单位：亿元
+| 项目 | FY24A | FY25A | 来源 |
+| --- | ---: | ---: | --- |
+| 营业总收入 | 200.0 | 240.0 | [审计实数] 年报 |
+| 其中：核心产品线 | 120.0 | 1500.0 | [官方披露] 小数点错位 |
+`;
+    assert.ok(
+      auditMagnitudeAndProvenance(mdQiZhong).some((f) => f.code === 'child_exceeds_parent_10x'),
+      'MUST catch "其中：" child row exceeding parent with out-of-table unit line',
+    );
+
+    // 2. Unit written inside column header ("FY25A（亿元）")
+    const mdColUnit = `
+| 财务科目 | FY24A（亿元） | FY25A（亿元） | 备注 |
+| --- | ---: | ---: | --- |
+| 总资本开支 | 30.0 | 35.0 | [审计实数] |
+| 其中: 算力集群资本开支 | 18.0 | 210.0 | [官方披露] |
+`;
+    assert.ok(
+      auditMagnitudeAndProvenance(mdColUnit).some((f) => f.code === 'child_exceeds_parent_10x'),
+      'MUST catch column-header unit declaration + "其中:" child row',
+    );
+
+    // 3. Approximate / tilde / 差额 / estimated conflicting with [官方披露]
+    const mdApproxOfficial = `
+| 指标 ($B) | FY24A | FY25A | 来源与标签 |
+| --- | ---: | ---: | --- |
+| 业务板块 A 收入 | ~12.5 | 15.0 | [官方披露] 约 12.5B (estimated) |
+| 业务板块 B 收入 | 3.0 | 4.2 | [审计实数] 由总收入扣减其余业务差额得出 |
+`;
+    const approxFindings = auditMagnitudeAndProvenance(mdApproxOfficial).filter(
+      (f) => f.code === 'backsolved_laundered_as_official',
+    );
+    assert.ok(
+      approxFindings.length >= 2,
+      `MUST flag both approx/estimated and 差额 rows tagged official/audited, got: ${JSON.stringify(approxFindings)}`,
+    );
+
+    // 4. English leading-whitespace indented child row + "(in $ millions)" context line
+    const mdEnglishIndent = `
+Consolidated Capital Expenditures (in $ millions)
+
+| Line Item | FY24A | FY25A | Source |
+| --- | ---: | ---: | --- |
+| Total Capital Expenditures | 500 | 600 | Official 10-K |
+|   GPU Cluster CapEx | 200 | 4200 | Official 10-K |
+`;
+    assert.ok(
+      auditMagnitudeAndProvenance(mdEnglishIndent).some(
+        (f) => f.code === 'child_exceeds_parent_10x',
+      ),
+      'MUST catch English leading-whitespace indented child row with out-of-table "(in $ millions)" unit',
+    );
+  });
+
+  it('N9 (R2): Pack auditor MUST catch mechanism backsolve, asset_classes note/sum tampering, stub_realized estimate, Mixue FY23A OCF tampering, and arbitrary forecast driver official laundering', () => {
+    // 9a. Driver mechanism says "倒推" while tagged official
+    const pMech = clonePack('spacex-spcx');
+    const drv0 = pMech.model.drivers.drivers.find((d) => d.id === 'd_ai_stub_anchor_gw')!;
+    drv0.mechanism = '按行业口径倒推估算的 1.7 GW';
+    assert.equal(runGateA16([compileCompanyPack(pMech)]).passed, false, 'MUST catch mechanism backsolve');
+
+    // 9b. asset_classes anchor_net_book_value note says "倒推" while tagged official
+    const pAcNote = clonePack('spacex-spcx');
+    pAcNote.model.accounting.asset_classes[0]!.anchor_net_book_value.tag = 'official';
+    pAcNote.model.accounting.asset_classes[0]!.anchor_net_book_value.note = '由总净值差额倒推';
+    assert.equal(runGateA16([compileCompanyPack(pAcNote)]).passed, false, 'MUST catch asset_classes note laundering');
+
+    // 9c. Mutating satellite pool NBV so sum != anchor_balance_sheet.ppe_net MUST fail BOTH A-15 and A-16
+    const pAcSum = clonePack('spacex-spcx');
+    pAcSum.model.accounting.asset_classes[1]!.anchor_net_book_value.value = 12.0;
+    const cpAcSum = compileCompanyPack(pAcSum);
+    const a15Ac = runGateA15([cpAcSum]);
+    assert.equal(a15Ac.passed, false, 'A-15 MUST reject asset_classes NBV sum != anchor BS ppe_net');
+    assert.ok(
+      a15Ac.errors.some((e) => e.includes('asset_classes_nbv_sum_mismatch')),
+      `Expected asset_classes_nbv_sum_mismatch, got: ${a15Ac.errors.join('; ')}`,
+    );
+    assert.equal(runGateA16([cpAcSum]).passed, false, 'A-16 MUST also reject asset_classes NBV sum mismatch');
+
+    // 9d. Mutating stub_realized note to "估算" while tagged official MUST fail A-16
+    const pStubNote = clonePack('spacex-spcx');
+    pStubNote.model.accounting.stub_realized_statements!.revenue.note = '按季度拆分估算';
+    assert.equal(runGateA16([compileCompanyPack(pStubNote)]).passed, false, 'MUST catch stub_realized estimate note');
+
+    // 9e. Mutating Mixue FY23A OCF by +10亿 MUST fail A-16 independent benchmark
+    const pMix23 = clonePack('mixue-02097');
+    pMix23.model.accounting.historical_periods.FY23A!.gaap_ocf.value =
+      pMix23.model.accounting.historical_periods.FY23A!.gaap_ocf.value! + 10.0;
+    assert.equal(runGateA16([compileCompanyPack(pMix23)]).passed, false, 'MUST catch Mixue FY23A OCF tampering');
+
+    // 9f. Laundering an arbitrary forecast driver (d_anchor_rem_factor_ai) as official MUST fail A-16 semantically
+    const pForecastDrv = clonePack('spacex-spcx');
+    const remDrv = pForecastDrv.model.drivers.drivers.find((d) => d.id === 'd_anchor_rem_factor_ai')!;
+    remDrv.tag = 'official';
+    remDrv.source_id = 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY';
+    assert.equal(
+      runGateA16([compileCompanyPack(pForecastDrv)]).passed,
+      false,
+      'MUST reject non-whitelisted forecast driver tagged official regardless of ID name',
+    );
+  });
+
+  it('N10 (L1): Joint-Scenario MUST consume clamped valve bounds (150% === 80%) and emit constrained("probability_sum_cap") when Σp > 100%', () => {
+    const spx = compileCompanyPack(clonePack('spacex-spcx'));
+    const at80 = spx.evaluateFull({ valveOverrides: { v_prob_ai_hypergrowth: 80 } });
+    const at150 = spx.evaluateFull({ valveOverrides: { v_prob_ai_hypergrowth: 150 } });
+    assert.ok(
+      Math.abs(
+        at150.jointValuation.expectedFairValuePerShare -
+          at80.jointValuation.expectedFairValuePerShare,
+      ) < 1e-9,
+      `150% override MUST clamp to valve max 80%: 80%=${at80.jointValuation.expectedFairValuePerShare}, 150%=${at150.jointValuation.expectedFairValuePerShare}`,
+    );
+
+    const overSum = spx.evaluateFull({
+      valveOverrides: { v_prob_ai_hypergrowth: 80, v_prob_ai_churn_shock: 80 },
+    });
+    const aiFactor = overSum.jointValuation.resolvedFactors.find(
+      (f) => f.factorId === 'factor_ai_orbital_cloud',
+    )!;
+    assert.equal(aiFactor.probabilityConstraintCell.status, 'constrained');
+    assert.equal(aiFactor.probabilityConstraintCell.bound, 'probability_sum_cap');
+    assert.ok(overSum.jointValuation.constrainedProbabilityFactors.includes('factor_ai_orbital_cloud'));
+  });
+
+  it('N11 (L6): EV-to-Equity bridge currency mismatch MUST throw explicit error', () => {
+    const pack = clonePack('spacex-spcx');
+    pack.model.valuation.ev_to_equity_bridge[0]!.cell.currency = 'CNY';
+    assert.throws(
+      () => compileCompanyPack(pack),
+      /币种\/单位不匹配/,
+      'EV bridge cell with wrong currency MUST throw explicit error',
+    );
+  });
+
+  it('N12 (R4, L2, L4): Stub working capital, cash roll-forward & anchor D&A MUST transition smoothly without cliff distortion', () => {
+    const spx = compileCompanyPack(clonePack('spacex-spcx')).evaluateFull();
+    const mix = compileCompanyPack(clonePack('mixue-02097')).evaluateFull();
+
+    // R4: No extreme single-quarter / half-year working capital cliffs
+    const spxQ4Wc = spx.accounting.byPeriod.FY26E!.postAnchorStep!.cashFlow.workingCapitalCashChange;
+    const spxQ4Ocf = spx.accounting.byPeriod.FY26E!.postAnchorStep!.cashFlow.gaapOcf;
+    assert.ok(Math.abs(spxQ4Wc) < 5.0, `SpaceX Q4E WC cliff detected: ${spxQ4Wc}`);
+    assert.ok(spxQ4Ocf > 0, `SpaceX Q4E OCF must be positive after WC calibration, got ${spxQ4Ocf}`);
+
+    const mixH2Wc = mix.accounting.byPeriod.FY26E!.postAnchorStep!.cashFlow.workingCapitalCashChange;
+    const mixH2Da = mix.accounting.byPeriod.FY26E!.postAnchorStep!.incomeStatement.daPpe;
+    assert.ok(Math.abs(mixH2Wc) < 5.0, `Mixue H2E WC windfall cliff detected: ${mixH2Wc}`);
+    assert.ok(mixH2Da > 2.0 && mixH2Da < 3.0, `Mixue H2E PP&E D&A should align with H1 2.414亿, got ${mixH2Da}`);
+
+    // L2: Mixue FY25A Cash & Cash Equivalents bridges cleanly to FY26E opening cash (74.291亿)
+    assert.equal(cellNumericValue(mix.accounting.byPeriod.FY25A!.balanceSheet.cashAndEquivalents), 74.291);
+    assert.equal(cellNumericValue(mix.accounting.byPeriod.FY25A!.balanceSheet.shortTermInvestments), 98.8956);
+    assert.equal(cellNumericValue(mix.accounting.byPeriod.FY26E!.cashFlow.openingCash), 74.291);
+  });
 });

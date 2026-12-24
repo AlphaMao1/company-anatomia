@@ -542,6 +542,45 @@ export function runGateA14(
               );
             }
           }
+          if (
+            f.probabilityConstraintCell.status === 'constrained' &&
+            f.probabilityConstraintCell.bound !== 'probability_sum_cap'
+          ) {
+            packFailures++;
+            errors.push(
+              `[${meta.slug}] ${vec.tag} 战略因子 ${f.factorId} 概率约束类型非法`,
+            );
+          }
+        }
+
+        // L1: Verify explicit probability_sum_cap constraint badge lights when multi-outcome sliders > 100%
+        for (const sf of model.valuation.strategic_factors) {
+          const probValves = sf.outcomes
+            .map((o) => o.probability_valve_id)
+            .filter((vid): vid is string => Boolean(vid));
+          if (probValves.length >= 2) {
+            assertions++;
+            const overSumOverrides: Record<string, number> = {};
+            for (const pv of probValves) {
+              const vSpec = model.drivers.valves.find((v) => v.id === pv);
+              overSumOverrides[pv] = vSpec ? vSpec.max : 80;
+            }
+            const overSumJoint = runUnifiedJointScenarioValuation(
+              model.valuation.strategic_factors,
+              evalJointState,
+              {
+                baseValveOverrides: overSumOverrides,
+                valveUnitsById: cp.valveUnitsById,
+              },
+            );
+            const rf = overSumJoint.resolvedFactors.find((x) => x.factorId === sf.id);
+            if (!rf || rf.probabilityConstraintCell.status !== 'constrained') {
+              packFailures++;
+              errors.push(
+                `[${meta.slug}] L1 战略因子 ${sf.id} 互斥概率之和 > 100% 时未点亮 constrained("probability_sum_cap") 徽标`,
+              );
+            }
+          }
         }
 
         const stateProbSum = joint.states.reduce((s, st) => s + st.jointProbability, 0);
@@ -735,9 +774,11 @@ export function detectFinancialMagnitudeAndTagAnomalies(
 }
 
 function detectMonetaryUnitScaleFromLabel(label: string): number | null {
-  if (/(?:十亿|\$B\b|USD\s*B\b|HKD\s*B\b|RMB\s*B\b|Billion)/i.test(label)) return 1e9;
-  if (/(?:亿元|亿美元|亿港元|亿人民币|亿(?![股颗人户次]))/.test(label)) return 1e8;
-  if (/(?:百万|\$M\b|USD\s*M\b|Million)/i.test(label)) return 1e6;
+  if (/(?:十亿|\$B\b|USD\s*B\b|HKD\s*B\b|RMB\s*B\b|Billions?\b|in\s+billions)/i.test(label)) {
+    return 1e9;
+  }
+  if (/(?:亿元|亿美元|亿港元|亿人民币|人民币亿|亿(?![股颗人户次]))/.test(label)) return 1e8;
+  if (/(?:百万|\$M\b|USD\s*M\b|RMB\s*mn\b|Millions?\b|in\s+millions)/i.test(label)) return 1e6;
   if (/(?:万元|万美元|万港元)/.test(label)) return 1e4;
   return null;
 }
@@ -749,7 +790,10 @@ function isPerUnitOrRatioRowLabel(label: string): boolean {
 }
 
 function buildPeriodAliases(rawHeader: string): string[] {
-  const clean = rawHeader.replace(/\*+/g, '').trim();
+  const clean = rawHeader
+    .replace(/\*+/g, '')
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .trim();
   const aliases = new Set<string>([clean.toUpperCase()]);
   const fyMatch = clean.match(/^(?:FY\s*(?:20)?(\d{2})|20(\d{2}))\s*([AE])?$/i);
   if (fyMatch) {
@@ -777,7 +821,11 @@ function buildPeriodAliases(rawHeader: string): string[] {
 }
 
 function periodBucketKind(rawHeader: string): 'fy' | 'q' | 'h' | 'ttm' | 'other' {
-  const h = rawHeader.replace(/\*+/g, '').trim().toUpperCase();
+  const h = rawHeader
+    .replace(/\*+/g, '')
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .trim()
+    .toUpperCase();
   if (h.includes('TTM')) return 'ttm';
   if (/Q[1-4]$/.test(h)) return 'q';
   if (/H[12]$/.test(h)) return 'h';
@@ -791,11 +839,26 @@ function parseTableNumericCell(rawCell: string): { value: number; hasApprox: boo
   if (/(?:EPS|\/股|%|倍|x\b|次)/i.test(stripped) && !/^\$?[+-]?~?[\d.]+$/.test(stripped)) {
     return null;
   }
-  const hasApprox = /^[~≈约]/.test(stripped);
-  const m = stripped.match(/^[~≈约]?\$?([+-]?\d+(?:\.\d+)?)$/);
+  const hasApprox = /^(?:[~≈约]|~|≈|约\s*)/.test(stripped);
+  const m = stripped.match(/^(?:[~≈约]\s*)?\$?([+-]?\d+(?:\.\d+)?)$/);
   if (!m) return null;
   const num = Number(m[1]);
   return Number.isFinite(num) ? { value: num, hasApprox } : null;
+}
+
+function countLeadingIndentUnits(rawCell: string): number {
+  let count = 0;
+  for (let i = 0; i < rawCell.length; i++) {
+    const ch = rawCell[i]!;
+    if (ch === ' ') count += 1;
+    else if (ch === '\t' || ch === '\u3000') count += 2;
+    else break;
+  }
+  const nbspMatches = rawCell.slice(count).match(/^(?:&nbsp;)+/i);
+  if (nbspMatches) {
+    count += nbspMatches[0].length / 3;
+  }
+  return count;
 }
 
 interface ParsedMarkdownRow {
@@ -809,18 +872,23 @@ interface ParsedMarkdownRow {
   readonly noteText: string;
 }
 
+const TABLE_BACKSOLVE_OR_APPROX_RE =
+  /(?:差额倒推|差额|倒推|估算|推算|校准|拆分|分拆|待补齐|待.*原件|约(?:\s*\d|\s*为)?|~|≈|backsolv|back-solv|plug|estimated?|approx|implied|interpolat)/i;
+
 /**
- * Generic, ZERO-HARDCODING financial Markdown & Pack magnitude/provenance auditor (B7.1 & N3):
- * Works on ANY company, ANY metric names, and ANY currency/unit table without hardcoded company regexes:
- * 1. Parses Markdown tables, infers table base scale (`亿元`/`亿美元` = 1e8, `$B`/`十亿` = 1e9, `$M`/`百万` = 1e6)
- *    and parent-child tree hierarchy (`├`, `└`, `├─`, `└─`, `↳`, indented child rows);
- * 2. Detects table `child > 1.05 * parent` AND `sum(positive sibling children) > 1.05 * parent`;
- * 3. Extracts inline monetary sub-item mentions in the remarks column (`$71.68B`, `$127B`, `$18.06B`, `85十亿`, etc.)
- *    paired with period tokens (`25A`, `26Q2`, `FY25A`, etc.) and compares them in base currency units against
- *    the corresponding parent total row in the same table;
- * 4. Detects unexplained `≈10×` (`[7.5x, 13.5x]`) adjacent-column jumps within comparable period columns;
- * 5. Detects back-solved / estimated / missing-filing claims laundered under `[官方披露]` / `[审计实数]`
- *    (and optionally audits `pack` shards when `pack` is provided).
+ * Generic, ZERO-HARDCODING financial Markdown & Pack magnitude/provenance auditor (B7.1, R3 & N3):
+ * Works on ANY company, ANY metric names, and ANY Chinese/English table formatting:
+ * 1. Infers monetary scale from table cell-0, ANY column header (`FY25A（亿元）`), preceding 5 context lines
+ *    (`单位：亿元`, `(in $ millions)`), or section headings;
+ * 2. Recognizes ALL common parent-child table hierarchies: tree symbols (`├└↳`), bullet markers (`- `, `• `),
+ *    Chinese/English sub-item prefixes (`其中：`, `含：`, `包括：`, `of which:`, `incl.`), AND leading-whitespace
+ *    indentation (`|   Sub-segment |` vs `| Total |`);
+ * 3. Detects `child > 1.05 * parent` AND `sum(positive sibling children) > 1.05 * parent`;
+ * 4. Extracts inline monetary sub-item mentions in the remarks column (`$71.68B`, `$127B`, `95十亿`, etc.)
+ *    paired with period tokens and compares them in base currency units against the parent total row;
+ * 5. Detects unexplained `≈10×` (`[7.5x, 13.5x]`) adjacent-column jumps within comparable period columns;
+ * 6. Detects back-solved / approximate (`约`/`~`/`≈`/`差额`/`estimated`) claims laundered under
+ *    `[官方披露]` / `[审计实数]` / `official` / `audited`.
  */
 export function auditMagnitudeAndProvenance(
   markdownText: string,
@@ -830,12 +898,14 @@ export function auditMagnitudeAndProvenance(
   const lines = markdownText.split(/\r?\n/);
 
   let currentSectionHeading = '';
+  const recentContextLines: string[] = [];
   let idx = 0;
 
   while (idx < lines.length) {
     const line = lines[idx]!;
     if (/^#{1,4}\s+/.test(line)) {
       currentSectionHeading = line;
+      recentContextLines.length = 0;
       idx++;
       continue;
     }
@@ -852,45 +922,85 @@ export function auditMagnitudeAndProvenance(
         .replace(/\|$/, '')
         .split('|')
         .map((c) => c.trim());
-      const tableUnitScale =
-        detectMonetaryUnitScaleFromLabel(headerCells[0] ?? '') ??
-        detectMonetaryUnitScaleFromLabel(currentSectionHeading);
 
       const lastColHeader = headerCells[headerCells.length - 1] ?? '';
       const hasNoteCol = /(?:标签|出处|来源|备注|说明|Note|Source|Tag)/i.test(lastColHeader);
       const dataColEnd = hasNoteCol ? headerCells.length - 1 : headerCells.length;
+
+      let contextUnitScale: number | null = null;
+      for (let k = recentContextLines.length - 1; k >= 0; k--) {
+        const s = detectMonetaryUnitScaleFromLabel(recentContextLines[k]!);
+        if (s !== null) {
+          contextUnitScale = s;
+          break;
+        }
+      }
+
+      const firstColScale = detectMonetaryUnitScaleFromLabel(headerCells[0] ?? '');
+      const colHeaderScales = headerCells
+        .slice(1, dataColEnd)
+        .map((h) => detectMonetaryUnitScaleFromLabel(h));
+      const firstNonNullColScale = colHeaderScales.find((s) => s !== null) ?? null;
+
+      const tableUnitScale =
+        firstColScale ??
+        firstNonNullColScale ??
+        contextUnitScale ??
+        detectMonetaryUnitScaleFromLabel(currentSectionHeading);
+
       const periodCols = headerCells.slice(1, dataColEnd).map((h, colOffset) => ({
         colIdx: colOffset,
         rawHeader: h.replace(/\*+/g, '').trim(),
         aliases: buildPeriodAliases(h),
         bucketKind: periodBucketKind(h),
+        colUnitScale: colHeaderScales[colOffset] ?? tableUnitScale,
       }));
 
       idx += 2; // skip header + separator
       const parsedRows: ParsedMarkdownRow[] = [];
       let currentParentIdx: number | null = null;
+      let currentParentIndent = 0;
 
       while (idx < lines.length && lines[idx]!.trim().startsWith('|')) {
-        const rawCells = lines[idx]!
+        const rawParts = lines[idx]!
           .trim()
           .replace(/^\|/, '')
           .replace(/\|$/, '')
-          .split('|')
-          .map((c) => c.trim());
+          .split('|');
+        const rawFirstCell = rawParts[0] ?? '';
+        const rawCells = rawParts.map((c) => c.trim());
         const rawLabel = rawCells[0] ?? '';
-        const cleanLabel = rawLabel.replace(/\*+/g, '').trim();
-        const isChildRow = /^(?:[├└↳]|├─|└─|-\s+|•\s+)/.test(cleanLabel);
-        const stripTreeLabel = cleanLabel.replace(/^(?:[├└↳]|├─|└─|-\s+|•\s+)\s*/, '').trim();
+        const indentUnits = countLeadingIndentUnits(rawFirstCell);
+        const cleanLabel = rawLabel
+          .replace(/^(?:&nbsp;)+/i, '')
+          .replace(/\*+/g, '')
+          .trim();
+        const isLabeledChild =
+          /^(?:[├└↳]|├─|└─|-\s+|•\s+|其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|incl(?:uding)?\.?\s*[:：]?)/i.test(
+            cleanLabel,
+          );
+        const isIndentedChild =
+          currentParentIdx !== null && indentUnits >= currentParentIndent + 2;
+        const isChildRow = isLabeledChild || isIndentedChild;
+        const stripTreeLabel = cleanLabel
+          .replace(
+            /^(?:[├└↳]|├─|└─|-\s+|•\s+|其中[:：]?|含[:：]|包括[:：]|of\s+which[:：]?|incl(?:uding)?\.?\s*[:：]?)\s*/i,
+            '',
+          )
+          .trim();
 
         const rowUnitOverride = detectMonetaryUnitScaleFromLabel(stripTreeLabel);
+        const hasAnyUnitScale =
+          tableUnitScale !== null || periodCols.some((pc) => pc.colUnitScale !== null);
         const isMonetaryAggregateRow =
-          tableUnitScale !== null &&
+          hasAnyUnitScale &&
           rowUnitOverride === null &&
           !isPerUnitOrRatioRowLabel(stripTreeLabel);
 
         const rowIndex = parsedRows.length;
         if (!isChildRow) {
           currentParentIdx = rowIndex;
+          currentParentIndent = indentUnits;
         }
 
         const valuesByCol = periodCols.map((_, cIdx) =>
@@ -911,23 +1021,26 @@ export function auditMagnitudeAndProvenance(
         idx++;
       }
 
-      // Audit 1: Provenance / backsolve laundering in table rows
+      // Audit 1: Provenance / backsolve / approximate laundering in table rows (R3)
       for (const row of parsedRows) {
+        const combinedBadgeScope = `${row.noteText} ${row.rawLabel}`;
         const hasOfficialBadge = /\[(?:官方披露|审计实数)\]|\b(?:official|audited)\b/i.test(
-          row.noteText,
+          combinedBadgeScope,
         );
-        const hasBacksolveText =
-          /(?:差额倒推|倒推|估算|推算|待补齐|待.*原件|backsolv|plug)/i.test(row.noteText);
-        if (hasOfficialBadge && hasBacksolveText) {
+        const hasBacksolveOrApproxText = TABLE_BACKSOLVE_OR_APPROX_RE.test(row.noteText);
+        const hasApproxDataCell = row.valuesByCol.some((c) => c?.hasApprox === true);
+        if (hasOfficialBadge && (hasBacksolveOrApproxText || hasApproxDataCell)) {
           findings.push({
             id: `md_row_${row.rowIndex}_backsolve_laundered`,
             code: 'backsolved_laundered_as_official',
-            message: `表格行 "${row.cleanLabel}" 备注含倒推/估算口径 ("${row.noteText}")，严禁标为 [官方披露]/[审计实数]`,
+            message: `表格行 "${row.cleanLabel}" 含倒推/约数/估算口径 ("${row.noteText || 'approx cell'}")，严禁标为 [官方披露]/[审计实数]`,
           });
         }
       }
 
-      if (tableUnitScale !== null) {
+      const effectiveTableHasScale =
+        tableUnitScale !== null || periodCols.some((pc) => pc.colUnitScale !== null);
+      if (effectiveTableHasScale) {
         // Audit 2: Table hierarchy child > parent & sibling sum > parent
         const childrenByParent = new Map<number, ParsedMarkdownRow[]>();
         for (const row of parsedRows) {
@@ -943,9 +1056,11 @@ export function auditMagnitudeAndProvenance(
           if (!parentRow.isMonetaryAggregateRow) continue;
 
           for (const pCol of periodCols) {
+            const colScale = pCol.colUnitScale ?? tableUnitScale;
+            if (colScale === null) continue;
             const pCell = parentRow.valuesByCol[pCol.colIdx];
             if (!pCell || pCell.value <= 0) continue;
-            const parentBase = pCell.value * tableUnitScale;
+            const parentBase = pCell.value * colScale;
 
             let positiveChildrenSum = 0;
             let allChildrenPositive = true;
@@ -956,7 +1071,7 @@ export function auditMagnitudeAndProvenance(
               const cCell = child.valuesByCol[pCol.colIdx];
               if (!cCell) continue;
               hasAnyChild = true;
-              const childBase = cCell.value * tableUnitScale;
+              const childBase = cCell.value * colScale;
               if (childBase < 0) {
                 allChildrenPositive = false;
               } else {
@@ -1002,7 +1117,11 @@ export function auditMagnitudeAndProvenance(
             const prevCell = row.valuesByCol[prevCol.colIdx];
             const curCell = row.valuesByCol[curCol.colIdx];
             if (!prevCell || !curCell || prevCell.value <= 0 || curCell.value <= 0) continue;
-            const ratio = Math.max(curCell.value / prevCell.value, prevCell.value / curCell.value);
+            const prevScale = prevCol.colUnitScale ?? tableUnitScale ?? 1;
+            const curScale = curCol.colUnitScale ?? tableUnitScale ?? 1;
+            const prevValBase = prevCell.value * prevScale;
+            const curValBase = curCell.value * curScale;
+            const ratio = Math.max(curValBase / prevValBase, prevValBase / curValBase);
             const hasBusinessJumpExplanation =
               /(?:并表|合并|收购|重组|跃升|爆发|扭亏|首年|爬坡|扩产)/i.test(row.noteText);
             if (ratio >= 7.5 && ratio <= 13.5 && !hasBusinessJumpExplanation) {
@@ -1050,6 +1169,8 @@ export function auditMagnitudeAndProvenance(
               }
             }
             if (!matchedCol) continue;
+            const matchedColScale = matchedCol.colUnitScale ?? tableUnitScale;
+            if (matchedColScale === null) continue;
 
             inlineMoneyRe.lastIndex = 0;
             let m: RegExpExecArray | null;
@@ -1063,11 +1184,6 @@ export function auditMagnitudeAndProvenance(
 
               if (!Number.isFinite(rawNum) || rawNum <= 0) continue;
 
-              // Determine the appropriate parent row in the same table for this period:
-              // (a) If current row itself is a monetary aggregate row (e.g. Consolidated EBITDA, Total CapEx),
-              //     a sub-item ("其中...", "...占...", segment metric) in its note cannot exceed the row's own total!
-              // (b) Otherwise (e.g. an ARPU / unit-driver row), resolve the matching segment monetary row
-              //     sharing a prefix token with this row/clause, falling back to top-level total revenue row!
               let parentCandidateRow: ParsedMarkdownRow | undefined;
               if (row.isMonetaryAggregateRow) {
                 parentCandidateRow = row;
@@ -1092,7 +1208,7 @@ export function auditMagnitudeAndProvenance(
               if (!parentCandidateRow || !parentCell || parentCell.value <= 0) continue;
 
               const childBase = rawNum * mentionScale;
-              const parentBase = parentCell.value * tableUnitScale;
+              const parentBase = parentCell.value * matchedColScale;
               if (childBase > parentBase * 1.05) {
                 const ratio = childBase / parentBase;
                 findings.push({
@@ -1105,9 +1221,14 @@ export function auditMagnitudeAndProvenance(
           }
         }
       }
+      recentContextLines.length = 0;
       continue;
     }
 
+    if (line.trim().length > 0) {
+      recentContextLines.push(line.trim());
+      if (recentContextLines.length > 5) recentContextLines.shift();
+    }
     idx++;
   }
 
@@ -1128,13 +1249,15 @@ export function scanSpaceXFaultyMarkdownForAnomalies(markdownText: string): Anom
 }
 
 const BACKSOLVE_OR_ESTIMATE_NOTE_RE =
-  /(?:差额倒推|倒推|按.*周转率.*推算|待.*10-Q.*补齐|待.*原件.*补齐|待补齐|人为编造|backsolv|back-solv|plug\s+estimate)/i;
+  /(?:差额倒推|差额|倒推|估算|推算|校准|按.*拆分|拆分|分拆|按.*周转率|待.*10-Q.*补齐|待.*原件.*补齐|待补齐|约\s*\d|~|≈|人为编造|backsolv|back-solv|plug|estimated?|approx|implied|interpolat)/i;
 
 function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyFinding[] {
   const findings: AnomalyFinding[] = [];
   const { meta, model } = pack;
   const benchmark = VERIFIED_PRIMARY_BENCHMARKS[meta.slug];
   const regSources = new Set(benchmark?.regulatoryFilingSourceIds ?? []);
+  const officialDriverWhitelist = new Set(benchmark?.disclosedOfficialDriverIds ?? []);
+  const valveByDriver = new Map(model.drivers.valves.map((v) => [v.target_driver_id, v]));
 
   const checkCell = (cell: CellMetadata | undefined, loc: string) => {
     if (!cell) return;
@@ -1152,7 +1275,7 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
       findings.push({
         id: `${meta.slug}:${loc}:note_laundered`,
         code: 'backsolved_laundered_as_official',
-        message: `[${meta.slug}] ${loc}: 备注显示倒推/估算/待补齐 ("${cell.note}") 却被违规标为 "${cell.tag}"`,
+        message: `[${meta.slug}] ${loc}: 备注显示倒推/估算/约数/拆分/待补齐 ("${cell.note}") 却被违规标为 "${cell.tag}"`,
       });
     }
   };
@@ -1167,6 +1290,21 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
     if (c && typeof c === 'object' && 'tag' in c) {
       checkCell(c as CellMetadata, `accounting.anchor_balance_sheet.${k}`);
     }
+  }
+
+  // R2: Sweep asset_classes anchor_net_book_value cells AND check sum === anchor_balance_sheet.ppe_net
+  let assetClassNbvSum = 0;
+  for (const ac of model.accounting.asset_classes) {
+    checkCell(ac.anchor_net_book_value, `accounting.asset_classes.${ac.id}.anchor_net_book_value`);
+    assetClassNbvSum += ac.anchor_net_book_value.value ?? 0;
+  }
+  const anchorPpeNet = model.accounting.anchor_balance_sheet.ppe_net.value;
+  if (anchorPpeNet !== null && Math.abs(assetClassNbvSum - anchorPpeNet) > 1e-4) {
+    findings.push({
+      id: `${meta.slug}:asset_classes_nbv_sum_mismatch`,
+      code: 'child_exceeds_parent',
+      message: `[${meta.slug}] asset_classes 锚点净值之和 (${assetClassNbvSum}) != 锚点 BS ppe_net (${anchorPpeNet})`,
+    });
   }
 
   if (model.accounting.stub_realized_statements) {
@@ -1212,34 +1350,57 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
     checkCell(bItem.cell, `valuation.ev_to_equity_bridge.${bItem.id}`);
   }
 
-  const modelParamIdRe = /(?:wacc|terminal_growth|steady_margin|steady_roic|steady_capex|fade)/i;
+  const pureModelParamRe = /(?:wacc|terminal_growth|steady_margin|steady_roic|steady_capex|fade|anchor_rem)/i;
   for (const node of pack.allNodes.values()) {
     if (node.kind === 'driver') {
+      const boundValve = valveByDriver.get(node.id);
+      const valveDocText = boundValve
+        ? `${boundValve.doc.meaning} ${boundValve.doc.calibration} ${boundValve.doc.formula} ${boundValve.doc.transmission}`
+        : '';
+      const fullDriverText = `${node.note ?? ''} ${node.mechanism ?? ''} ${valveDocText}`;
+
+      // R2: Scan note + mechanism + bound valve doc for backsolve/estimate/split wording on official/audited drivers
       if (
         (node.tag === 'audited' || node.tag === 'official') &&
-        BACKSOLVE_OR_ESTIMATE_NOTE_RE.test(node.note ?? '')
+        BACKSOLVE_OR_ESTIMATE_NOTE_RE.test(fullDriverText)
       ) {
         findings.push({
           id: `${meta.slug}:driver:${node.id}:laundered`,
           code: 'backsolved_laundered_as_official',
-          message: `[${meta.slug}] 驱动节点 ${node.id} 备注含倒推/估算口径却标为 "${node.tag}"`,
+          message: `[${meta.slug}] 驱动节点 ${node.id} 的 note/mechanism/doc 含倒推/估算/拆分/校准口径，严禁标为 "${node.tag}"`,
         });
       }
-      if (modelParamIdRe.test(node.id)) {
-        if (node.tag === 'audited' || node.tag === 'official') {
+
+      // R1 & R2: Semantic rule — ANY driver node tagged audited/official MUST be backed by a verified
+      // filing anchor fact (disclosedOfficialDriverIds OR matching official/audited historical_cells
+      // and NOT a future-target ramp_target / event_timing valve). Kills all name-regex evasion!
+      if (node.tag === 'audited' || node.tag === 'official') {
+        const isFutureTargetValve =
+          boundValve !== undefined &&
+          (boundValve.semantics.kind === 'ramp_target' ||
+            boundValve.semantics.kind === 'event_timing');
+        const hasMatchingOfficialHistory = Object.values(node.historical_cells).some(
+          (hc) =>
+            (hc.tag === 'audited' || hc.tag === 'official') &&
+            hc.value !== null &&
+            Math.abs(hc.value - node.default_value) <= Math.max(1e-6, Math.abs(node.default_value) * 0.01),
+        );
+        const isWhitelistedAnchorFact = officialDriverWhitelist.has(node.id);
+        if (isFutureTargetValve || (!isWhitelistedAnchorFact && !hasMatchingOfficialHistory)) {
           findings.push({
-            id: `${meta.slug}:driver:${node.id}:model_param_official`,
+            id: `${meta.slug}:driver:${node.id}:forecast_driver_official`,
             code: 'backsolved_laundered_as_official',
-            message: `[${meta.slug}] 模型假设参数 ${node.id} 严禁标为 "${node.tag}"（必须标为 modeled/industry）`,
+            message: `[${meta.slug}] 预测/假设驱动节点 ${node.id} (val=${node.default_value}) 非法定财报锚定实数，严禁标为 "${node.tag}"（必须标为 modeled 或 industry）`,
           });
         }
-        if (regSources.has(node.source_id)) {
-          findings.push({
-            id: `${meta.slug}:driver:${node.id}:model_param_reg_source`,
-            code: 'backsolved_laundered_as_official',
-            message: `[${meta.slug}] 模型估值参数 ${node.id} 严禁引用法定财报 "${node.source_id}" 作为出处`,
-          });
-        }
+      }
+
+      if (pureModelParamRe.test(node.id) && regSources.has(node.source_id)) {
+        findings.push({
+          id: `${meta.slug}:driver:${node.id}:model_param_reg_source`,
+          code: 'backsolved_laundered_as_official',
+          message: `[${meta.slug}] 模型估值/校准参数 ${node.id} 严禁引用法定财报 "${node.source_id}" 作为出处`,
+        });
       }
     }
     if (node.kind === 'qualitative') continue;

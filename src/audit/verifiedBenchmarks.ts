@@ -24,6 +24,12 @@ export interface VerifiedScalarBenchmark {
 export interface CompanyPrimaryBenchmarkSuite {
   readonly slug: string;
   readonly regulatoryFilingSourceIds: readonly string[];
+  /**
+   * Driver nodes whose default_value is an exact officially disclosed filing anchor fact
+   * (e.g. 2026-09-30 1.7 GW installed compute, 2026-06-30 store counts, 10.0599亿 special dividend).
+   * ANY other driver node tagged "official" or "audited" without matching historical_cells fails A-16 (R1 & R2).
+   */
+  readonly disclosedOfficialDriverIds: readonly string[];
   readonly dilutedShares: VerifiedScalarBenchmark;
   readonly anchorBalanceSheet: Readonly<Record<string, VerifiedScalarBenchmark>>;
   readonly stubRealizedStatements: Readonly<Record<string, VerifiedScalarBenchmark>>;
@@ -70,6 +76,7 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       'SRC-SPCX-10Q-2026Q3',
       'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY',
     ],
+    disclosedOfficialDriverIds: ['d_ai_stub_anchor_gw', 'd_one_year_step'],
     dilutedShares: {
       value: 14.114,
       tolerance: 5e-4,
@@ -272,6 +279,14 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       'SRC-MIXUE-HKEX-2026H1-INTERIM',
       'SRC-MIXUE-HKEX-MONTHLY-202611',
     ],
+    disclosedOfficialDriverIds: [
+      'd_h1_2026_stores_tier12',
+      'd_h1_2026_stores_tier3',
+      'd_h1_2026_stores_overseas',
+      'd_h1_2026_new_open_total',
+      'd_h1_2026_closed_total',
+      'd_special_dividend_2026h2_yi',
+    ],
     dilutedShares: {
       value: 0.3796188,
       tolerance: 1e-7,
@@ -341,10 +356,14 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       rd_expense: off(0.4039, 'HKEX 2026 Interim Report 2026H1 R&D'),
       impairment_expense: off(0.0645, 'HKEX 2026 Interim Report 2026H1 Impairment'),
       other_operating_income_net: off(
-        1.2755,
-        'HKEX 2026 Interim Report 2026H1 Other net operating income & gains (incl. interest income)',
+        0.0144,
+        'HKEX 2026 Interim Report 2026H1 Other operating income ex-interest (1.2755 - 1.2611 interest income, matching H2E EBIT basis)',
       ),
-      operating_income: off(29.7742, 'HKEX 2026 Interim Report 2026H1 Operating profit'),
+      operating_income: off(
+        28.5131,
+        'HKEX 2026 Interim Report 2026H1 Operating profit ex-interest income (PBT 29.7571 - intInc 1.2611 + finCost 0.0348 - assoc 0.0177)',
+      ),
+      interest_income: off(1.2611, 'HKEX 2026 Interim Report 2026H1 Cash Flow Note Interest income'),
       interest_expense: off(0.0348, 'HKEX 2026 Interim Report 2026H1 Finance costs'),
       other_non_op_income: off(0.0177, 'HKEX 2026 Interim Report 2026H1 Share of associates'),
       income_tax_expense: off(6.5644, 'HKEX 2026 Interim Report 2026H1 Income tax expense'),
@@ -375,11 +394,39 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       ending_cash_cf_basis: off(60.2794, 'HKEX 2026 Interim Report 2026-06-30 Ending cash'),
     },
     historicalPeriods: {
+      FY22A: {
+        revenue: aud(135.7558, 'HKEX Prospectus FY2022 Audited Revenue', 0.05),
+        gross_profit: aud(38.4684, 'HKEX Prospectus FY2022 Audited Gross profit', 0.05),
+        net_income: aud(19.9672, 'HKEX Prospectus FY2022 Audited Net profit', 0.05),
+        gaap_ocf: aud(24.3063, 'HKEX Prospectus FY2022 Audited OCF', 0.05),
+      },
+      FY23A: {
+        revenue: aud(203.0247, 'HKEX Prospectus FY2023 Audited Revenue', 0.05),
+        gross_profit: aud(59.9897, 'HKEX Prospectus FY2023 Audited Gross profit', 0.05),
+        net_income: aud(31.3734, 'HKEX Prospectus FY2023 Audited Net profit', 0.05),
+        gaap_ocf: aud(37.9387, 'HKEX Prospectus FY2023 Audited OCF', 0.05),
+      },
+      FY24A: {
+        revenue: aud(248.2887, 'HKEX Prospectus FY2024 Audited Revenue', 0.05),
+        gross_profit: aud(80.6021, 'HKEX Prospectus FY2024 Audited Gross profit', 0.05),
+        net_income: aud(44.365, 'HKEX Prospectus FY2024 Audited Net profit', 0.05),
+        gaap_ocf: aud(60.0871, 'HKEX Prospectus FY2024 Audited OCF', 0.05),
+      },
       FY25A: {
         revenue: aud(335.5992, 'HKEX 2025 Annual Report Revenue', 0.05),
         gross_profit: aud(104.5176, 'HKEX 2025 Annual Report Gross profit', 0.05),
         net_income: aud(58.867, 'HKEX 2025 Annual Report Profit', 0.05),
-        cash_and_investments: aud(173.1866, 'HKEX 2026 Interim Comparative 2025-12-31 Cash & current financial assets (74.2910 + 98.8956)', 0.05),
+        gaap_ocf: aud(60.3903, 'HKEX 2025 Annual Report OCF', 0.05),
+        cash_and_equivalents: aud(
+          74.291,
+          'HKEX 2026 Interim Comparative 2025-12-31 Cash & cash equivalents',
+          0.01,
+        ),
+        cash_and_investments: aud(
+          173.1866,
+          'HKEX 2026 Interim Comparative 2025-12-31 Cash & current financial assets (74.2910 + 98.8956)',
+          0.05,
+        ),
         total_debt: aud(0.2817, 'HKEX 2026 Interim Comparative 2025-12-31 Bank borrowings', 0.01),
         total_assets: aud(307.9363, 'HKEX 2026 Interim Comparative 2025-12-31 Total assets', 0.01),
         total_liabilities: aud(
@@ -430,6 +477,14 @@ export const VERIFIED_PRIMARY_BENCHMARKS: Readonly<Record<string, CompanyPrimary
       'FY22A.total_assets',
       'FY23A.total_assets',
       'FY24A.total_assets',
+      'FY22A.impairment_expense',
+      'FY23A.impairment_expense',
+      'FY24A.impairment_expense',
+      'FY25A.impairment_expense',
+      'FY22A.other_non_op_income',
+      'FY23A.other_non_op_income',
+      'FY24A.other_non_op_income',
+      'FY25A.other_non_op_income',
     ],
   },
 };

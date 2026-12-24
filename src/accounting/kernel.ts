@@ -352,6 +352,13 @@ export function validateAccountingNodeBindings(
   checkNonMonetary(acc.working_capital.dso_node_id, ['day', 'days', '1'], 'working_capital.dso');
   checkNonMonetary(acc.working_capital.dio_node_id, ['day', 'days', '1'], 'working_capital.dio');
   checkNonMonetary(acc.working_capital.dpo_node_id, ['day', 'days', '1'], 'working_capital.dpo');
+  if (acc.working_capital.capex_ap_days_node_id) {
+    checkNonMonetary(
+      acc.working_capital.capex_ap_days_node_id,
+      ['day', 'days', '1'],
+      'working_capital.capex_ap_days',
+    );
+  }
 
   checkNonMonetary(acc.tax_and_interest.effective_tax_rate_node_id, ['%'], 'tax_and_interest.effective_tax_rate');
   checkNonMonetary(acc.tax_and_interest.cash_yield_rate_node_id, ['%'], 'tax_and_interest.cash_yield_rate');
@@ -544,6 +551,9 @@ export function runAccountingKernel(
     const dso = Math.max(0, readLevelAtPeriod(acc.working_capital.dso_node_id, periodId));
     const dio = Math.max(0, readLevelAtPeriod(acc.working_capital.dio_node_id, periodId));
     const dpo = Math.max(0, readLevelAtPeriod(acc.working_capital.dpo_node_id, periodId));
+    const capexApDays = acc.working_capital.capex_ap_days_node_id
+      ? Math.max(0, readLevelAtPeriod(acc.working_capital.capex_ap_days_node_id, periodId))
+      : 0;
 
     const supplierCount = Math.max(
       1,
@@ -614,9 +624,12 @@ export function runAccountingKernel(
       const prevSegWc = segWcStates.get(seg.id)!;
       const annSegExtRev = extRev / stepFraction;
       const annSegExtCashCogs = Math.max(0, extCashCogs) / stepFraction;
+      const annSegCapex = Math.max(0, segCapex) / stepFraction;
       const closeSegAr = annSegExtRev * (dso / 365);
       const closeSegInv = annSegExtCashCogs * (dio / 365);
-      const closeSegAp = annSegExtCashCogs * (dpo / 365);
+      const closeSegAp =
+        annSegExtCashCogs * (dpo / 365) +
+        (capexApDays > 0 ? annSegCapex * (capexApDays / 365) : 0);
       let closeSegDefRev = prevSegWc.defRev;
       if (defRoll.mode === 'ratio_of') {
         if (defMatchSegIdx !== -1) {
@@ -1163,6 +1176,12 @@ function buildHistoricalPeriodOutput(
   };
 
   const cashInv = cellMetaToTagged(hist.cash_and_investments);
+  const cashEq = hist.cash_and_equivalents ? cellMetaToTagged(hist.cash_and_equivalents) : cashInv;
+  const stInv = hist.short_term_investments
+    ? cellMetaToTagged(hist.short_term_investments)
+    : cashInv.status === 'ok' && cashEq.status === 'ok'
+      ? cellOk(Math.max(0, cashInv.value - cashEq.value))
+      : cellNa('undisclosed');
   const totDebt = cellMetaToTagged(hist.total_debt);
   const totAssets = cellMetaToTagged(hist.total_assets);
   const totLiab = cellMetaToTagged(hist.total_liabilities);
@@ -1170,8 +1189,8 @@ function buildHistoricalPeriodOutput(
   const naCell = cellNa('undisclosed');
 
   const balanceSheet: BalanceSheet = {
-    cashAndEquivalents: cashInv,
-    shortTermInvestments: cashInv.status === 'ok' ? cellOk(0) : naCell,
+    cashAndEquivalents: cashEq,
+    shortTermInvestments: stInv,
     totalCashAndInvestments: cashInv,
     accountsReceivable: naCell,
     inventory: naCell,

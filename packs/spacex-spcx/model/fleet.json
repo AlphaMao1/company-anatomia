@@ -237,12 +237,12 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 0,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-          "tag": "official"
+          "source_id": "SRC-SPCX-ZHESHANG-2607",
+          "tag": "industry"
         }
       },
       "stub_realized_cell": {
-        "value": 8325,
+        "value": 11100,
         "unit": "1",
         "scale": 1,
         "currency": null,
@@ -250,9 +250,9 @@
         "precision": 0,
         "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
         "tag": "official",
-        "note": "2026-09-30 >11,100 active satellites in LEO (8,325 + 2,775 Q4 base)"
+        "note": "SEC 10-Q Q3 2026 MD&A p.38: over 11,100 Starlink satellites in LEO as of 2026-09-30"
       },
-      "stub_remainder_expr": "2775 + 0.25 * (annual_sats_deployed - d_initial_active_sats * (d_one_year_step / d_sat_useful_life_years))",
+      "stub_remainder_expr": "0.25 * (annual_sats_deployed - 11100 * (d_one_year_step / d_sat_useful_life_years))",
       "forecast_expr": "max(1200, lag(in_orbit_active_sats, 1, initial=d_initial_active_sats) * (1 - d_one_year_step / d_sat_useful_life_years) + annual_sats_deployed)",
       "mechanism": "在轨活跃星 = 上期活跃星 × (1 - 1/卫星寿命) + 当期新入轨星数；若助推器复用=1 致新发断流，在轨星座按 ~20%/年自然离轨衰减！",
       "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY"

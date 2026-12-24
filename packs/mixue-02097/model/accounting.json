@@ -141,7 +141,7 @@
       "roll": {
         "mode": "ratio_of",
         "driver_node_id": "consolidated_revenue_cny",
-        "anchor_ratio": 0.0197
+        "anchor_ratio": 0.017
       },
       "links": {
         "income_statement": [
@@ -551,14 +551,16 @@
         "derivation_formula": "Total Opex 14.10 - R&D 0.323"
       },
       "impairment_expense": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY22A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "operating_income": {
         "value": 24.3684,
@@ -597,14 +599,16 @@
         "derivation_formula": "Lease & minor bank interest"
       },
       "other_non_op_income": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY22A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "income_tax_expense": {
         "value": 5.3512,
@@ -794,14 +798,16 @@
         "derivation_formula": "Total Opex 21.45 - R&D 0.85"
       },
       "impairment_expense": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY23A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "operating_income": {
         "value": 38.5397,
@@ -840,14 +846,16 @@
         "derivation_formula": "Lease finance cost"
       },
       "other_non_op_income": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY23A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "income_tax_expense": {
         "value": 8.5863,
@@ -1039,14 +1047,16 @@
         "derivation_formula": "Total Opex 26.35 - R&D 0.74"
       },
       "impairment_expense": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY24A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "operating_income": {
         "value": 54.2521,
@@ -1085,14 +1095,16 @@
         "derivation_formula": "Lease finance cost"
       },
       "other_non_op_income": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY24A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "income_tax_expense": {
         "value": 11.7371,
@@ -1284,14 +1296,16 @@
         "derivation_formula": "335.5992 * (6.07% + 3.52%)"
       },
       "impairment_expense": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY25A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "operating_income": {
         "value": 71.3268,
@@ -1330,14 +1344,16 @@
         "derivation_formula": "2025A finance cost ~0.017% (lease + 28.2mn year-end bank loan)"
       },
       "other_non_op_income": {
-        "value": 0,
+        "value": null,
         "unit": "currency",
         "scale": 100000000,
         "currency": "CNY",
         "measure_kind": "flow",
         "precision": 2,
         "source_id": "SRC-MIXUE-FINDB-26H1",
-        "tag": "audited"
+        "tag": "audited",
+        "na_reason": "undisclosed",
+        "note": "FY25A 汇总底稿未单列该科目，严禁以 0 冒充审计实数"
       },
       "income_tax_expense": {
         "value": 15.253,
@@ -1469,6 +1485,28 @@
         "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
         "tag": "audited",
         "note": "2025-12-31 经审核权益总额 RMB 24,768,758 千元 (母公司 244.4904亿 + NCI 3.1972亿)"
+      },
+      "cash_and_equivalents": {
+        "value": 74.291,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2026 中报比较期 2025-12-31 经审核现金及现金等价物 7,429,100 千元，无缝衔接 FY26E 期初现金"
+      },
+      "short_term_investments": {
+        "value": 98.8956,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 4,
+        "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
+        "tag": "audited",
+        "note": "2026 中报比较期 2025-12-31 流动 FVTPL 理财 89.3513亿 + 流动定期及受限 9.5443亿 = 98.8956亿"
       }
     }
   },
@@ -1540,7 +1578,7 @@
       "note": "2026H1 减值亏损合计 RMB 6,448 千元"
     },
     "other_operating_income_net": {
-      "value": 1.2755,
+      "value": 0.0144,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -1548,10 +1586,10 @@
       "precision": 4,
       "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official",
-      "note": "2026H1 其他收入及收益净额 RMB 127,549 千元（港交所格式含存款利息与理财收益）"
+      "note": "2026H1 其他收入及收益净额 1.2755亿 剔除利息收入 1.2611亿 = 0.0144亿，与 H2E 营业利润口径统一"
     },
     "operating_income": {
-      "value": 29.7742,
+      "value": 28.5131,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -1559,10 +1597,10 @@
       "precision": 4,
       "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official",
-      "note": "2026H1 营业利润 = 46.2969 + 1.2755 - 17.3298 - 0.4039 - 0.0645 = 29.7742亿元"
+      "note": "2026H1 剔除利息收入后的营业利润 = 46.2969 - 17.3298 - 0.4039 - 0.0645 + 0.0144 = 28.5131亿（税前利润 29.7571亿不变）"
     },
     "interest_income": {
-      "value": 0.0,
+      "value": 1.2611,
       "unit": "currency",
       "scale": 100000000,
       "currency": "CNY",
@@ -1570,7 +1608,7 @@
       "precision": 4,
       "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
       "tag": "official",
-      "note": "2026H1 利息收入已包含在港交所口径 other_operating_income_net (1.2755亿) 中，此处置 0 防重复"
+      "note": "2026 中报现金流量表附注披露 2026H1 利息收入 126,112 千元 = 1.2611亿"
     },
     "interest_expense": {
       "value": 0.0348,

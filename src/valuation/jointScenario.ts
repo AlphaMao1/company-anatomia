@@ -1,4 +1,5 @@
 import { StrategicFactor } from '../schema/model.js';
+import { cellConstrained, cellOk, TaggedCell } from '../engine/types.js';
 import { SotpDcfValuationResult } from './dcf.js';
 
 /**
@@ -41,6 +42,7 @@ export interface ResolvedFactorProbabilities {
     readonly singleFactorDeltaPerShare: number;
   }>;
   readonly probabilitySum: number;
+  readonly probabilityConstraintCell: TaggedCell;
 }
 
 export interface JointScenarioStateResult {
@@ -80,6 +82,7 @@ export interface UnifiedJointScenarioResult {
   readonly expectedFairValuePerShare: number;
   readonly expectedEquityValueReporting: number;
   readonly expectedEnterpriseValueReporting: number;
+  readonly constrainedProbabilityFactors: readonly string[];
   readonly waterfallBars: readonly JointValuationWaterfallBar[];
 }
 
@@ -101,24 +104,40 @@ export function normalizeProbabilitySliderByUnit(rawSlider: number, declaredUnit
   );
 }
 
+export interface ResolvedFactorProbVector {
+  readonly probs: number[];
+  readonly constraintCell: TaggedCell;
+}
+
 /**
  * Resolves mutually exclusive outcome probabilities for a factor from slider values
- * or explicit outcome probability overrides, enforcing p >= 0 and Σ p === 1.0.
+ * or explicit outcome probability overrides, enforcing p >= 0 and Σ p === 1.0,
+ * and surfacing an explicit constrained('probability_sum_cap') TaggedCell whenever
+ * multi-outcome sliders exceed 100% (L1: zero silent clamping!).
  */
-export function resolveFactorOutcomeProbabilities(
+export function resolveFactorOutcomeProbabilitiesWithConstraint(
   factor: StrategicFactor,
   valveValues: Readonly<Record<string, number>> = {},
   explicitOutcomeProbs?: Readonly<Record<string, number>>,
   valveUnitsById?: Readonly<Record<string, string>>,
-): number[] {
+): ResolvedFactorProbVector {
   const m = factor.outcomes.length;
   if (explicitOutcomeProbs) {
     const raw = factor.outcomes.map((o) => Math.max(0, explicitOutcomeProbs[o.id] ?? 0));
     const sum = raw.reduce((a, b) => a + b, 0);
     if (sum <= 0) {
-      return factor.outcomes.map((o) => (o.is_baseline ? 1 : 0));
+      return {
+        probs: factor.outcomes.map((o) => (o.is_baseline ? 1 : 0)),
+        constraintCell: cellConstrained(1, 'probability_sum_cap', `c_prob_sum_${factor.id}`, 0),
+      };
     }
-    return raw.map((v) => v / sum);
+    const wasNormalized = Math.abs(sum - 1) > 1e-6;
+    return {
+      probs: raw.map((v) => v / sum),
+      constraintCell: wasNormalized
+        ? cellConstrained(1, 'probability_sum_cap', `c_prob_sum_${factor.id}`, sum)
+        : cellOk(1),
+    };
   }
 
   // n - 1 probability sliders + 1 residual outcome (typically baseline)
@@ -130,6 +149,8 @@ export function resolveFactorOutcomeProbabilities(
   if (residualIdx === -1) residualIdx = 0;
 
   let nonResidualSum = 0;
+  let anyIndividualClamped = false;
+  let rawMaxOver = 0;
   for (let j = 0; j < m; j++) {
     if (j === residualIdx) continue;
     const out = factor.outcomes[j]!;
@@ -139,22 +160,53 @@ export function resolveFactorOutcomeProbabilities(
       const declaredUnit = valveUnitsById?.[out.probability_valve_id] ?? '%';
       p = normalizeProbabilitySliderByUnit(rawSlider, declaredUnit);
     }
+    if (p < -1e-9 || p > 1 + 1e-9) {
+      anyIndividualClamped = true;
+      rawMaxOver = Math.max(rawMaxOver, p);
+    }
     p = Math.min(1, Math.max(0, p));
     probs[j] = p;
     nonResidualSum += p;
   }
 
-  if (nonResidualSum > 1) {
-    // Proportionally scale down non-residual sliders if multi-outcome sliders exceed 100%
+  if (nonResidualSum > 1 + 1e-9) {
+    // Proportionally normalize non-residual sliders and surface explicit constrained cell (L1)
     for (let j = 0; j < m; j++) {
       if (j === residualIdx) probs[j] = 0;
       else probs[j] = probs[j]! / nonResidualSum;
     }
-  } else {
-    probs[residualIdx] = 1 - nonResidualSum;
+    return {
+      probs,
+      constraintCell: cellConstrained(
+        1,
+        'probability_sum_cap',
+        `c_prob_sum_${factor.id}`,
+        nonResidualSum,
+      ),
+    };
   }
 
-  return probs;
+  probs[residualIdx] = Math.max(0, 1 - nonResidualSum);
+  return {
+    probs,
+    constraintCell: anyIndividualClamped
+      ? cellConstrained(1, 'probability_sum_cap', `c_prob_sum_${factor.id}`, rawMaxOver)
+      : cellOk(1),
+  };
+}
+
+export function resolveFactorOutcomeProbabilities(
+  factor: StrategicFactor,
+  valveValues: Readonly<Record<string, number>> = {},
+  explicitOutcomeProbs?: Readonly<Record<string, number>>,
+  valveUnitsById?: Readonly<Record<string, string>>,
+): number[] {
+  return resolveFactorOutcomeProbabilitiesWithConstraint(
+    factor,
+    valveValues,
+    explicitOutcomeProbs,
+    valveUnitsById,
+  ).probs;
 }
 
 export function runUnifiedJointScenarioValuation(
@@ -181,14 +233,15 @@ export function runUnifiedJointScenarioValuation(
     return idx;
   });
 
-  const factorProbs: number[][] = factors.map((f) =>
-    resolveFactorOutcomeProbabilities(
+  const resolvedVectors = factors.map((f) =>
+    resolveFactorOutcomeProbabilitiesWithConstraint(
       f,
       baseOverrides,
       options.explicitFactorOutcomeProbs?.[f.id],
       options.valveUnitsById,
     ),
   );
+  const factorProbs: number[][] = resolvedVectors.map((v) => v.probs);
 
   // Enumerate Cartesian product states deterministically
   const states: JointScenarioStateResult[] = [];
@@ -308,8 +361,13 @@ export function runUnifiedJointScenarioValuation(
       label: factor.label,
       outcomes: outcomeSummaries,
       probabilitySum: probs.reduce((a, b) => a + b, 0),
+      probabilityConstraintCell: resolvedVectors[i]!.constraintCell,
     });
   }
+
+  const constrainedProbabilityFactors = resolvedFactors
+    .filter((rf) => rf.probabilityConstraintCell.status === 'constrained')
+    .map((rf) => rf.factorId);
 
   const rawInteractionPerShare =
     expectedFairValuePerShare - baseState.perShareTrading - sumMarginalPerShare;
@@ -381,6 +439,7 @@ export function runUnifiedJointScenarioValuation(
     expectedFairValuePerShare,
     expectedEquityValueReporting,
     expectedEnterpriseValueReporting,
+    constrainedProbabilityFactors,
     waterfallBars,
   };
 }

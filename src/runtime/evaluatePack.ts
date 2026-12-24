@@ -189,6 +189,12 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
 
     const core = evaluateCore(mergedValves, mergedTable);
 
+    // L1: Pass clamped effectiveValveValues (matching IR valve_bounds) into Joint-Scenario engine!
+    const effectiveClampedValves: Record<string, number> = {
+      ...mergedValves,
+      ...core.modelEval.driverInputs.effectiveValveValues,
+    };
+
     // Joint-Scenario Cartesian evaluation (reusing fast scratch workspace per state + passing valveUnitsById for B1!)
     const stateWs = ir.createWorkspace();
     const jointValuation = runUnifiedJointScenarioValuation(
@@ -202,7 +208,7 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
         };
       },
       {
-        baseValveOverrides: mergedValves,
+        baseValveOverrides: effectiveClampedValves,
         explicitFactorOutcomeProbs: options.explicitFactorOutcomeProbs,
         valveUnitsById,
       },

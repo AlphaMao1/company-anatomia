@@ -30,6 +30,7 @@ export const CONSTRAINT_BOUND_KINDS = [
   'wacc_floor',
   'tax_rate_cap',
   'valve_bounds',
+  'probability_sum_cap',
 ] as const;
 
 export type ConstraintBoundKind = (typeof CONSTRAINT_BOUND_KINDS)[number];
@@ -144,6 +145,11 @@ export const CONSTRAINT_BOUND_UI_COPY: Readonly<Record<ConstraintBoundKind, Cons
     bound: 'valve_bounds',
     badge: '滑块边界钳制',
     description: '外部传入的阀门覆写值超出声明的 [min, max] 物理宽域，已按边界显式钳制',
+  },
+  probability_sum_cap: {
+    bound: 'probability_sum_cap',
+    badge: '互斥概率归一化',
+    description: '同一战略因子下多个互斥情景的概率滑块之和超过 100%，基准余量归零并按比例显式归一化至 100%',
   },
 };
 

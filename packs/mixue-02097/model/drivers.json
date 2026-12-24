@@ -172,8 +172,8 @@
         }
       },
       "mechanism": "2026H1 闭店 1,289 家对应年化闭店率约 4.2%；当上期单店回本恶化时闭店率自动抬升。",
-      "source_id": "SRC-MIXUE-OMNI-OPS",
-      "tag": "official"
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_base_churn_os_pct",
@@ -613,7 +613,7 @@
       },
       "mechanism": "加盟商静态回本月数分母的核心分子。",
       "source_id": "SRC-MIXUE-ZYP-2609",
-      "tag": "official"
+      "tag": "industry"
     },
     {
       "id": "d_purchase_ratio_pct",
@@ -851,7 +851,7 @@
       },
       "mechanism": "六大基地糖浆、果酱、茶叶、咖啡烘焙、吸管杯具自产比例越高，B2B 商品供应链毛利率越厚。",
       "source_id": "SRC-MIXUE-ZYP-2609",
-      "tag": "official"
+      "tag": "industry"
     },
     {
       "id": "d_raw_cost_shock_pct",
@@ -902,8 +902,8 @@
         }
       },
       "mechanism": "锚定 2026H1 实绩：现金销售+管理费率 10.75% 叠加 ROU/产线管理折旧与 SBC (~0.64%) 后，2026H2E GAAP 销管费率精准对齐 2026H1 的 11.39%！",
-      "source_id": "SRC-MIXUE-FINDB-26H1",
-      "tag": "official"
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_rd_rate_pct",
@@ -928,8 +928,8 @@
         }
       },
       "mechanism": "2026H1 研发开支 40.4 百万元，稳定占总营收 0.3%。",
-      "source_id": "SRC-MIXUE-FINDB-26H1",
-      "tag": "official"
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_capex_intensity_pct",
@@ -1094,10 +1094,10 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 2.2,
+      "default_value": 0.8,
       "historical_cells": {},
-      "mechanism": "蜜雪对加盟商执行严格先款后货结算，应收账款周转仅约 2 天。",
-      "source_id": "SRC-MIXUE-FINDB-26H1",
+      "mechanism": "锚定 2026-06-30 贸易应收 0.6092 亿（先款后货 B2B 约 0.73 天），平滑衔接至 0.8 天。",
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
       "tag": "modeled"
     },
     {
@@ -1109,10 +1109,10 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 41,
+      "default_value": 56,
       "historical_cells": {},
-      "mechanism": "六大生产基地与 31 个省级冷链仓跨产季农产品锁定库存。",
-      "source_id": "SRC-MIXUE-FINDB-26H1",
+      "mechanism": "锚定 2026-06-30 存货 38.2818 亿（对应 H2E 年化现金成本约 56 天），消除 H2E 假性去库存现金流入。",
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
       "tag": "modeled"
     },
     {
@@ -1124,10 +1124,10 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 44,
+      "default_value": 28,
       "historical_cells": {},
-      "mechanism": "对上游包材及大宗原料供应商健康账期。",
-      "source_id": "SRC-MIXUE-FINDB-26H1",
+      "mechanism": "锚定 2026-06-30 贸易应付 18.5985 亿及中报附注 13（一般 30 天内结算），消除 H2E 假性应付暴增。",
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
       "tag": "modeled"
     },
     {
@@ -1163,8 +1163,8 @@
         }
       },
       "mechanism": "农产品初加工免税/西部大开发及高新子公司优惠后的综合税率 ~20.6%。",
-      "source_id": "SRC-MIXUE-FINDB-26H1",
-      "tag": "official"
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_cash_yield_rate_pct",
@@ -1239,7 +1239,7 @@
       "historical_cells": {},
       "mechanism": "跨币种强制经由 fx(value_cny, d_fx_cny_to_hkd, \"HKD\") 换算，对齐 190.80 港元交易现价。",
       "source_id": "SRC-MIXUE-PEERS-2612",
-      "tag": "official"
+      "tag": "industry"
     },
     {
       "id": "d_wacc_pct",
@@ -1433,8 +1433,8 @@
       "default_value": 35.6818,
       "historical_cells": {},
       "mechanism": "2026 中报 PP&E 净值 54.8950 亿元中 65% 智能生产基地存量资产池 (35.6818亿)，进入统一 vintage() 引擎。",
-      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-      "tag": "official"
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_anchor_ppe_cold_chain_yi",
@@ -1448,8 +1448,8 @@
       "default_value": 19.2132,
       "historical_cells": {},
       "mechanism": "2026 中报 PP&E 净值 54.8950 亿元中 35% 冷链仓配设备存量资产池 (19.2132亿；35.6818 + 19.2132 = 54.8950 精确闭合)。",
-      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-      "tag": "official"
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_anchor_rem_life_factor_mixue",
@@ -1460,9 +1460,9 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 0.8,
+      "default_value": 1.15,
       "historical_cells": {},
-      "mechanism": "2022–2025 新投产基地平均成新率 ~80%，匹配 2026H1 PP&E 半年折旧 2.4139 亿元。",
+      "mechanism": "锚点 PP&E 存量池剩余折旧系数 1.15，使 2026H2E 折旧平滑衔接 2026H1 实际 PP&E 折旧 2.4139 亿元。",
       "source_id": "SRC-MIXUE-VALUATION-MODEL",
       "tag": "modeled"
     },
@@ -1478,8 +1478,8 @@
       "default_value": 0.552,
       "historical_cells": {},
       "mechanism": "2025H1 营收 148.75亿 vs 2025H2 营收 186.85亿（H2 占全年 55.68%，因 7–10 月盛夏与国庆旺季）；2026H2E 取 0.552 真实还原旺季出货。",
-      "source_id": "SRC-MIXUE-HKEX-2026H1-INTERIM",
-      "tag": "official"
+      "source_id": "SRC-MIXUE-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_special_dividend_2026h2_yi",

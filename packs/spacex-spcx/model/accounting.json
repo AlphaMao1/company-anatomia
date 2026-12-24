@@ -68,9 +68,9 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-        "tag": "official",
-        "note": "10-Q Note 5 2026-09-30 space_facilities PP&E net book value"
+        "source_id": "SRC-SPCX-VALUATION-MODEL",
+        "tag": "modeled",
+        "note": "按 10-Q Note 5 原值结构占比分拆官方总 PP&E 净值 $89.483B 至 space_facilities 池（三池之和精确 = $89.483B）"
       }
     },
     {
@@ -89,9 +89,9 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-        "tag": "official",
-        "note": "10-Q Note 5 2026-09-30 starlink_constellation PP&E net book value"
+        "source_id": "SRC-SPCX-VALUATION-MODEL",
+        "tag": "modeled",
+        "note": "按 10-Q Note 5 原值结构占比分拆官方总 PP&E 净值 $89.483B 至 starlink_constellation 池（三池之和精确 = $89.483B）"
       }
     },
     {
@@ -110,16 +110,17 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-        "tag": "official",
-        "note": "10-Q Note 5 2026-09-30 ai_gpu_clusters PP&E net book value"
+        "source_id": "SRC-SPCX-VALUATION-MODEL",
+        "tag": "modeled",
+        "note": "按 10-Q Note 5 原值结构占比分拆官方总 PP&E 净值 $89.483B 至 ai_gpu_clusters 池（三池之和精确 = $89.483B）"
       }
     }
   ],
   "working_capital": {
     "dso_node_id": "d_dso_days",
     "dio_node_id": "d_dio_days",
-    "dpo_node_id": "d_dpo_days"
+    "dpo_node_id": "d_dpo_days",
+    "capex_ap_days_node_id": "d_capex_ap_days"
   },
   "tax_and_interest": {
     "effective_tax_rate_node_id": "d_effective_tax_rate_pct",
@@ -166,7 +167,7 @@
       "roll": {
         "mode": "ratio_of",
         "driver_node_id": "connectivity_revenue",
-        "anchor_ratio": 0.835
+        "anchor_ratio": 0.98
       },
       "links": {
         "income_statement": [

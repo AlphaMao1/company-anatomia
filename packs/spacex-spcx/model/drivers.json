@@ -45,7 +45,7 @@
       },
       "mechanism": "决定外部商业与国防发射单发客单价（内部星链发射按成本资本化并抵消，不按此报价计收）。",
       "source_id": "SRC-SPCX-ZHESHANG-2607",
-      "tag": "official"
+      "tag": "industry"
     },
     {
       "id": "d_f9_marginal_ops_cost_m",
@@ -349,8 +349,8 @@
         }
       },
       "mechanism": "驱动消费者宽带订阅基本盘营收与网关地面站运维负荷。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_starlink_consumer_arpu",
@@ -395,8 +395,8 @@
         }
       },
       "mechanism": "反映国际新兴市场平价套餐下沉与高带宽套餐升级的均衡单价。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_starlink_enterprise_d2c_b",
@@ -440,8 +440,8 @@
       "default_value": 5,
       "historical_cells": {},
       "mechanism": "驱动 vintage(capex_satellites, life, 15) 折旧释放速度，不破坏 DAG 拓扑。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_ai_compute_gw",
@@ -466,8 +466,8 @@
         }
       },
       "mechanism": "SI 营收三叶子驱动之一，同步驱动新增 GW 算力集群资本开支（每新增 1 GW 对应硬件基建投入）。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_ai_utilization_pct",
@@ -733,10 +733,10 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 48,
+      "default_value": 24,
       "historical_cells": {},
-      "mechanism": "2026Q3 因企业算力大单拉长至 54 天，稳态维持 48 天。",
-      "source_id": "SRC-SPCX-SEC-26Q3",
+      "mechanism": "锚定 2026-09-30 AR $4.772B（占 Q3 年化营收 ~30天），随 C 端星链预付与 AI 云预收占比提升平滑收敛至 24 天，避免 Q4E 应收突增。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "tag": "modeled"
     },
     {
@@ -748,10 +748,10 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 36,
+      "default_value": 95,
       "historical_cells": {},
-      "mechanism": "箭体、卫星与终端备料库存周转天数。",
-      "source_id": "SRC-SPCX-SEC-26Q3",
+      "mechanism": "现金成本口径存货周转天数（2026-09-30 存货 $2.891B 对应 Q4E 年化现金成本约 108 天），平滑收敛至 95 天消除 Q4E 假性去库存。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "tag": "modeled"
     },
     {
@@ -766,7 +766,7 @@
       "default_value": 62,
       "historical_cells": {},
       "mechanism": "对上游芯片与基建供应商账期。",
-      "source_id": "SRC-SPCX-SEC-26Q3",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
       "tag": "modeled"
     },
     {
@@ -781,8 +781,8 @@
       "default_value": 21,
       "historical_cells": {},
       "mechanism": "美国联邦+州综合有效税率（先抵扣存量 NOL 后计税）。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_cash_yield_rate_pct",
@@ -1035,9 +1035,9 @@
       "measure_kind": "stock",
       "default_value": 20.3,
       "historical_cells": {},
-      "mechanism": "SEC 10-Q Note 5 发射场/机械设备/箭体厂房锚点净值 $20.300B，进入统一 vintage() 存量折旧池。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "mechanism": "按 10-Q Note 5 发射场/机械设备/箭体厂房原值占比分拆官方总 PP&E 净值 $89.483B 中的 $20.300B，进入统一 vintage() 存量折旧池。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_anchor_ppe_sat_b",
@@ -1050,9 +1050,9 @@
       "measure_kind": "stock",
       "default_value": 10.188,
       "historical_cells": {},
-      "mechanism": "SEC 10-Q Note 5 在轨卫星原值 $14.738B 扣累计折旧后锚点净值 $10.188B，响应卫星寿命滑块。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "mechanism": "按 10-Q Note 5 卫星原值占比分拆官方总 PP&E 净值 $89.483B 中的 $10.188B，响应卫星寿命滑块。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_anchor_ppe_ai_b",
@@ -1065,9 +1065,9 @@
       "measure_kind": "stock",
       "default_value": 58.995,
       "historical_cells": {},
-      "mechanism": "SEC 10-Q Note 5 服务器/CIP/机房锚点净值 $58.995B（三池合计精确 = $89.483B），响应 GPU 寿命滑块。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "mechanism": "按 10-Q Note 5 服务器/CIP/机房原值占比分拆官方总 PP&E 净值 $89.483B 中的 $58.995B（三池之和精确 = $89.483B），响应 GPU 寿命滑块。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_anchor_rem_factor_space",
@@ -1078,7 +1078,7 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 0.85,
+      "default_value": 1.35,
       "historical_cells": {},
       "mechanism": "Note 5 锚点存量基建成新率 ~85%。",
       "source_id": "SRC-SPCX-VALUATION-MODEL",
@@ -1093,7 +1093,7 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 0.69,
+      "default_value": 0.72,
       "historical_cells": {},
       "mechanism": "Note 5 在轨卫星净值/原值 = 10.188 / 14.738 = 0.691。",
       "source_id": "SRC-SPCX-VALUATION-MODEL",
@@ -1108,9 +1108,9 @@
       "scale": 1,
       "currency": null,
       "measure_kind": "stock",
-      "default_value": 0.88,
+      "default_value": 1.5,
       "historical_cells": {},
-      "mechanism": "Note 5 2025-2026 新投产 GPU 服务器集群成新率 ~88%。",
+      "mechanism": "锚点 AI 集群 $58.995B 含 $23.745B 在建工程 (CIP) 与 15 年期数据中心基础设施，混合有效折旧周期系数 1.50 校准对齐 Q3 2026 SI 实际折旧节奏 (~$9.89B/年)。",
       "source_id": "SRC-SPCX-VALUATION-MODEL",
       "tag": "modeled"
     },
@@ -1170,9 +1170,9 @@
       "measure_kind": "flow",
       "default_value": 6.4,
       "historical_cells": {},
-      "mechanism": "10-Q Note 14 披露 2026-08-14 并购产生 $23.376B 未摊销留任 SBC 按 ~2.8 年归属（推高 Q4E 集团 SBC 至 ~$2.38B）。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "mechanism": "基于 10-Q Note 14 并购后 $23.376B 未摊销留任 SBC（2.8年理论年均 $8.35B），扣减预估离职没收与前高后低归属节奏后模型校准年化摊销 $6.4B。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL",
+      "tag": "modeled"
     },
     {
       "id": "d_initial_active_sats",
@@ -1185,9 +1185,9 @@
       "measure_kind": "stock",
       "default_value": 9400,
       "historical_cells": {},
-      "mechanism": "2025年末约 9,400 颗在轨活跃星（2026Q3 突破 11,100 颗），随新增发射与寿命离轨动态滚动。",
-      "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-      "tag": "official"
+      "mechanism": "2025年末行业估算约 9,400 颗在轨活跃星（2026-09-30 10-Q 官方实数已超 11,100 颗，在 fleet.json 残缺年实数锁定 11,100），随新增发射与寿命离轨动态滚动。",
+      "source_id": "SRC-SPCX-ZHESHANG-2607",
+      "tag": "industry"
     },
     {
       "id": "d_subs_per_active_sat_m",
@@ -1218,6 +1218,21 @@
       "mechanism": "供年退役率 (1 year / 在轨寿命 years) 保持严格无量纲比例运算。",
       "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
       "tag": "official"
+    },
+    {
+      "id": "d_capex_ap_days",
+      "kind": "driver",
+      "label": "资本开支应付工程款账期（天）",
+      "layer": "S4",
+      "unit": "days",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 32,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "10-Q 现金流量表补充披露截至 2026-09-30 有 $11.827B 未付款 PP&E 工程采购计入应付账款及应计费用；按年化 CapEx 挂钩 32 天工程款账期消除 Q4E 应付账款断崖。",
+      "source_id": "SRC-SPCX-VALUATION-MODEL"
     }
   ],
   "constraints": [
