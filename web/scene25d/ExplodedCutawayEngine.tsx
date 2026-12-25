@@ -148,6 +148,14 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     const rcx = originX + sheetW * 0.5;
     const rcy = originY + sheetH * 0.5;
 
+    // Frame SECTION A-A snugly around the aspect-locked 880x620 master sheet (with 20px top spec strip
+    // & 10px bottom vernier margin) so the inked parts command >= 58%-72% of the SECTION A-A plate bbox
+    // across 1280px, 1440px, and 1920px while preserving exact < 0.01px Match-Cut originX/originY!
+    const plateLeft = Math.max(drawLeft, Math.floor(originX - 8));
+    const plateTop = Math.max(drawTop, Math.floor(originY - 22));
+    const plateW = Math.min(drawLeft + drawW - plateLeft, Math.ceil(sheetW + 16));
+    const plateH = Math.min(drawTop + drawH - plateTop, Math.ceil(sheetH + 34));
+
     // 1. Live Engineering Blueprint Section Datum & Vernier Frame (painted outside alpha-sliced RGBA buffer!)
     ctx.save();
     const isCodex = theme === 'codex';
@@ -155,16 +163,16 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     const gridFine = isCodex ? 'rgba(158, 144, 118, 0.14)' : 'rgba(0, 71, 171, 0.065)';
     const cornerInk = isCodex ? '#1D4E68' : '#0047AB';
 
-    // Subtle orthographic blueprint engineering grid inside active drawing zone
-    const gridStep = Math.max(24, Math.round(44 * fitScale));
+    // Subtle orthographic blueprint engineering grid inside active SECTION A-A plate
+    const gridStep = Math.max(22, Math.round(44 * fitScale));
     ctx.beginPath();
-    for (let gx = drawLeft; gx <= drawLeft + drawW; gx += gridStep) {
-      ctx.moveTo(gx, drawTop);
-      ctx.lineTo(gx, drawTop + drawH);
+    for (let gx = plateLeft; gx <= plateLeft + plateW; gx += gridStep) {
+      ctx.moveTo(gx, plateTop);
+      ctx.lineTo(gx, plateTop + plateH);
     }
-    for (let gy = drawTop; gy <= drawTop + drawH; gy += gridStep) {
-      ctx.moveTo(drawLeft, gy);
-      ctx.lineTo(drawLeft + drawW, gy);
+    for (let gy = plateTop; gy <= plateTop + plateH; gy += gridStep) {
+      ctx.moveTo(plateLeft, gy);
+      ctx.lineTo(plateLeft + plateW, gy);
     }
     ctx.strokeStyle = gridFine;
     ctx.lineWidth = 1;
@@ -173,17 +181,17 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     // Crisp outer technical plate boundary + 4-corner L-crop registration brackets
     ctx.strokeStyle = frameBorder;
     ctx.lineWidth = 1;
-    ctx.strokeRect(drawLeft, drawTop, drawW, drawH);
+    ctx.strokeRect(plateLeft, plateTop, plateW, plateH);
 
     const brk = 10;
     ctx.strokeStyle = cornerInk;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     for (const [bx, by, sx, sy] of [
-      [drawLeft, drawTop, 1, 1],
-      [drawLeft + drawW, drawTop, -1, 1],
-      [drawLeft, drawTop + drawH, 1, -1],
-      [drawLeft + drawW, drawTop + drawH, -1, -1],
+      [plateLeft, plateTop, 1, 1],
+      [plateLeft + plateW, plateTop, -1, 1],
+      [plateLeft, plateTop + plateH, 1, -1],
+      [plateLeft + plateW, plateTop + plateH, -1, -1],
     ] as const) {
       ctx.moveTo(bx + sx * brk, by);
       ctx.lineTo(bx, by);
@@ -195,16 +203,16 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     ctx.beginPath();
     const tickCount = 20;
     for (let t = 1; t < tickCount; t++) {
-      const tx = drawLeft + (drawW * t) / tickCount;
+      const tx = plateLeft + (plateW * t) / tickCount;
       const th = t % 5 === 0 ? 6 : 3;
-      ctx.moveTo(tx, drawTop + drawH);
-      ctx.lineTo(tx, drawTop + drawH - th);
+      ctx.moveTo(tx, plateTop + plateH);
+      ctx.lineTo(tx, plateTop + plateH - th);
     }
     for (let t = 1; t < 16; t++) {
-      const ty = drawTop + (drawH * t) / 16;
+      const ty = plateTop + (plateH * t) / 16;
       const tw = t % 4 === 0 ? 6 : 3;
-      ctx.moveTo(drawLeft + drawW, ty);
-      ctx.lineTo(drawLeft + drawW - tw, ty);
+      ctx.moveTo(plateLeft + plateW, ty);
+      ctx.lineTo(plateLeft + plateW - tw, ty);
     }
     ctx.strokeStyle = isCodex ? 'rgba(107, 98, 84, 0.45)' : 'rgba(100, 116, 139, 0.42)';
     ctx.lineWidth = 1;
@@ -226,8 +234,8 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     const axisSign = capsule.explode_principal_axis_deg >= 0 ? '+' : '';
     ctx.fillText(
       `SECTION A-A · AXIS ${axisSign}${capsule.explode_principal_axis_deg}° · EXPLODE ${Math.round(explodeRatio * 100)}%`,
-      drawLeft + 8,
-      drawTop + 6,
+      plateLeft + 8,
+      plateTop + 6,
     );
     ctx.restore();
 
@@ -333,14 +341,49 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     }
   }, [bundle, boxSize, fit, theme, explodeRatio, activeFocusPartId, capsule]);
 
-  // Compute safe-side (left) leader-line callout items tracking live part translation!
+  // Compute safe-side (left) leader-line callout items anchored cleanly to each part's exposed
+  // left/upper-left silhouette edge so 100%-exploded leaders route cleanly around sibling parts (MIN-4!)
   const calloutItems = useMemo((): LeaderCalloutItem[] => {
     const { fitScale, originX, originY } = fit;
     return capsule.parts.map((part) => {
-      const curSheetU = part.leader_anchor_uv[0] + part.explode_offset_uv[0] * explodeRatio;
-      const curSheetV = part.leader_anchor_uv[1] + part.explode_offset_uv[1] * explodeRatio;
-      const px = originX + curSheetU * SHEET_W * fitScale;
-      const py = originY + curSheetV * SHEET_H * fitScale;
+      let px: number;
+      let py: number;
+      const bm =
+        bundle.sliceResult.mode === 'sliced_components'
+          ? bundle.partBitmaps[part.part_id]
+          : undefined;
+      if (bm) {
+        const { dxPx, dyPx } = computeExplodedPartTranslationPx(
+          part,
+          explodeRatio,
+          SHEET_W,
+          SHEET_H,
+        );
+        const x0 = originX + (bm.xPx + dxPx) * fitScale;
+        const y0 = originY + (bm.yPx + dyPx) * fitScale;
+        const w = bm.widthPx * fitScale;
+        const h = bm.heightPx * fitScale;
+        // Bias upper-right exploded parts to their upper-left exposed silhouette rim so left-rail
+        // horizontal leader lines travel through clean paper ABOVE lower-left sibling parts!
+        const xFrac = part.explode_offset_uv[0] > 0.02 ? 0.24 : 0.16;
+        const yFrac =
+          part.explode_offset_uv[0] > 0.02
+            ? part.explode_offset_uv[1] < 0
+              ? 0.2
+              : 0.78
+            : part.explode_offset_uv[0] < -0.02
+              ? part.explode_offset_uv[1] > 0
+                ? 0.62
+                : 0.34
+              : 0.48;
+        px = x0 + w * xFrac;
+        py = y0 + h * yFrac;
+      } else {
+        const curSheetU = part.leader_anchor_uv[0] + part.explode_offset_uv[0] * explodeRatio;
+        const curSheetV = part.leader_anchor_uv[1] + part.explode_offset_uv[1] * explodeRatio;
+        px = originX + curSheetU * SHEET_W * fitScale;
+        py = originY + curSheetV * SHEET_H * fitScale;
+      }
 
       return {
         id: part.part_id,
@@ -355,7 +398,7 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
         dimmed: activeFocusPartId !== null && activeFocusPartId !== part.part_id,
       };
     });
-  }, [capsule.parts, explodeRatio, fit, boxSize, partCostLabelsById, activeFocusPartId]);
+  }, [capsule.parts, explodeRatio, fit, boxSize, partCostLabelsById, activeFocusPartId, bundle]);
 
   const handleCanvasPointerMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!bundle) return;

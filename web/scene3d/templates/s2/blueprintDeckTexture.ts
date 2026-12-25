@@ -9,7 +9,16 @@ import { ThemePalette } from '../../../lib/colorTokens.js';
  *   cartouches along the front apron so zone headers read razor-sharp in isometric projection;
  * - Inter-zone directional flow chevrons & dual-skin (`studio` vs `codex`) sRGB typography/hatching.
  */
-export function createS2BlueprintDeckTexture(palette: ThemePalette): THREE.CanvasTexture | null {
+export interface S2StageBandLabels {
+  readonly upstream: string;
+  readonly midstream: string;
+  readonly downstream: string;
+}
+
+export function createS2BlueprintDeckTexture(
+  palette: ThemePalette,
+  stageBandLabels?: S2StageBandLabels,
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
 
   const W = 2048;
@@ -152,21 +161,21 @@ export function createS2BlueprintDeckTexture(palette: ThemePalette): THREE.Canva
     {
       xw: -3.52,
       code: '01 · UPSTREAM',
-      title: '上游原材料与元器件',
+      title: stageBandLabels?.upstream ?? '上游原料与核心供给',
       accent: palette.inkSecondary,
       fill: palette.surfaceBg,
     },
     {
       xw: 0.42,
       code: '02 · VERTICAL CORE',
-      title: '垂直整合智造中枢',
+      title: stageBandLabels?.midstream ?? '垂直整合智造中枢',
       accent: palette.primary,
       fill: palette.primarySoft,
     },
     {
       xw: 3.52,
       code: '03 · DOWNSTREAM',
-      title: '下游交付与终端变现',
+      title: stageBandLabels?.downstream ?? '下游交付与终端变现',
       accent: palette.profit,
       fill: palette.surfaceBg,
     },

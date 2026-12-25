@@ -65,11 +65,66 @@
         "visual_prop": "overseas_store_pillars",
         "dsl_expression": "c_stores_overseas",
         "unit_display": "家"
+      },
+      {
+        "visual_prop": "tier12_ceiling_stores",
+        "dsl_expression": "d_ceiling_stores_tier12",
+        "unit_display": "家"
+      },
+      {
+        "visual_prop": "tier3_ceiling_stores",
+        "dsl_expression": "d_ceiling_stores_tier3",
+        "unit_display": "家"
+      },
+      {
+        "visual_prop": "overseas_ceiling_stores",
+        "dsl_expression": "d_ceiling_stores_overseas",
+        "unit_display": "家"
+      }
+    ],
+    "terrain_zones": [
+      {
+        "zone_id": "tier12",
+        "code_label": "01 · TIER 1-2",
+        "title": "一二线高密商圈",
+        "subtitle": "商圈加密与快取店下沉",
+        "stores_visual_prop": "tier12_store_pillars",
+        "ceiling_visual_prop": "tier12_ceiling_stores",
+        "accent_tone": "amber",
+        "terrain_archetype": "metro_towers",
+        "unit_label": "家"
+      },
+      {
+        "zone_id": "tier3_township",
+        "code_label": "02 · 30K TOWNSHIPS",
+        "title": "三线及3万乡镇腹地",
+        "subtitle": "31仓12h冷链免运费护城河",
+        "stores_visual_prop": "tier3_township_store_pillars",
+        "ceiling_visual_prop": "tier3_ceiling_stores",
+        "accent_tone": "cobalt",
+        "terrain_archetype": "township_shophouses",
+        "unit_label": "家"
+      },
+      {
+        "zone_id": "overseas_17",
+        "code_label": "03 · 17 COUNTRIES",
+        "title": "东南亚及海外17国",
+        "subtitle": "9国本地化冷链仓配第二曲线",
+        "stores_visual_prop": "overseas_store_pillars",
+        "ceiling_visual_prop": "overseas_ceiling_stores",
+        "accent_tone": "emerald",
+        "terrain_archetype": "overseas_archipelago",
+        "unit_label": "家"
       }
     ]
   },
   "s2_value_chain": {
     "template_id": "ft_isometric_supply_chain_3d",
+    "stage_band_labels": {
+      "upstream": "上游农产原料与数字化硬件",
+      "midstream": "六大自产基地与31仓冷链中枢",
+      "downstream": "全球加盟商与多品牌门店变现"
+    },
     "entities": [
       {
         "id": "ent_yunnan_hainan_agri",
@@ -80,6 +135,7 @@
         "contract_or_share_detail": "跳过多级农批中间商，源头损耗与采购单价较中小品牌低 ~12%",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_agri_origins",
+        "facility_archetype": "agri_orchard_washing_pavilion",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.96,
@@ -99,6 +155,7 @@
         "contract_or_share_detail": "FIN 供应链图谱实录 2025 年披露采购额 2,427.77 万元人民币（排名第 1 反向披露）",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_iot_pos",
+        "facility_archetype": "precision_electronics_smt",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.99,
@@ -117,6 +174,7 @@
         "contract_or_share_detail": "2026H1 六大基地全部在产，全品类综合自产率 ~65%",
         "leader_line_dock_side": "top",
         "anchor_slot_id": "mid_daka_factories",
+        "facility_archetype": "smart_beverage_megafactory",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.99,
@@ -136,6 +194,7 @@
         "contract_or_share_detail": "2026H1 国内达 31 仓、海外覆盖 9 国本地仓配，支撑“真、鲜、纯”鲜奶鲜果冷链升级",
         "leader_line_dock_side": "bottom",
         "anchor_slot_id": "mid_cold_chain_31",
+        "facility_archetype": "cold_chain_logistics_hub",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.99,
@@ -153,6 +212,7 @@
         "contract_or_share_detail": "先款后货采购占比 ~40.5%，贡献 2026H1 集团 99%+ 营业收入",
         "leader_line_dock_side": "right",
         "anchor_slot_id": "down_franchisees",
+        "facility_archetype": "franchise_streetfront_pavilion",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.99,
@@ -171,6 +231,7 @@
         "contract_or_share_detail": "覆盖早间提神咖啡与晚间社区鲜啤时段，共享大咖国际产能摊薄固定折旧",
         "leader_line_dock_side": "right",
         "anchor_slot_id": "down_multi_brands",
+        "facility_archetype": "dual_brand_coffee_taproom_pavilion",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.97,
@@ -477,13 +538,33 @@
         "hotspot_id": "hs_store_format_cutaway",
         "label": "下沉标准店 vs 一线高租店单店账本解剖",
         "target_s6_capsule_id": "cap_mixue_store_comparison",
-        "anchor_part_id": "store_front_ice_bar"
+        "anchor_part_id": "store_front_ice_bar",
+        "station_archetype": "planetary_retail_flywheel",
+        "pill_offset_uv": [
+          -0.135,
+          0.18
+        ],
+        "leader_target_offset_3d": [
+          -0.25,
+          -0.07,
+          0.08
+        ]
       },
       {
         "hotspot_id": "hs_single_cup_anatomy",
         "label": "6.4 元单杯物理与价值链分层解剖",
         "target_s6_capsule_id": "cap_mixue_single_cup",
-        "anchor_part_id": "cup_fresh_fruit_syrup"
+        "anchor_part_id": "cup_fresh_fruit_syrup",
+        "station_archetype": "smart_syrup_megafactory",
+        "pill_offset_uv": [
+          -0.015,
+          -0.115
+        ],
+        "leader_target_offset_3d": [
+          0.64,
+          -0.03,
+          0.14
+        ]
       }
     ],
     "visual_bindings": [
@@ -518,6 +599,7 @@
         "capsule_id": "cap_mixue_store_comparison",
         "title": "28㎡ 下沉标准加盟店 vs 一线高租店 2.5D 轴测爆炸剖面",
         "subtitle": "35 万初始建店投入拆解，以及 3.3 万 vs 5.8 万月固定成本如何拉开回本周期剪刀差",
+        "cost_display_unit": "万元",
         "master_exploded_sheet_asset": "assets/mixue/s6_store_cutaway_exploded_master.png",
         "expected_connected_components": 3,
         "explode_principal_axis_deg": -38,
@@ -586,6 +668,7 @@
               0.44
             ],
             "outline": true,
+            "illustration_kind": "retail_storefront_awning",
             "bom_cost_dsl_expression": "d_store_init_invest_w * 0.40",
             "reusable_tag": "capex",
             "supplier_entity_ids": [
@@ -605,6 +688,7 @@
               0.5
             ],
             "outline": true,
+            "illustration_kind": "retail_fast_pickup_bar",
             "bom_cost_dsl_expression": "d_equip_pack_price_w",
             "reusable_tag": "capex",
             "supplier_entity_ids": [
@@ -625,6 +709,7 @@
               0.56
             ],
             "outline": true,
+            "illustration_kind": "retail_cold_room_contrast",
             "bom_cost_dsl_expression": "d_store_init_invest_w * 0.60 - d_equip_pack_price_w",
             "reusable_tag": "recurring",
             "supplier_entity_ids": [
@@ -649,6 +734,7 @@
         "capsule_id": "cap_mixue_single_cup",
         "title": "6.4 元单杯现制饮品物理与价值链分层爆炸剖面",
         "subtitle": "每一杯消费者付款如何在加盟商毛利、门店房租人工与蜜雪总部自产供应链间精确切分",
+        "cost_display_unit": "元",
         "master_exploded_sheet_asset": "assets/mixue/s6_single_cup_exploded_master.png",
         "expected_connected_components": 3,
         "explode_principal_axis_deg": -90,
@@ -717,6 +803,7 @@
               0.33
             ],
             "outline": true,
+            "illustration_kind": "beverage_cup_lid_straw",
             "bom_cost_dsl_expression": "mixue_self_supply_cost_per_cup_yuan * 0.18",
             "reusable_tag": "expendable",
             "supplier_entity_ids": [
@@ -736,6 +823,7 @@
               0.5
             ],
             "outline": true,
+            "illustration_kind": "beverage_cup_fruit_core",
             "bom_cost_dsl_expression": "hq_b2b_rev_per_cup_yuan - mixue_self_supply_cost_per_cup_yuan * 0.18",
             "reusable_tag": "recurring",
             "supplier_entity_ids": [
@@ -757,6 +845,7 @@
               0.67
             ],
             "outline": true,
+            "illustration_kind": "beverage_cup_base_value",
             "bom_cost_dsl_expression": "d_cup_price_yuan - hq_b2b_rev_per_cup_yuan",
             "reusable_tag": "recurring",
             "supplier_entity_ids": [

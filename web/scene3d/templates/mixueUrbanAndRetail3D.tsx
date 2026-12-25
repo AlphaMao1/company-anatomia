@@ -223,11 +223,15 @@ export interface MixueUrbanTerrain3DProps {
   readonly shouldSuppressClick?: () => boolean;
 }
 
+type TerrainArchetype = 'metro_towers' | 'township_shophouses' | 'overseas_archipelago';
+
 interface UrbanZoneSpec {
-  readonly id: 'tier12' | 'tier3_township' | 'overseas_17';
+  readonly id: string;
   readonly codeLabel: string;
   readonly titleCn: string;
   readonly subtitleCn: string;
+  readonly unitLabel: string;
+  readonly terrainArchetype: TerrainArchetype;
   readonly xCenter: number;
   readonly terraceY: number;
   readonly plateW: number;
@@ -318,7 +322,7 @@ function buildMixueS1SurveyTexture(
     ctx.rect(x0 + 4, z0 + 4, zw - 8, zh - 8);
     ctx.clip();
 
-    if (zone.id === 'tier12') {
+    if (zone.terrainArchetype === 'metro_towers') {
       // Metro ring-road concentric transit loops & riverfront arterial band
       ctx.strokeStyle = palette.borderStrong;
       ctx.lineWidth = 2.0;
@@ -334,8 +338,8 @@ function buildMixueS1SurveyTexture(
       ctx.moveTo(x0, zcy + 140);
       ctx.bezierCurveTo(x0 + zw * 0.35, zcy + 60, x0 + zw * 0.65, zcy + 200, x1, zcy + 95);
       ctx.stroke();
-    } else if (zone.id === 'tier3_township') {
-      // Topographic elevation contour rings + 31-warehouse radial cold-chain spokes
+    } else if (zone.terrainArchetype === 'township_shophouses') {
+      // Topographic elevation contour rings + radial regional distribution spokes
       ctx.strokeStyle = palette.borderStrong;
       ctx.lineWidth = 1.8;
       for (let c = 1; c <= 6; c++) {
@@ -418,6 +422,7 @@ interface ProjectedZonePlaque {
 }
 
 export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
+  spec,
   bindings,
   palette,
   hoveredId = null,
@@ -438,60 +443,115 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
     return (gl.domElement.closest('[data-testid="persistent-3d-stage"]') as HTMLElement | null) ?? gl.domElement.parentElement;
   }, [gl]);
 
-  const tier12 = bindings.tier12_store_pillars ?? 25019;
-  const tier3 = bindings.tier3_township_store_pillars ?? 34590;
-  const overseas = bindings.overseas_store_pillars ?? 4378;
+  // 100% Pack-driven terrain zones (A-01 zero hardcoded company zone strings or static ceilings!)
+  const zones: readonly UrbanZoneSpec[] = useMemo(() => {
+    const toneColors = (tone: 'amber' | 'cobalt' | 'emerald') => {
+      if (tone === 'amber') return { accentHex: palette.warning, accentSoftHex: palette.warningSoft };
+      if (tone === 'emerald') return { accentHex: palette.profit, accentSoftHex: palette.profitSoft };
+      return { accentHex: palette.primary, accentSoftHex: palette.primarySoft };
+    };
+    const archetypeCycle: readonly TerrainArchetype[] = [
+      'metro_towers',
+      'township_shophouses',
+      'overseas_archipelago',
+    ];
+    const toneCycle: ReadonlyArray<'amber' | 'cobalt' | 'emerald'> = ['amber', 'cobalt', 'emerald'];
 
-  const zones: readonly UrbanZoneSpec[] = useMemo(
-    () => [
-      {
-        id: 'tier12',
-        codeLabel: '01 · TIER 1-2',
-        titleCn: '一二线高密商圈',
-        subtitleCn: '商圈加密与快取店下沉',
-        xCenter: -4.45,
-        terraceY: 0.3,
-        plateW: 3.9,
-        plateD: 7.5,
-        activeStores: tier12,
-        ceiling: 33000,
-        maxH: 2.55,
-        accentHex: palette.warning,
-        accentSoftHex: palette.warningSoft,
-      },
-      {
-        id: 'tier3_township',
-        codeLabel: '02 · 30K TOWNSHIPS',
-        titleCn: '三线及3万乡镇腹地',
-        subtitleCn: '31仓12h冷链免运费护城河',
-        xCenter: 0.0,
-        terraceY: 0.44,
-        plateW: 4.3,
-        plateD: 7.7,
-        activeStores: tier3,
-        ceiling: 55000,
-        maxH: 3.12,
-        accentHex: palette.primary,
-        accentSoftHex: palette.primarySoft,
-      },
-      {
-        id: 'overseas_17',
-        codeLabel: '03 · 17 COUNTRIES',
-        titleCn: '东南亚及海外17国',
-        subtitleCn: '9国本地化冷链仓配第二曲线',
-        xCenter: 4.45,
-        terraceY: 0.3,
-        plateW: 3.9,
-        plateD: 7.5,
-        activeStores: overseas,
-        ceiling: 16000,
-        maxH: 2.42,
-        accentHex: palette.profit,
-        accentSoftHex: palette.profitSoft,
-      },
-    ],
-    [tier12, tier3, overseas, palette],
-  );
+    const configured = spec?.terrain_zones;
+    const rawEntries =
+      configured && configured.length > 0
+        ? configured.map((tz, idx) => {
+            const activeVal = bindings[tz.stores_visual_prop];
+            const ceilingVal = bindings[tz.ceiling_visual_prop];
+            const activeStores =
+              typeof activeVal === 'number' && Number.isFinite(activeVal) ? Math.max(0, activeVal) : 0;
+            const ceiling =
+              typeof ceilingVal === 'number' && Number.isFinite(ceilingVal) && ceilingVal > 0
+                ? ceilingVal
+                : Math.max(1, activeStores);
+            return {
+              id: tz.zone_id,
+              codeLabel: tz.code_label ?? `0${idx + 1} · ZONE ${idx + 1}`,
+              titleCn: tz.title,
+              subtitleCn: tz.subtitle,
+              unitLabel: tz.unit_label ?? '家',
+              terrainArchetype: tz.terrain_archetype ?? archetypeCycle[idx % archetypeCycle.length]!,
+              tone: tz.accent_tone,
+              activeStores,
+              ceiling,
+            };
+          })
+        : (() => {
+            // Generic Company #3 synthesis directly from visual_bindings (zero Mixue constants!)
+            const vbs = spec?.visual_bindings ?? [];
+            const activeBindings = vbs.filter((b) => !/ceiling|cap|limit/i.test(b.visual_prop));
+            const ceilingBindings = vbs.filter((b) => /ceiling|cap|limit/i.test(b.visual_prop));
+            const count = Math.max(1, Math.min(3, activeBindings.length || 3));
+            return Array.from({ length: count }, (_, idx) => {
+              const ab = activeBindings[idx];
+              const cb = ceilingBindings[idx];
+              const activeStores = ab && Number.isFinite(bindings[ab.visual_prop])
+                ? Math.max(0, bindings[ab.visual_prop]!)
+                : 1000 * (idx + 1);
+              const ceiling = cb && Number.isFinite(bindings[cb.visual_prop]) && bindings[cb.visual_prop]! > 0
+                ? bindings[cb.visual_prop]!
+                : Math.max(activeStores * 1.4, 1500);
+              return {
+                id: ab?.visual_prop ?? `zone_${idx + 1}`,
+                codeLabel: `0${idx + 1} · TIER ${idx + 1}`,
+                titleCn: ab?.visual_prop ?? `区域网格 ${idx + 1}`,
+                subtitleCn: spec?.template_params.primary_scale_label ?? '区域密度网络',
+                unitLabel: ab?.unit_display ?? '家',
+                terrainArchetype: archetypeCycle[idx % archetypeCycle.length]!,
+                tone: toneCycle[idx % toneCycle.length]!,
+                activeStores,
+                ceiling,
+              };
+            });
+          })();
+
+    const count = rawEntries.length;
+    const maxCeiling = Math.max(1, ...rawEntries.map((e) => e.ceiling));
+    const totalDeckUsable = 12.6;
+    const slotW = totalDeckUsable / Math.max(1, count);
+
+    return rawEntries.map((entry, idx) => {
+      const isCenter = count === 3 && idx === 1;
+      const xCenter =
+        count === 3
+          ? idx === 0
+            ? -4.45
+            : idx === 1
+              ? 0.0
+              : 4.45
+          : -totalDeckUsable * 0.5 + slotW * (idx + 0.5);
+      const plateW = count === 3 ? (isCenter ? 4.3 : 3.9) : Math.min(4.3, slotW - 0.35);
+      const plateD = isCenter ? 7.7 : 7.5;
+      const terraceY = isCenter ? 0.44 : 0.3;
+      // Dynamically resize 3D SAM ceiling gantry height proportionally to live ceiling driver!
+      const ceilingNorm = Math.max(0.18, Math.min(1.0, entry.ceiling / maxCeiling));
+      const maxH = Number((1.28 + ceilingNorm * 1.84).toFixed(3));
+      const { accentHex, accentSoftHex } = toneColors(entry.tone);
+
+      return {
+        id: entry.id,
+        codeLabel: entry.codeLabel,
+        titleCn: entry.titleCn,
+        subtitleCn: entry.subtitleCn,
+        unitLabel: entry.unitLabel,
+        terrainArchetype: entry.terrainArchetype,
+        xCenter,
+        terraceY,
+        plateW,
+        plateD,
+        activeStores: entry.activeStores,
+        ceiling: entry.ceiling,
+        maxH,
+        accentHex,
+        accentSoftHex,
+      };
+    });
+  }, [spec, bindings, palette]);
 
   const deckTexture = useMemo(() => buildMixueS1SurveyTexture(zones, palette), [zones, palette]);
 
@@ -569,34 +629,36 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
     }
   });
 
-  // Build merged architectural DraftingMesh geometries (ZERO bare meshLambertMaterial bars!)
+  // Build per-zone merged architectural DraftingMesh geometries so EVERY building facade, plinth,
+  // headroom lot, AND roof crown emits exact zone telemetry on hover (MAJ-4)!
   const builtGeos = useMemo(() => {
     const baseParts: THREE.BufferGeometry[] = [];
     // Stepped survey datum table + beveled skirt
     addBoxPart(baseParts, 14.1, 0.22, 9.3, 0, 0.08, 0);
     addBoxPart(baseParts, 13.8, 0.16, 9.0, 0, 0.21, 0);
 
-    // Inter-zone cold-chain arterial viaduct bridges connecting central 31-warehouse heartland to Metro & Overseas ports
-    addBoxPart(baseParts, 1.1, 0.1, 0.36, -2.35, 0.34, -0.6);
-    addBoxPart(baseParts, 1.1, 0.1, 0.36, 2.35, 0.34, -0.6);
+    // Inter-zone arterial viaduct bridges
+    if (zones.length >= 2) {
+      for (let zi = 0; zi < zones.length - 1; zi++) {
+        const midX = (zones[zi]!.xCenter + zones[zi + 1]!.xCenter) * 0.5;
+        addBoxPart(baseParts, 1.1, 0.1, 0.36, midX, 0.34, -0.6);
+      }
+    }
 
-    const facadeBodies: THREE.BufferGeometry[] = [];
-    const headroomLots: THREE.BufferGeometry[] = [];
-    const crownByZone: Record<UrbanZoneSpec['id'], THREE.BufferGeometry[]> = {
-      tier12: [],
-      tier3_township: [],
-      overseas_17: [],
-    };
     const samWirePts: number[] = [];
-
     const pushSeg = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
       samWirePts.push(x0, y0, z0, x1, y1, z1);
     };
 
-    zones.forEach((zone, zi) => {
+    const perZone = zones.map((zone, zi) => {
+      const plinthParts: THREE.BufferGeometry[] = [];
+      const facadeBodies: THREE.BufferGeometry[] = [];
+      const headroomLots: THREE.BufferGeometry[] = [];
+      const crownParts: THREE.BufferGeometry[] = [];
+
       // Elevated architectural zone plinth
       addBoxPart(
-        baseParts,
+        plinthParts,
         zone.plateW - 0.18,
         zone.terraceY - 0.26 + 0.08,
         zone.plateD - 1.55,
@@ -606,7 +668,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
       );
 
       const yFloor = zone.terraceY + 0.07;
-      const fillRatio = Math.max(0.03, zone.activeStores / zone.ceiling);
+      const fillRatio = Math.max(0.03, zone.activeStores / Math.max(1, zone.ceiling));
       const clampedFill = Math.min(1.0, fillRatio);
 
       // Build crisp 3D SAM capacity envelope gantry frame around the urban parcel field
@@ -632,10 +694,10 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
       pushSeg(fx0, fyMid, fz1, fx0 + 0.26, fyMid, fz1);
       pushSeg(fx1 - 0.26, fyMid, fz1, fx1, fyMid, fz1);
 
-      // Live fill-level Vernier ring around the gantry at current active store penetration!
+      // Live fill-level Vernier clips around the gantry at current active penetration
       const fyLive = yFloor + zone.maxH * Math.min(1.05, fillRatio);
-      addBoxPart(crownByZone[zone.id], 0.24, 0.11, 0.14, fx0 + 0.12, fyLive, fz1);
-      addBoxPart(crownByZone[zone.id], 0.24, 0.11, 0.14, fx1 - 0.12, fyLive, fz1);
+      addBoxPart(crownParts, 0.24, 0.11, 0.14, fx0 + 0.12, fyLive, fz1);
+      addBoxPart(crownParts, 0.24, 0.11, 0.14, fx1 - 0.12, fyLive, fz1);
 
       // Parcel field: 5 cols x 8 rows = 40 parcels ordered radially from the regional supply hub
       const cols = 5;
@@ -660,14 +722,12 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
         const targetH = zone.maxH * (0.42 + 0.56 * clampedFill) * skylineProfile;
 
         if (!isCaptured) {
-          // Uncaptured SAM headroom blueprint lot foundation + corner plinth
           addBoxPart(headroomLots, 0.46, 0.08, 0.46, p.px, yFloor + 0.04, p.pz);
           addBoxPart(headroomLots, 0.26, 0.06, 0.26, p.px, yFloor + 0.11, p.pz);
           return;
         }
 
-        if (zone.id === 'tier12') {
-          // High-density metro commercial podium + setback office/mall tower + street-level Snow King awning kiosk
+        if (zone.terrainArchetype === 'metro_towers') {
           const podiumH = Math.min(0.46, targetH * 0.32);
           const towerH = Math.max(0.34, targetH - podiumH);
           addBoxPart(facadeBodies, 0.48, podiumH, 0.48, p.px, yFloor + podiumH * 0.5, p.pz);
@@ -680,18 +740,9 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
             yFloor + podiumH + towerH * 0.5,
             p.pz - 0.03,
           );
-          // Active retail street-level canopy & rooftop beacon crown
+          addBoxPart(crownParts, 0.36, 0.09, 0.16, p.px + 0.02, yFloor + 0.18, p.pz + 0.22);
           addBoxPart(
-            crownByZone.tier12,
-            0.36,
-            0.09,
-            0.16,
-            p.px + 0.02,
-            yFloor + 0.18,
-            p.pz + 0.22,
-          );
-          addBoxPart(
-            crownByZone.tier12,
+            crownParts,
             isCenterHub ? 0.34 : 0.25,
             0.11,
             isCenterHub ? 0.34 : 0.25,
@@ -699,19 +750,17 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
             yFloor + podiumH + towerH + 0.055,
             p.pz - 0.03,
           );
-        } else if (zone.id === 'tier3_township') {
+        } else if (zone.terrainArchetype === 'township_shophouses') {
           if (isCenterHub) {
-            // Central Shangdao Regional Cold-Chain Logistics Hub + Twin Ingredient Silos
             addBoxPart(facadeBodies, 0.58, 0.72, 0.54, p.px, yFloor + 0.36, p.pz);
-            addPitchedRoofPart(crownByZone.tier3_township, 0.62, 0.24, 0.56, p.px, yFloor + 0.72, p.pz);
-            addCylPart(crownByZone.tier3_township, 0.12, 0.12, 0.88, 12, p.px - 0.22, yFloor + 0.44, p.pz - 0.18);
-            addCylPart(crownByZone.tier3_township, 0.12, 0.12, 0.88, 12, p.px + 0.22, yFloor + 0.44, p.pz - 0.18);
+            addPitchedRoofPart(crownParts, 0.62, 0.24, 0.56, p.px, yFloor + 0.72, p.pz);
+            addCylPart(crownParts, 0.12, 0.12, 0.88, 12, p.px - 0.22, yFloor + 0.44, p.pz - 0.18);
+            addCylPart(crownParts, 0.12, 0.12, 0.88, 12, p.px + 0.22, yFloor + 0.44, p.pz - 0.18);
           } else {
-            // County & Township commercial high-street shophouse with pitched eaves + active Snow King storefront canopy
             const bodyH = Math.max(0.32, targetH * 0.76);
             addBoxPart(facadeBodies, 0.46, bodyH, 0.44, p.px, yFloor + bodyH * 0.5, p.pz);
             addPitchedRoofPart(
-              crownByZone.tier3_township,
+              crownParts,
               0.5,
               Math.min(0.24, targetH * 0.22),
               0.46,
@@ -719,33 +768,30 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
               yFloor + bodyH,
               p.pz,
             );
-            // Street-front fast-pickup kiosk awning
-            addBoxPart(crownByZone.tier3_township, 0.38, 0.07, 0.14, p.px, yFloor + 0.17, p.pz + 0.22);
+            addBoxPart(crownParts, 0.38, 0.07, 0.14, p.px, yFloor + 0.17, p.pz + 0.22);
           }
         } else {
           if (isCenterHub) {
-            // Overseas localized port cold-chain depot + container crane gantry
             addBoxPart(facadeBodies, 0.56, 0.62, 0.52, p.px, yFloor + 0.31, p.pz);
-            addBoxPart(crownByZone.overseas_17, 0.6, 0.1, 0.18, p.px, yFloor + 0.74, p.pz);
-            addBoxPart(crownByZone.overseas_17, 0.09, 0.78, 0.09, p.px - 0.22, yFloor + 0.39, p.pz);
-            addBoxPart(crownByZone.overseas_17, 0.09, 0.78, 0.09, p.px + 0.22, yFloor + 0.39, p.pz);
+            addBoxPart(crownParts, 0.6, 0.1, 0.18, p.px, yFloor + 0.74, p.pz);
+            addBoxPart(crownParts, 0.09, 0.78, 0.09, p.px - 0.22, yFloor + 0.39, p.pz);
+            addBoxPart(crownParts, 0.09, 0.78, 0.09, p.px + 0.22, yFloor + 0.39, p.pz);
           } else {
-            // Southeast Asian arcaded shophouse block + tropical cantilevered sun-awning
             const shophouseH = Math.max(0.32, targetH * 0.8);
             addBoxPart(facadeBodies, 0.44, shophouseH, 0.44, p.px, yFloor + shophouseH * 0.5, p.pz);
-            addBoxPart(
-              crownByZone.overseas_17,
-              0.48,
-              0.1,
-              0.48,
-              p.px,
-              yFloor + shophouseH + 0.05,
-              p.pz,
-            );
-            addBoxPart(crownByZone.overseas_17, 0.4, 0.07, 0.16, p.px, yFloor + 0.2, p.pz + 0.22);
+            addBoxPart(crownParts, 0.48, 0.1, 0.48, p.px, yFloor + shophouseH + 0.05, p.pz);
+            addBoxPart(crownParts, 0.4, 0.07, 0.16, p.px, yFloor + 0.2, p.pz + 0.22);
           }
         }
       });
+
+      return {
+        zone,
+        plinthGeo: mergeBucket(plinthParts),
+        facadeGeo: mergeBucket(facadeBodies),
+        headroomGeo: mergeBucket(headroomLots),
+        crownGeo: mergeBucket(crownParts),
+      };
     });
 
     const deckPlaneGeo = new THREE.PlaneGeometry(13.8, 9.0);
@@ -753,11 +799,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
 
     return {
       baseGeo: mergeBucket(baseParts),
-      facadeGeo: mergeBucket(facadeBodies),
-      headroomGeo: mergeBucket(headroomLots),
-      tier12CrownGeo: mergeBucket(crownByZone.tier12),
-      tier3CrownGeo: mergeBucket(crownByZone.tier3_township),
-      overseasCrownGeo: mergeBucket(crownByZone.overseas_17),
+      perZone,
       deckPlaneGeo,
       samWireSegments: new Float32Array(samWirePts),
     };
@@ -766,17 +808,18 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
   useEffect(() => {
     return () => {
       builtGeos.baseGeo.dispose();
-      builtGeos.facadeGeo.dispose();
-      builtGeos.headroomGeo.dispose();
-      builtGeos.tier12CrownGeo.dispose();
-      builtGeos.tier3CrownGeo.dispose();
-      builtGeos.overseasCrownGeo.dispose();
+      builtGeos.perZone.forEach((z) => {
+        z.plinthGeo.dispose();
+        z.facadeGeo.dispose();
+        z.headroomGeo.dispose();
+        z.crownGeo.dispose();
+      });
       builtGeos.deckPlaneGeo.dispose();
     };
   }, [builtGeos]);
 
   const emitMixueZoneHover = (zone: UrbanZoneSpec) => {
-    const penPct = ((zone.activeStores / zone.ceiling) * 100).toFixed(1);
+    const penPct = ((zone.activeStores / Math.max(1, zone.ceiling)) * 100).toFixed(1);
     const v = new THREE.Vector3(zone.xCenter, 0.4, 0).applyAxisAngle(
       new THREE.Vector3(0, 1, 0),
       -0.58,
@@ -785,12 +828,28 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
       id: `s1_zone_${zone.id}`,
       title: zone.titleCn,
       subtitle: zone.subtitleCn,
-      metricText: `在营 ${Math.round(zone.activeStores).toLocaleString()} 家 / SAM 上限 ${zone.ceiling.toLocaleString()} 家`,
+      metricText: `在营 ${Math.round(zone.activeStores).toLocaleString()} ${zone.unitLabel} / SAM 上限 ${Math.round(zone.ceiling).toLocaleString()} ${zone.unitLabel}`,
       badgeText: `渗透率 ${penPct}%`,
       targetLayer: 'S2',
       drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
       worldFocusPoint: [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))],
     });
+  };
+
+  const resolveNearestZoneForWorldPoint = (worldPt: THREE.Vector3): UrbanZoneSpec | undefined => {
+    const g = innerRef.current;
+    if (!g || zones.length === 0) return zones[0];
+    const localPt = g.worldToLocal(worldPt.clone());
+    let best = zones[0]!;
+    let bestDist = Infinity;
+    for (const z of zones) {
+      const d = Math.abs(localPt.x - z.xCenter);
+      if (d < bestDist) {
+        bestDist = d;
+        best = z;
+      }
+    }
+    return best;
   };
 
   const fireMixueZoneDrill = (zone: UrbanZoneSpec) => {
@@ -889,7 +948,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
                 className="tabular-nums-mono"
                 style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-secondary)' }}
               >
-                {Math.round(zone.activeStores).toLocaleString()} / {zone.ceiling.toLocaleString()} 家
+                {Math.round(zone.activeStores).toLocaleString()} / {Math.round(zone.ceiling).toLocaleString()} {zone.unitLabel}
               </div>
               <div
                 style={{
@@ -917,97 +976,125 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
 
   return (
     <group ref={innerRef} position={[0, -1.92, 0]}>
-      {/* Stepped Architectural Survey Plinth */}
+      {/* Stepped Architectural Survey Plinth (resolves nearest zone on hover/click, MAJ-4) */}
       <DraftingMesh
         geometry={builtGeos.baseGeo}
         fillHex={palette.surfaceBg}
         outlineHex={palette.outlineInk}
         creaseHex={palette.gridLine}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          const z = resolveNearestZoneForWorldPoint(e.point);
+          if (z) emitMixueZoneHover(z);
+        }}
+        onPointerMove={(e) => {
+          e.stopPropagation();
+          const z = resolveNearestZoneForWorldPoint(e.point);
+          if (z) emitMixueZoneHover(z);
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          onHoverTelemetry?.(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          const z = resolveNearestZoneForWorldPoint(e.point);
+          if (z) fireMixueZoneDrill(z);
+        }}
       />
 
       {/* High-Resolution Orthographic Topographic & Transit Map Blueprint Deck */}
       {deckTexture && (
-        <mesh geometry={builtGeos.deckPlaneGeo} position={[0, 0.296, 0]}>
+        <mesh
+          geometry={builtGeos.deckPlaneGeo}
+          position={[0, 0.296, 0]}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            const z = resolveNearestZoneForWorldPoint(e.point);
+            if (z) emitMixueZoneHover(z);
+          }}
+          onPointerMove={(e) => {
+            e.stopPropagation();
+            const z = resolveNearestZoneForWorldPoint(e.point);
+            if (z) emitMixueZoneHover(z);
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            onHoverTelemetry?.(null);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            const z = resolveNearestZoneForWorldPoint(e.point);
+            if (z) fireMixueZoneDrill(z);
+          }}
+        >
           <meshBasicMaterial map={deckTexture} toneMapped={false} />
         </mesh>
       )}
 
-      {/* Uncaptured Remaining SAM Headroom Blueprint Footprints */}
-      <DraftingMesh
-        geometry={builtGeos.headroomGeo}
-        fillHex={palette.subtleBg}
-        outlineHex={palette.borderStrong}
-        creaseHex={palette.gridLine}
-        outlineThicknessPx={0.95}
-      />
-
-      {/* Active Captured Urban & Township Structural Building Facades (Crisp Ink Outlines + Creases!) */}
-      <DraftingMesh
-        geometry={builtGeos.facadeGeo}
-        fillHex={palette.surfaceBg}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.creaseInk}
-        outlineThicknessPx={1.2}
-      />
-
-      {/* Semantic Zone Crowns, Storefront Canopies & Cold-Chain Hubs */}
-      <DraftingMesh
-        geometry={builtGeos.tier12CrownGeo}
-        fillHex={palette.warning}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.outlineInk}
-        outlineThicknessPx={hoveredId === 's1_zone_tier12' ? 1.85 : 1.15}
-        onPointerOver={(e) => {
+      {/* Per-Zone Plinths, Headroom Lots, Building Facades & Semantic Crowns — ALL tagged with zone telemetry (MAJ-4)! */}
+      {builtGeos.perZone.map(({ zone, plinthGeo, headroomGeo, facadeGeo, crownGeo }) => {
+        const isZoneHi = hoveredId === `s1_zone_${zone.id}`;
+        const onZoneOver = (e: { stopPropagation: () => void }) => {
           e.stopPropagation();
-          if (zones[0]) emitMixueZoneHover(zones[0]);
-        }}
-        onPointerOut={(e) => {
+          emitMixueZoneHover(zone);
+        };
+        const onZoneOut = (e: { stopPropagation: () => void }) => {
           e.stopPropagation();
           onHoverTelemetry?.(null);
-        }}
-        onClick={(e) => {
+        };
+        const onZoneClick = (e: { stopPropagation: () => void }) => {
           e.stopPropagation();
-          if (zones[0]) fireMixueZoneDrill(zones[0]);
-        }}
-      />
-      <DraftingMesh
-        geometry={builtGeos.tier3CrownGeo}
-        fillHex={palette.primary}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.outlineInk}
-        outlineThicknessPx={hoveredId === 's1_zone_tier3_township' ? 1.85 : 1.15}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          if (zones[1]) emitMixueZoneHover(zones[1]);
-        }}
-        onPointerOut={(e) => {
-          e.stopPropagation();
-          onHoverTelemetry?.(null);
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (zones[1]) fireMixueZoneDrill(zones[1]);
-        }}
-      />
-      <DraftingMesh
-        geometry={builtGeos.overseasCrownGeo}
-        fillHex={palette.profit}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.outlineInk}
-        outlineThicknessPx={hoveredId === 's1_zone_overseas_17' ? 1.85 : 1.15}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          if (zones[2]) emitMixueZoneHover(zones[2]);
-        }}
-        onPointerOut={(e) => {
-          e.stopPropagation();
-          onHoverTelemetry?.(null);
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (zones[2]) fireMixueZoneDrill(zones[2]);
-        }}
-      />
+          fireMixueZoneDrill(zone);
+        };
+        return (
+          <group
+            key={zone.id}
+            userData={{ zoneId: zone.id, drillTarget: 'S2' }}
+          >
+            <DraftingMesh
+              geometry={plinthGeo}
+              fillHex={palette.surfaceBg}
+              outlineHex={isZoneHi ? zone.accentHex : palette.outlineInk}
+              creaseHex={palette.gridLine}
+              outlineThicknessPx={isZoneHi ? 1.45 : 1.15}
+              onPointerOver={onZoneOver}
+              onPointerOut={onZoneOut}
+              onClick={onZoneClick}
+            />
+            <DraftingMesh
+              geometry={headroomGeo}
+              fillHex={palette.subtleBg}
+              outlineHex={isZoneHi ? zone.accentHex : palette.borderStrong}
+              creaseHex={palette.gridLine}
+              outlineThicknessPx={0.95}
+              onPointerOver={onZoneOver}
+              onPointerOut={onZoneOut}
+              onClick={onZoneClick}
+            />
+            <DraftingMesh
+              geometry={facadeGeo}
+              fillHex={palette.surfaceBg}
+              outlineHex={isZoneHi ? zone.accentHex : palette.outlineInk}
+              creaseHex={palette.creaseInk}
+              outlineThicknessPx={isZoneHi ? 1.55 : 1.2}
+              onPointerOver={onZoneOver}
+              onPointerOut={onZoneOut}
+              onClick={onZoneClick}
+            />
+            <DraftingMesh
+              geometry={crownGeo}
+              fillHex={zone.accentHex}
+              outlineHex={palette.outlineInk}
+              creaseHex={palette.outlineInk}
+              outlineThicknessPx={isZoneHi ? 1.85 : 1.15}
+              onPointerOver={onZoneOver}
+              onPointerOut={onZoneOut}
+              onClick={onZoneClick}
+            />
+          </group>
+        );
+      })}
 
       {/* Crisp Constant-Pixel 3D SAM Capacity Ceiling Survey Gantries */}
       <EngineeringWireSegments

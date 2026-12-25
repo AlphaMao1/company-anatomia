@@ -1,30 +1,18 @@
 import { z } from 'zod';
-import { SupplyChainEntityNodeSchema } from '../../../../src/schema/scene.js';
+import {
+  S2FacilityArchetype,
+  SupplyChainEntityNodeSchema,
+} from '../../../../src/schema/scene.js';
 
 export type SupplyChainEntityNode = z.infer<typeof SupplyChainEntityNodeSchema>;
 
 /**
  * Generalizable Pack-Driven FT Visual Journalism Architectural Archetype Taxonomy (A-01, B-02):
- * Maps any company Pack's S2 supply-chain entity (`stage` + `anchor_slot_id` + `role_summary` + `name`)
- * into a multi-part isometric architectural cutaway complex WITHOUT requiring custom geometry in Pack JSON.
- * Supports SpaceX, Mixue, and any future Company #3 (Semiconductors, EV/Battery, Cloud/AI, Consumer/Retail, Bio/Pharma).
+ * 1. Primary path: strictly reads typed `entity.facility_archetype` from `scene.json` (zero company-ID lock-in!).
+ * 2. Fallback path (for unseen Company #3 packs omitting `facility_archetype`): deterministic
+ *    stage + domain-category keyword classification + cyclic industrial archetype assignment.
  */
-export type S2ArchitecturalArchetypeId =
-  | 'semiconductor_cleanroom_fab'
-  | 'composite_autoclave_plant'
-  | 'metallurgic_foundry_tankfarm'
-  | 'precision_electronics_smt'
-  | 'chemical_fiber_kiln_plant'
-  | 'rf_antenna_anechoic_lab'
-  | 'agri_orchard_washing_pavilion'
-  | 'aerospace_megabay_campus'
-  | 'smart_beverage_megafactory'
-  | 'cold_chain_logistics_hub'
-  | 'launch_command_tracking_complex'
-  | 'ai_supercompute_datacenter_1gw'
-  | 'global_gateway_aviation_terminal'
-  | 'franchise_streetfront_pavilion'
-  | 'dual_brand_coffee_taproom_pavilion';
+export type S2ArchitecturalArchetypeId = S2FacilityArchetype;
 
 const UPSTREAM_FALLBACK_CYCLE: readonly S2ArchitecturalArchetypeId[] = [
   'semiconductor_cleanroom_fab',
@@ -50,104 +38,72 @@ export function resolveEntityArchetype(
   entity: SupplyChainEntityNode,
   indexInStage: number,
 ): S2ArchitecturalArchetypeId {
-  const corpus = `${entity.anchor_slot_id} ${entity.name} ${entity.role_summary} ${entity.contract_or_share_detail}`.toLowerCase();
+  // 1. Explicit typed Pack declaration ALWAYS wins (A-01 zero ID hardcoding!)
+  if (entity.facility_archetype) {
+    return entity.facility_archetype;
+  }
+
+  // 2. Domain-category fallback (strictly generic industry vocabulary, zero company-ID locks)
+  const corpus = `${entity.role_summary} ${entity.contract_or_share_detail}`.toLowerCase();
 
   if (entity.stage === 'midstream_core') {
-    if (
-      /cold_chain|冷链|物流|仓网|仓储|配送|fulfillment|warehouse|shangdao|上岛/.test(corpus)
-    ) {
+    if (/冷链|物流|仓网|仓储|配送|fulfillment|warehouse|logistics/.test(corpus)) {
       return 'cold_chain_logistics_hub';
     }
-    if (
-      /spacex|starbase|hawthorne|火箭|星舰|箭体|整星|航天|megabay|发射场|整车|ev_plant|aircraft/.test(
-        corpus,
-      )
-    ) {
+    if (/火箭|箭体|整星|航天|发射场|整车|aircraft|launch|aerospace/.test(corpus)) {
       return 'aerospace_megabay_campus';
     }
-    if (
-      /daka|大咖|糖浆|果酱|饮品|茶叶|奶浆|食品|基地|烘焙|制药|factory|beverage/.test(
-        corpus,
-      )
-    ) {
+    if (/糖浆|果酱|饮品|茶叶|奶浆|食品|烘焙|制药|beverage|food/.test(corpus)) {
       return 'smart_beverage_megafactory';
     }
-    if (/ai|gpu|超算|算力|云|datacenter|数据中心/.test(corpus)) {
+    if (/超算|算力|数据中心|datacenter|compute/.test(corpus)) {
       return 'ai_supercompute_datacenter_1gw';
     }
-    if (/芯片|晶圆|fab|foundry|半导体/.test(corpus)) {
+    if (/芯片|晶圆|fab|foundry|半导体|semiconductor/.test(corpus)) {
       return 'semiconductor_cleanroom_fab';
     }
     return MIDSTREAM_FALLBACK_CYCLE[indexInStage % MIDSTREAM_FALLBACK_CYCLE.length]!;
   }
 
   if (entity.stage === 'upstream') {
-    if (
-      /agri|农|柠檬|百香果|椰|蔗糖|鲜果|原叶|茶|咖啡豆|生牛乳|果园|产区|orchard|farm/.test(
-        corpus,
-      )
-    ) {
+    if (/鲜果|原叶|生牛乳|蔗糖|农产|产区|果园|orchard|farm|agri/.test(corpus)) {
       return 'agri_orchard_washing_pavilion';
     }
-    if (
-      /silicon|rf|bicmos|stmicro|芯片|半导体|晶圆|射频前端|光刻|wafer|asic|hbm/.test(
-        corpus,
-      )
-    ) {
+    if (/芯片|半导体|晶圆|射频前端|光刻|bicmos|wafer|asic|hbm/.test(corpus)) {
       return 'semiconductor_cleanroom_fab';
     }
-    if (/carbon|composite|hexcel|碳纤维|复材|预浸料|结构件|整流罩/.test(corpus)) {
+    if (/碳纤维|复材|预浸料|整流罩|composite|autoclave/.test(corpus)) {
       return 'composite_autoclave_plant';
     }
-    if (
-      /superalloy|alloy|seah|钢|合金|冶金|特种|锂|矿|精炼|smelt|chemical_raw/.test(
-        corpus,
-      )
-    ) {
+    if (/合金|钢材|冶金|精炼|矿|smelt|alloy|metallurg/.test(corpus)) {
       return 'metallurgic_foundry_tankfarm';
     }
-    if (
-      /thermal|zaisheng|隔热|高硅氧|纤维|防热|陶瓷|材料|正极|隔膜|kiln/.test(corpus)
-    ) {
+    if (/隔热|高硅氧|纤维|防热|陶瓷|kiln|thermal/.test(corpus)) {
       return 'chemical_fiber_kiln_plant';
     }
-    if (/antenna|tongyu|天线|微波|macrowifi|光学|激光|radome|雷达/.test(corpus)) {
+    if (/天线|微波|雷达|光学|激光|antenna|radome/.test(corpus)) {
       return 'rf_antenna_anechoic_lab';
     }
-    if (
-      /connector|iot|pos|newcapec|sunway|连接器|收银|硬件|电子|数字化|模组|传感器/.test(
-        corpus,
-      )
-    ) {
+    if (/连接器|收银|硬件|电子|数字化|模组|传感器|connector|pos/.test(corpus)) {
       return 'precision_electronics_smt';
     }
     return UPSTREAM_FALLBACK_CYCLE[indexInStage % UPSTREAM_FALLBACK_CYCLE.length]!;
   }
 
   // Downstream customer / distribution / monetization archetypes
-  if (
-    /ai_customer|anthropic|大模型|超算|算力|colossus|云租户|cloud|datacenter|数据中心/.test(
-      corpus,
-    )
-  ) {
+  if (/大模型|超算|算力|云租户|cloud|datacenter|数据中心/.test(corpus)) {
     return 'ai_supercompute_datacenter_1gw';
   }
-  if (
-    /gov|defense|nasa|ussf|太空军|星盾|starshield|国防|主权|登月/.test(corpus)
-  ) {
+  if (/载人航天|登月|国防|主权|专网|defense|command/.test(corpus)) {
     return 'launch_command_tracking_complex';
   }
-  if (
-    /telco|aviation|t-mobile|airline|美联航|客机|海事|运营商|mno|直连|164/.test(
-      corpus,
-    )
-  ) {
+  if (/客机|海事|运营商|mno|航空|宽带|直连|aviation|telco/.test(corpus)) {
     return 'global_gateway_aviation_terminal';
   }
-  if (/multi_brand|幸运咖|福鹿|鲜啤|现磨咖啡|第二增长/.test(corpus)) {
+  if (/咖啡|鲜啤|第二增长|taproom|coffee/.test(corpus)) {
     return 'dual_brand_coffee_taproom_pavilion';
   }
-  if (/franchise|加盟|门店|零售|终端|store|茶饮|商超/.test(corpus)) {
+  if (/加盟|门店|零售|终端|store|franchise/.test(corpus)) {
     return 'franchise_streetfront_pavilion';
   }
 

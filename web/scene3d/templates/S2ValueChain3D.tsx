@@ -91,6 +91,8 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
 }) => {
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
+  const frameloop = useThree((s) => s.frameloop);
+  const allowCarrierMotion = animateIdle && frameloop === 'always';
 
   const [pinnedEntityId, setPinnedEntityId] = useState<string | null>(null);
   const activeEntityId = hoveredEntityId ?? pinnedEntityId;
@@ -138,10 +140,10 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     };
   }, [board]);
 
-  // High-res 2048×1280 FT Blueprint Site-Plan Ground Deck Texture (dual-skin Studio/Codex)
+  // High-res 2048×1280 FT Blueprint Site-Plan Ground Deck Texture (dual-skin Studio/Codex + Pack stage_band_labels, MIN-7)
   const blueprintDeckTex = useMemo(
-    () => createS2BlueprintDeckTexture(palette),
-    [palette],
+    () => createS2BlueprintDeckTexture(palette, spec.stage_band_labels),
+    [palette, spec.stage_band_labels],
   );
 
   useEffect(() => {
@@ -162,24 +164,14 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     };
   }, [deckPlaneGeo, carrierBodyGeo, hitUnitBoxGeo]);
 
-  // Gentle 22fps demand-invalidation pulse driver when animateIdle is active (keeps frameloop="demand" invariant!)
-  useEffect(() => {
-    if (!animateIdle) return undefined;
-    const timer = window.setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) {
-        invalidate();
-      }
-    }, 45);
-    return () => window.clearInterval(timer);
-  }, [animateIdle, invalidate]);
-
+  // Freeze logistics carriers deterministically at phase=0 on demand frameloop (A-22 pixel determinism, MIN-1!)
   useEffect(() => {
     invalidate();
   }, [activeEntityId, palette, coreHeightScale, blueprintDeckTex, invalidate]);
 
   const boardGroupRef = useRef<THREE.Group | null>(null);
   const carriersGroupRef = useRef<THREE.Group | null>(null);
-  const pulsePhaseRef = useRef<number>(0.24);
+  const pulsePhaseRef = useRef<number>(0);
   const lastProjectionHashRef = useRef<string>('');
 
   const connectedEdgeIds = useMemo(() => {
@@ -210,9 +202,11 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
   );
 
   useFrame((_, delta) => {
-    if (animateIdle) {
+    if (allowCarrierMotion) {
       const clampedDt = Math.min(0.08, delta > 0 ? delta : 0.042);
       pulsePhaseRef.current = (pulsePhaseRef.current + clampedDt * 0.22 * coreHeightScale) % 1;
+    } else {
+      pulsePhaseRef.current = 0;
     }
 
     if (carriersGroupRef.current) {
@@ -224,7 +218,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
       totalCarrierSlots.forEach((slot, idx) => {
         const mesh = children[idx];
         if (!mesh) return;
-        const basePhase = animateIdle ? pulsePhaseRef.current : 0.26;
+        const basePhase = allowCarrierMotion ? pulsePhaseRef.current : 0;
         const t = (basePhase + slot.slotOffset + slot.conduitIndex * 0.137) % 1;
         const pt = slot.conduit.curve.getPointAt(t);
         slot.conduit.curve.getTangentAt(t, tmpTangent);
@@ -368,6 +362,59 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     [shouldSuppressClick, onDrilldown, computeSiteWorldFocus, onSelectEntity],
   );
 
+  // Resolve nearest site in board-local XZ for plinth/deck/conduit hits so S2 hover NEVER falls back to generic catch-all (MAJ-4)
+  const resolveNearestSiteForWorldPoint = useCallback(
+    (
+      worldPt: THREE.Vector3,
+      stageFilter?: 'upstream' | 'midstream_core' | 'downstream',
+    ): PlacedArchitecturalSite | undefined => {
+      const grp = boardGroupRef.current;
+      const candidates = stageFilter
+        ? board.sites.filter((s) => s.entity.stage === stageFilter)
+        : board.sites;
+      if (candidates.length === 0) return board.sites[0];
+      if (!grp) return candidates[0];
+      const lp = grp.worldToLocal(worldPt.clone());
+      let best = candidates[0]!;
+      let bestD2 = Infinity;
+      for (const s of candidates) {
+        const dx = lp.x - s.position[0];
+        const dz = lp.z - s.position[2];
+        const d2 = dx * dx + dz * dz;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          best = s;
+        }
+      }
+      return best;
+    },
+    [board.sites],
+  );
+
+  const siteByIdMap = useMemo(() => {
+    const m = new Map<string, PlacedArchitecturalSite>();
+    for (const s of board.sites) m.set(s.entity.id, s);
+    return m;
+  }, [board.sites]);
+
+  const makeZoneSurfaceHandlers = (
+    stageFilter?: 'upstream' | 'midstream_core' | 'downstream',
+  ) => ({
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      const site = resolveNearestSiteForWorldPoint(e.point, stageFilter);
+      if (site) handleSitePointerOver(e, site);
+    },
+    onPointerMove: (e: ThreeEvent<PointerEvent>) => {
+      const site = resolveNearestSiteForWorldPoint(e.point, stageFilter);
+      if (site) handleSitePointerOver(e, site);
+    },
+    onPointerOut: handleSitePointerOut,
+    onClick: (e: ThreeEvent<MouseEvent>) => {
+      const site = resolveNearestSiteForWorldPoint(e.point, stageFilter);
+      if (site) handleSiteClick(e, site);
+    },
+  });
+
   const cutawayShadowHex = palette.id === 'codex' ? '#D4C9B4' : '#CBD5E1';
   const secondaryRoofHex = palette.id === 'codex' ? '#E2D9C5' : '#E2E8F0';
 
@@ -377,6 +424,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
       rotation={[0, BOARD_YAW_RAD, 0]}
       position={[BOARD_ORIGIN[0], BOARD_ORIGIN[1], BOARD_ORIGIN[2]]}
       scale={BOARD_SCALE}
+      {...makeZoneSurfaceHandlers()}
     >
       {/* 0. High-Res FT Editorial Blueprint Site-Plan Ground Deck (y = 0.005) */}
       {blueprintDeckTex && (
@@ -384,12 +432,13 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           geometry={deckPlaneGeo}
           position={[0, 0.005, 0.14]}
           rotation={[-Math.PI / 2, 0, 0]}
+          {...makeZoneSurfaceHandlers()}
         >
           <meshBasicMaterial map={blueprintDeckTex} transparent depthWrite={false} />
         </mesh>
       )}
 
-      {/* 1. Three Stepped Architectural Zone Plinths */}
+      {/* 1. Three Stepped Architectural Zone Plinths (entity-aware hover/click, MAJ-4) */}
       {board.upstreamPlinthSecondaryGeo && (
         <DraftingMesh
           geometry={board.upstreamPlinthSecondaryGeo}
@@ -397,6 +446,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           outlineHex={palette.outlineInk}
           creaseHex={palette.borderStrong}
           outlineThicknessPx={1.1}
+          {...makeZoneSurfaceHandlers('upstream')}
         />
       )}
       {board.upstreamPlinthShellGeo && (
@@ -406,6 +456,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           outlineHex={palette.outlineInk}
           creaseHex={palette.gridLine}
           outlineThicknessPx={1.2}
+          {...makeZoneSurfaceHandlers('upstream')}
         />
       )}
 
@@ -416,6 +467,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           outlineHex={palette.primary}
           creaseHex={palette.primary}
           outlineThicknessPx={1.25}
+          {...makeZoneSurfaceHandlers('midstream_core')}
         />
       )}
       {board.corePlinthShellGeo && (
@@ -425,6 +477,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           outlineHex={palette.primary}
           creaseHex={palette.primary}
           outlineThicknessPx={1.4}
+          {...makeZoneSurfaceHandlers('midstream_core')}
         />
       )}
 
@@ -435,6 +488,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           outlineHex={palette.outlineInk}
           creaseHex={palette.borderStrong}
           outlineThicknessPx={1.1}
+          {...makeZoneSurfaceHandlers('downstream')}
         />
       )}
       {board.downstreamPlinthShellGeo && (
@@ -444,11 +498,12 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           outlineHex={palette.outlineInk}
           creaseHex={palette.profit}
           outlineThicknessPx={1.2}
+          {...makeZoneSurfaceHandlers('downstream')}
         />
       )}
 
-      {/* Isometric Blueprint Datum Coordinate Grid & Survey Crosshairs on Plinth Decks */}
-      <lineSegments geometry={board.blueprintGridLinesGeo}>
+      {/* Isometric Blueprint Datum Coordinate Grid & Survey Crosshairs on Plinth Decks (non-raycast so clicks/hovers hit entities!) */}
+      <lineSegments geometry={board.blueprintGridLinesGeo} raycast={() => null}>
         <lineBasicMaterial
           color={palette.borderStrong}
           transparent
@@ -464,6 +519,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           outlineHex={palette.primary}
           creaseHex={palette.primary}
           outlineThicknessPx={1.1}
+          {...makeZoneSurfaceHandlers('midstream_core')}
         />
       )}
       {board.trestleAndSkybridgeTrussGeo && (
@@ -474,6 +530,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           creaseHex={palette.creaseInk}
           outline={false}
           creaseAngleDeg={22}
+          {...makeZoneSurfaceHandlers()}
         />
       )}
 
@@ -517,9 +574,27 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
             : c.isTier1
               ? 0.8
               : 0.65;
+        const conduitSite =
+          siteByIdMap.get(c.isCustomerOfftake ? c.edge.to_entity_id : c.edge.from_entity_id) ??
+          siteByIdMap.get(c.edge.from_entity_id);
 
         return (
-          <mesh key={c.edge.id} geometry={c.tubeGeo}>
+          <mesh
+            key={c.edge.id}
+            geometry={c.tubeGeo}
+            userData={
+              conduitSite
+                ? { entityId: conduitSite.entity.id, drillTarget: 'S3' }
+                : undefined
+            }
+            onPointerOver={(e) => {
+              if (conduitSite) handleSitePointerOver(e, conduitSite);
+            }}
+            onPointerOut={handleSitePointerOut}
+            onClick={(e) => {
+              if (conduitSite) handleSiteClick(e, conduitSite);
+            }}
+          >
             <meshBasicMaterial color={baseColor} transparent opacity={opacity} />
           </mesh>
         );
@@ -533,11 +608,24 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
             : false;
           const isDimmed = connectedEdgeIds !== null && !isConnected;
           const color = slot.conduit.isCustomerOfftake ? palette.profit : palette.primary;
+          const carrierSite =
+            siteByIdMap.get(
+              slot.conduit.isCustomerOfftake
+                ? slot.conduit.edge.to_entity_id
+                : slot.conduit.edge.from_entity_id,
+            ) ?? siteByIdMap.get(slot.conduit.edge.from_entity_id);
           return (
             <mesh
               key={slot.key}
               geometry={carrierBodyGeo}
               scale={isConnected ? 1.25 : 1.0}
+              onPointerOver={(e) => {
+                if (carrierSite) handleSitePointerOver(e, carrierSite);
+              }}
+              onPointerOut={handleSitePointerOut}
+              onClick={(e) => {
+                if (carrierSite) handleSiteClick(e, carrierSite);
+              }}
             >
               <meshBasicMaterial
                 color={color}
@@ -596,19 +684,24 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
   const shellFill = isActive ? stageAccentSoft : palette.surfaceBg;
 
   const [hw, hh, hd] = complex.hitBoxSize;
+  const partEvents = {
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => onPointerOver(e, site),
+    onPointerOut,
+    onClick: (e: ThreeEvent<MouseEvent>) => onClick(e, site),
+  };
 
   return (
     <group
       position={[position[0], position[1], position[2]]}
       scale={[scale, yScale, scale]}
+      userData={{ entityId: entity.id, drillTarget: 'S3', stage: entity.stage }}
     >
       <mesh
         geometry={hitUnitBoxGeo}
         position={[0, hh * 0.5, 0]}
         scale={[hw, hh, hd]}
-        onPointerOver={(e) => onPointerOver(e, site)}
-        onPointerOut={onPointerOut}
-        onClick={(e) => onClick(e, site)}
+        userData={{ entityId: entity.id, drillTarget: 'S3', stage: entity.stage }}
+        {...partEvents}
       >
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
@@ -621,6 +714,7 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
           creaseHex={isCore ? palette.primary : palette.creaseInk}
           outlineThicknessPx={outlineWidth}
           opacity={partOpacity}
+          {...partEvents}
         />
       )}
 
@@ -632,6 +726,7 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
           creaseHex={palette.creaseInk}
           outlineThicknessPx={outlineWidth * 0.9}
           opacity={partOpacity}
+          {...partEvents}
         />
       )}
 
@@ -643,6 +738,7 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
           creaseHex={palette.creaseInk}
           outline={false}
           opacity={partOpacity}
+          {...partEvents}
         />
       )}
 
@@ -654,6 +750,7 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
           creaseHex={palette.outlineInk}
           outline={false}
           opacity={partOpacity}
+          {...partEvents}
         />
       )}
 
@@ -665,6 +762,7 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
           creaseHex={stageAccent}
           outline={false}
           opacity={partOpacity}
+          {...partEvents}
         />
       )}
 
@@ -676,6 +774,7 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
           creaseHex={palette.outlineInk}
           outline={false}
           opacity={partOpacity}
+          {...partEvents}
         />
       )}
 
@@ -688,6 +787,7 @@ const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> 
           outline={false}
           creaseAngleDeg={20}
           opacity={partOpacity}
+          {...partEvents}
         />
       )}
     </group>
