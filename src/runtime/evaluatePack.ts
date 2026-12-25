@@ -33,7 +33,7 @@ import {
   TornadoScanResult,
 } from '../engine/sensitivity.js';
 import { cellNumericValue } from '../engine/types.js';
-import { LoadedCompanyPack } from '../schema/loader.js';
+import type { LoadedCompanyPack } from '../schema/browserLoader.js';
 import {
   runSegmentSotpValuation,
   SotpDcfValuationResult,
@@ -78,11 +78,13 @@ export interface CompiledCompanyPack {
   ): FullPackEvaluation;
   runTornadoOnFairValue(
     valveOverrides?: Readonly<Record<string, number>>,
+    tablePeriodOverrides?: Readonly<Record<string, Readonly<Record<string, number>>>>,
   ): TornadoScanResult;
   run5x5OnFairValue(
     xValveId: string,
     yValveId: string,
     valveOverrides?: Readonly<Record<string, number>>,
+    tablePeriodOverrides?: Readonly<Record<string, Readonly<Record<string, number>>>>,
   ): Sensitivity5x5Result;
   getTopCausalPaths(
     valveId: string,
@@ -269,11 +271,12 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
 
   function runTornadoOnFairValue(
     valveOverrides: Readonly<Record<string, number>> = {},
+    tablePeriodOverrides: Readonly<Record<string, Readonly<Record<string, number>>>> = {},
   ): TornadoScanResult {
     return computeReasonableBandTornado(
       pack.model.drivers.valves,
       (ov) => {
-        const c = evaluateCore(ov, {}, sharedScratchWorkspace);
+        const c = evaluateCore(ov, tablePeriodOverrides, sharedScratchWorkspace);
         return c.sotpValuation.fairValuePerShareTradingCell;
       },
       {
@@ -288,6 +291,7 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
     xValveId: string,
     yValveId: string,
     valveOverrides: Readonly<Record<string, number>> = {},
+    tablePeriodOverrides: Readonly<Record<string, Readonly<Record<string, number>>>> = {},
   ): Sensitivity5x5Result {
     const xv = pack.model.drivers.valves.find((v) => v.id === xValveId);
     const yv = pack.model.drivers.valves.find((v) => v.id === yValveId);
@@ -298,7 +302,7 @@ export function compileCompanyPack(pack: LoadedCompanyPack): CompiledCompanyPack
       xv,
       yv,
       (ov) => {
-        const c = evaluateCore(ov, {}, sharedScratchWorkspace);
+        const c = evaluateCore(ov, tablePeriodOverrides, sharedScratchWorkspace);
         return c.sotpValuation.fairValuePerShareTradingCell;
       },
       {

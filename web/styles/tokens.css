@@ -1,0 +1,113 @@
+/* Dual-Skin Semantic Tokens: Modern Blueprint ("studio") × Da Vinci Manuscript ("codex") */
+
+:root,
+[data-theme='studio'] {
+  --paper: #f8fafc;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --sidebar: #ffffff;
+  --subtle: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+
+  /* Four core semantic slots shared across CSS, SVG, and WebGL */
+  --prussian: #0047ab;
+  --prussian-soft: #dbeafe;
+  --verdigris: #15803d;
+  --verdigris-soft: #dcfce7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --ochre: #d97706;
+  --ochre-soft: #fef3c7;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-pill: 999px;
+  --card-border-style: 1px solid var(--border);
+  --shadow-float: 0 10px 28px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+
+  --codex-ornament-opacity: 0;
+  --paper-dot-bg: radial-gradient(rgba(148, 163, 184, 0.22) 0.75px, transparent 0.75px);
+}
+
+[data-theme='codex'] {
+  --paper: #f5f1e8;
+  --surface: #fbf9f4;
+  --surface-elevated: #fdfcf8;
+  --sidebar: #ede7da;
+  --subtle: #e7dfd0;
+  --border: #c8bea8;
+  --border-strong: #9e9076;
+
+  --ink: #1e1b16;
+  --ink-secondary: #3d372e;
+  --ink-muted: #6b6254;
+
+  --prussian: #1d4e68;
+  --prussian-soft: #dce6ec;
+  --verdigris: #1f6350;
+  --verdigris-soft: #d7e8e2;
+  --danger: #b42318;
+  --danger-soft: #f3dcd9;
+  --ochre: #9a6b2f;
+  --ochre-soft: #efe4d1;
+
+  --radius-card: 0px;
+  --radius-control: 0px;
+  --radius-pill: 2px;
+  --card-border-style: 1px solid var(--border);
+  --shadow-float: 0 10px 26px -8px rgba(30, 27, 22, 0.18), 0 0 0 1px #c8bea8;
+
+  --font-heading: 'Noto Serif SC', 'Songti SC', 'Georgia', 'Times New Roman', serif;
+  --codex-ornament-opacity: 1;
+  --paper-dot-bg: radial-gradient(rgba(120, 104, 78, 0.22) 0.8px, transparent 0.8px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Mandatory tabular monospace numbers across all metrics, sliders, axes & matrices */
+.tabular-nums-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  letter-spacing: -0.015em;
+}
+
+/* Dual-skin decorative copperplate hatch & Vitruvian rings */
+[data-theme='studio'] .hatch-line,
+[data-theme='studio'] .vitruvian-ring {
+  display: none !important;
+}
+
+[data-theme='codex'] .codex-double-frame {
+  box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--border);
+}

@@ -65,6 +65,11 @@
   },
   "s2_value_chain": {
     "template_id": "ft_isometric_supply_chain_3d",
+    "stage_band_labels": {
+      "upstream": "上游航空航天材料与元器件",
+      "midstream": "全栈垂直整合智造中枢",
+      "downstream": "下游发射·星链与算力变现"
+    },
     "entities": [
       {
         "id": "ent_stmicro",
@@ -76,6 +81,7 @@
         "contract_or_share_detail": "累计交付超千万套用户终端相控阵 RF 芯片组",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_rf_silicon",
+        "facility_archetype": "semiconductor_cleanroom_fab",
         "evidence_confidence": {
           "level": "high",
           "score": 0.9,
@@ -94,6 +100,7 @@
         "contract_or_share_detail": "支撑猎鹰整流罩超 15 次海上回收抗冲击结构",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_carbon_composite",
+        "facility_archetype": "composite_autoclave_plant",
         "evidence_confidence": {
           "level": "high",
           "score": 0.88,
@@ -112,6 +119,7 @@
         "contract_or_share_detail": "投资 $1.553 亿在美建特种合金厂配套商业航天",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_superalloy",
+        "facility_archetype": "metallurgic_foundry_tankfarm",
         "evidence_confidence": {
           "level": "high",
           "score": 0.89,
@@ -130,6 +138,7 @@
         "contract_or_share_detail": "2022 年起连续多年独家供应地面接收终端精密连接构件",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_cn_connector",
+        "facility_archetype": "precision_electronics_smt",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.94,
@@ -148,6 +157,7 @@
         "contract_or_share_detail": "2020 年起向 SpaceX 持续供应航空航天级高硅氧隔热棉",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_cn_thermal",
+        "facility_archetype": "chemical_fiber_kiln_plant",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.93,
@@ -166,6 +176,7 @@
         "contract_or_share_detail": "通过 SpaceX 接口认证测试并获批量订单交付",
         "leader_line_dock_side": "left",
         "anchor_slot_id": "up_cn_antenna",
+        "facility_archetype": "rf_antenna_anechoic_lab",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.91,
@@ -184,6 +195,7 @@
         "contract_or_share_detail": "四大发射场 + 3 艘无人回收船 + 1.7GW+ 超算中心一体化闭环",
         "leader_line_dock_side": "top",
         "anchor_slot_id": "mid_spacex_hub",
+        "facility_archetype": "aerospace_megabay_campus",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.99,
@@ -201,6 +213,7 @@
         "contract_or_share_detail": "Customer A 占 FY25 营收 20.9% / 26Q3 16.6%",
         "leader_line_dock_side": "right",
         "anchor_slot_id": "down_gov_defense",
+        "facility_archetype": "launch_command_tracking_complex",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.99,
@@ -218,6 +231,7 @@
         "contract_or_share_detail": "占 2026Q3 集团单季营收 34.5%（月付 ~$1.25B，含 90 天解约权）",
         "leader_line_dock_side": "right",
         "anchor_slot_id": "down_ai_customer_b",
+        "facility_archetype": "ai_supercompute_datacenter_1gw",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.98,
@@ -236,6 +250,7 @@
         "contract_or_share_detail": "支撑 1,360 万家庭宽带与 2,200 万月活移动直连终端",
         "leader_line_dock_side": "right",
         "anchor_slot_id": "down_telco_aviation",
+        "facility_archetype": "global_gateway_aviation_terminal",
         "evidence_confidence": {
           "level": "verified",
           "score": 0.96,
@@ -436,7 +451,25 @@
           "tag": "industry"
         },
         "annual_volume_note": "累计 11 次综合试飞，筷子夹回收验证",
-        "moat_differentiation_note": "100% 一二级不锈钢全复用 + 39 台猛禽 3，一箭 60 颗 V3 星"
+        "moat_differentiation_note": "100% 一二级不锈钢全复用 + 39 台猛禽 3，一箭 60 颗 V3 星",
+        "cad_profile": {
+          "short_header": "STARSHIP V3",
+          "fairing_profile": "integrated_ogive",
+          "core_diameter_m": 9.0,
+          "fairing_diameter_m": 9.0,
+          "core_count": 1,
+          "strap_on_boosters": 0,
+          "aero_surface": "delta_flaps",
+          "grid_fins": 4,
+          "landing_gear": "tower_catch",
+          "engine_bell_count": 33,
+          "hull_finish": "machined_steel",
+          "tps_half_shell": true,
+          "hot_stage_truss": true,
+          "launch_tower": true,
+          "loupe_title": "DETAIL A · 33x RAPTOR 3 & HOT-STAGE",
+          "loupe_subtitle": "9.0m 304L SKIRT · WAFFLE GRID FINS · 100% REUSE"
+        }
       },
       {
         "id": "peer_new_glenn",
@@ -467,7 +500,22 @@
           "tag": "industry"
         },
         "annual_volume_note": "2025 年 2 次试飞爬坡",
-        "moat_differentiation_note": "一级与整流罩可回收，配套 Amazon Kuiper 星座"
+        "moat_differentiation_note": "一级与整流罩可回收，配套 Amazon Kuiper 星座",
+        "cad_profile": {
+          "short_header": "NEW GLENN",
+          "fairing_profile": "bulbous_ogive",
+          "core_diameter_m": 7.0,
+          "fairing_diameter_m": 7.5,
+          "core_count": 1,
+          "strap_on_boosters": 0,
+          "aero_surface": "swept_strakes",
+          "grid_fins": 0,
+          "landing_gear": "stowed_pods",
+          "engine_bell_count": 7,
+          "hull_finish": "anodized",
+          "loupe_title": "DETAIL · NEW GLENN 7x BE-4 & STRAKES",
+          "loupe_subtitle": "7.0m GS1 SKIRT · AFT WING CHINES · 6 LEG PODS"
+        }
       },
       {
         "id": "peer_falcon_heavy",
@@ -499,7 +547,22 @@
           "tag": "industry"
         },
         "annual_volume_note": "累计 11 发 100% 成功率",
-        "moat_differentiation_note": "三芯一级并联复用，高轨国防与深空主力"
+        "moat_differentiation_note": "三芯一级并联复用，高轨国防与深空主力",
+        "cad_profile": {
+          "short_header": "FALCON HEAVY",
+          "fairing_profile": "hammerhead_ogive",
+          "core_diameter_m": 3.66,
+          "fairing_diameter_m": 5.24,
+          "core_count": 3,
+          "strap_on_boosters": 0,
+          "aero_surface": "none",
+          "grid_fins": 4,
+          "landing_gear": "folded_aframe",
+          "engine_bell_count": 27,
+          "hull_finish": "anodized",
+          "loupe_title": "DETAIL · FALCON HEAVY OCTAWEB & STRUTS",
+          "loupe_subtitle": "27x MERLIN 1D · CARBON A-LEGS · 3-CORE STRUTS"
+        }
       },
       {
         "id": "peer_falcon_9",
@@ -531,7 +594,22 @@
           "tag": "industry"
         },
         "annual_volume_note": "2025 年 165 发（占全球入轨质量 >80%）",
-        "moat_differentiation_note": "单枚最高复用 34 次，边际现金成本 $15M vs 报价 $74M"
+        "moat_differentiation_note": "单枚最高复用 34 次，边际现金成本 $15M vs 报价 $74M",
+        "cad_profile": {
+          "short_header": "FALCON 9 B5",
+          "fairing_profile": "hammerhead_ogive",
+          "core_diameter_m": 3.66,
+          "fairing_diameter_m": 5.24,
+          "core_count": 1,
+          "strap_on_boosters": 0,
+          "aero_surface": "none",
+          "grid_fins": 4,
+          "landing_gear": "folded_aframe",
+          "engine_bell_count": 9,
+          "hull_finish": "anodized",
+          "loupe_title": "DETAIL · FALCON 9 OCTAWEB & A-FRAME LEGS",
+          "loupe_subtitle": "9x MERLIN 1D · CARBON A-LEGS · TITANIUM GRID FIN"
+        }
       },
       {
         "id": "peer_zhuque_3",
@@ -562,7 +640,22 @@
           "tag": "industry"
         },
         "annual_volume_note": "2026-08 完成一级陆上回收试验",
-        "moat_differentiation_note": "中国民商液氧甲烷不锈钢复用先驱"
+        "moat_differentiation_note": "中国民商液氧甲烷不锈钢复用先驱",
+        "cad_profile": {
+          "short_header": "朱雀三号 ZQ-3",
+          "fairing_profile": "hammerhead_ogive",
+          "core_diameter_m": 4.5,
+          "fairing_diameter_m": 5.2,
+          "core_count": 1,
+          "strap_on_boosters": 0,
+          "aero_surface": "chines",
+          "grid_fins": 4,
+          "landing_gear": "folded_aframe",
+          "engine_bell_count": 9,
+          "hull_finish": "machined_steel",
+          "loupe_title": "DETAIL · ZQ-3 9x TQ-12A METHALOX SKIRT",
+          "loupe_subtitle": "4.5m STAINLESS HULL · CHINE STRAKES · GRID FINS"
+        }
       },
       {
         "id": "peer_vulcan",
@@ -593,7 +686,22 @@
           "tag": "industry"
         },
         "annual_volume_note": "低频政府国防定制发射",
-        "moat_differentiation_note": "一次性报废构型（红色斜纹双编码），单位硬件成本高企"
+        "moat_differentiation_note": "一次性报废构型（红色斜纹双编码），单位硬件成本高企",
+        "cad_profile": {
+          "short_header": "VULCAN VC4",
+          "fairing_profile": "biconic_ogive",
+          "core_diameter_m": 5.4,
+          "fairing_diameter_m": 5.5,
+          "core_count": 1,
+          "strap_on_boosters": 4,
+          "aero_surface": "none",
+          "grid_fins": 0,
+          "landing_gear": "none",
+          "engine_bell_count": 2,
+          "hull_finish": "anodized",
+          "loupe_title": "DETAIL · VULCAN 2x BE-4 + 4x GEM-63XL",
+          "loupe_subtitle": "100% EXPENDABLE HATCHED CORE · CANTED SRB NOZZLES"
+        }
       },
       {
         "id": "peer_rocket_lab",
@@ -625,7 +733,27 @@
           "tag": "industry"
         },
         "annual_volume_note": "Electron 2025 年 21 发全球第二；Neutron 碳纤维复用箭",
-        "moat_differentiation_note": "小火箭专车高频发射 + 并购全栈空间系统"
+        "moat_differentiation_note": "小火箭专车高频发射 + 并购全栈空间系统",
+        "cad_profile": {
+          "short_header": "NEUTRON+18m",
+          "fairing_profile": "tapered_clamshell",
+          "core_diameter_m": 7.0,
+          "fairing_diameter_m": 4.7,
+          "core_count": 1,
+          "strap_on_boosters": 0,
+          "aero_surface": "none",
+          "grid_fins": 0,
+          "landing_gear": "delta_legs",
+          "engine_bell_count": 9,
+          "hull_finish": "anodized",
+          "companion_vehicle": {
+            "label": "Electron 18m",
+            "height_m": 18.0,
+            "diameter_m": 1.24
+          },
+          "loupe_title": "DETAIL · NEUTRON 7m BASE & 9x ARCHIMEDES",
+          "loupe_subtitle": "TAPERED CARBON HULL · 4 WIDE DELTA LANDING LEGS"
+        }
       }
     ],
     "visual_bindings": []
@@ -660,25 +788,65 @@
         "hotspot_id": "hs_booster_ring",
         "label": "猎鹰/星舰单发解剖",
         "target_s6_capsule_id": "cap_falcon_starship",
-        "anchor_part_id": "stage1_merlin_octaweb"
+        "anchor_part_id": "stage1_merlin_octaweb",
+        "station_archetype": "launch_catch_conveyor",
+        "pill_offset_uv": [
+          -0.125,
+          0.175
+        ],
+        "leader_target_offset_3d": [
+          0,
+          0.25,
+          0
+        ]
       },
       {
         "hotspot_id": "hs_constellation_pool",
         "label": "单颗星链全周期账本",
         "target_s6_capsule_id": "cap_starlink_sat",
-        "anchor_part_id": "sat_phased_array"
+        "anchor_part_id": "sat_phased_array",
+        "station_archetype": "orbital_dispenser_rack",
+        "pill_offset_uv": [
+          0.035,
+          -0.14
+        ],
+        "leader_target_offset_3d": [
+          0,
+          0.12,
+          0
+        ]
       },
       {
         "hotspot_id": "hs_raptor_bay",
         "label": "猛禽 3 发动机心脏内剖",
         "target_s6_capsule_id": "cap_raptor_engine",
-        "anchor_part_id": "raptor_ffsc_chamber"
+        "anchor_part_id": "raptor_ffsc_chamber",
+        "station_archetype": "engine_test_cell",
+        "pill_offset_uv": [
+          -0.015,
+          -0.155
+        ],
+        "leader_target_offset_3d": [
+          0,
+          0.47,
+          0
+        ]
       },
       {
         "hotspot_id": "hs_colossus_cluster",
         "label": "1 GW AI 超算中心剖面",
         "target_s6_capsule_id": "cap_ai_1gw_cluster",
-        "anchor_part_id": "ai_gb300_liquid_rack"
+        "anchor_part_id": "ai_gb300_liquid_rack",
+        "station_archetype": "liquid_ai_compute_hall",
+        "pill_offset_uv": [
+          0.045,
+          0.195
+        ],
+        "leader_target_offset_3d": [
+          -0.1,
+          -0.45,
+          -0.05
+        ]
       }
     ],
     "visual_bindings": [
@@ -718,6 +886,7 @@
         "capsule_id": "cap_falcon_starship",
         "title": "猎鹰 9 / 星舰单发轴测爆炸剖面",
         "subtitle": "一级 34 次复用摊销 vs 二级一次性消耗与外部 $74M 报价毛利账本",
+        "cost_display_unit": "$M",
         "master_exploded_sheet_asset": "assets/spacex/s6_falcon9_exploded_master.png",
         "expected_connected_components": 4,
         "explode_principal_axis_deg": 30,
@@ -732,39 +901,39 @@
             "keypoint_id": "kp_octaweb_tail",
             "label": "九机尾段中心",
             "proxy_pos_3d": [
-              -18.5,
-              0,
-              0
+              -5.7866,
+              -0.8,
+              -0.5238
             ],
             "master_uv_2d": [
               0.18,
-              0.78
+              0.7
             ]
           },
           {
             "keypoint_id": "kp_interstage_ring",
             "label": "级间段钛栅格翼环",
             "proxy_pos_3d": [
-              4.2,
-              0,
-              0
+              -3.5349,
+              0.5,
+              -0.5238
             ],
             "master_uv_2d": [
-              0.54,
-              0.48
+              0.5,
+              0.5152
             ]
           },
           {
             "keypoint_id": "kp_fairing_nose",
             "label": "碳纤维整流罩鼻锥",
             "proxy_pos_3d": [
-              19.8,
-              0,
-              0
+              -1.2832,
+              1.8,
+              -0.5238
             ],
             "master_uv_2d": [
-              0.85,
-              0.21
+              0.82,
+              0.3305
             ]
           }
         ],
@@ -779,14 +948,15 @@
             "label": "一级铝锂贮箱 + 9 台 Merlin 1D（可复用）",
             "depth_sort_order": 0,
             "explode_offset_uv": [
-              -0.14,
-              0.08
+              -0.13,
+              0.075
             ],
             "leader_anchor_uv": [
-              0.22,
-              0.74
+              0.344,
+              0.59
             ],
             "outline": true,
+            "illustration_kind": "rocket_stage1_booster",
             "bom_cost_dsl_expression": "(d_f9_marginal_ops_cost_m * 2.0) / d_booster_max_reuses",
             "reusable_tag": "reusable",
             "supplier_entity_ids": [
@@ -799,14 +969,15 @@
             "label": "级间段、着陆腿与海上翻修整备",
             "depth_sort_order": 1,
             "explode_offset_uv": [
-              -0.04,
-              0.02
+              -0.043,
+              0.025
             ],
             "leader_anchor_uv": [
-              0.46,
-              0.55
+              0.465,
+              0.52
             ],
             "outline": false,
+            "illustration_kind": "rocket_interstage_grid_fins",
             "bom_cost_dsl_expression": "d_f9_marginal_ops_cost_m * (5.0 / 15.0)",
             "reusable_tag": "recurring",
             "supplier_entity_ids": [
@@ -818,14 +989,15 @@
             "label": "二级箭体 + 真空梅林发动机（单次消耗占边际成本 66.7%）",
             "depth_sort_order": 2,
             "explode_offset_uv": [
-              0.06,
-              -0.04
+              0.043,
+              -0.025
             ],
             "leader_anchor_uv": [
-              0.64,
-              0.39
+              0.569,
+              0.46
             ],
             "outline": true,
+            "illustration_kind": "rocket_stage2_vacuum_expendable",
             "bom_cost_dsl_expression": "d_f9_marginal_ops_cost_m * (10.0 / 15.0)",
             "reusable_tag": "expendable",
             "supplier_entity_ids": [
@@ -837,14 +1009,15 @@
             "label": "碳纤维双瓣整流罩（海上打捞复用）",
             "depth_sort_order": 3,
             "explode_offset_uv": [
-              0.15,
-              -0.09
+              0.139,
+              -0.08
             ],
             "leader_anchor_uv": [
-              0.81,
-              0.25
+              0.665,
+              0.405
             ],
             "outline": true,
+            "illustration_kind": "rocket_composite_fairing",
             "bom_cost_dsl_expression": "(d_f9_marginal_ops_cost_m / 3.0) / min(d_booster_max_reuses, 15)",
             "reusable_tag": "reusable",
             "supplier_entity_ids": [
@@ -869,9 +1042,10 @@
         "capsule_id": "cap_starlink_sat",
         "title": "单颗 Starlink V2/V3 卫星全周期产投剖面",
         "subtitle": "硅基相控阵 + 激光星间链路 + 霍尔推进与 5 年在轨回本账本",
+        "cost_display_unit": "$M",
         "master_exploded_sheet_asset": "assets/spacex/s6_starlink_sat_exploded_master.png",
         "expected_connected_components": 3,
-        "explode_principal_axis_deg": 28,
+        "explode_principal_axis_deg": 35,
         "bbox_norm": [
           0.1,
           0.12,
@@ -883,39 +1057,39 @@
             "keypoint_id": "kp_sat_chassis",
             "label": "平板卫星底盘中心",
             "proxy_pos_3d": [
-              0,
-              0,
-              0
+              -0.0968,
+              -0.17,
+              -0.6329
             ],
             "master_uv_2d": [
-              0.42,
-              0.62
+              0.22,
+              0.7
             ]
           },
           {
             "keypoint_id": "kp_laser_isl",
             "label": "光学激光星间链路塔",
             "proxy_pos_3d": [
-              0.8,
-              0.6,
-              0.2
+              1.876,
+              1,
+              -0.6329
             ],
             "master_uv_2d": [
-              0.52,
-              0.46
+              0.5,
+              0.5039
             ]
           },
           {
             "keypoint_id": "kp_solar_wing_tip",
             "label": "卷迭式太阳翼顶端",
             "proxy_pos_3d": [
-              3.6,
-              1.8,
-              0
+              3.8488,
+              2.17,
+              -0.6329
             ],
             "master_uv_2d": [
-              0.82,
-              0.24
+              0.78,
+              0.3079
             ]
           }
         ],
@@ -929,14 +1103,15 @@
             "label": "Ku/Ka/E 相控阵 T/R 天线与自研基带 ASIC",
             "depth_sort_order": 0,
             "explode_offset_uv": [
-              -0.08,
-              0.06
+              -0.147,
+              0.103
             ],
             "leader_anchor_uv": [
-              0.36,
-              0.66
+              0.42,
+              0.56
             ],
             "outline": true,
+            "illustration_kind": "satellite_phased_array_deck",
             "bom_cost_dsl_expression": "d_sat_unit_mfg_cost_m * 0.55",
             "reusable_tag": "capex",
             "supplier_entity_ids": [
@@ -949,14 +1124,15 @@
             "label": "真空激光星间链路 (ISL) 与氩气霍尔电推底盘",
             "depth_sort_order": 1,
             "explode_offset_uv": [
-              0.02,
-              -0.02
+              0,
+              0
             ],
             "leader_anchor_uv": [
-              0.52,
-              0.48
+              0.5,
+              0.5
             ],
             "outline": true,
+            "illustration_kind": "satellite_avionics_laser_bus",
             "bom_cost_dsl_expression": "d_sat_unit_mfg_cost_m * 0.45",
             "reusable_tag": "capex",
             "supplier_entity_ids": [
@@ -968,14 +1144,15 @@
             "label": "内部火箭入轨资本化发射分摊",
             "depth_sort_order": 2,
             "explode_offset_uv": [
-              0.12,
-              -0.08
+              0.147,
+              -0.103
             ],
             "leader_anchor_uv": [
-              0.76,
-              0.28
+              0.58,
+              0.44
             ],
             "outline": false,
+            "illustration_kind": "satellite_solar_wing_rail",
             "bom_cost_dsl_expression": "internal_launch_cost_per_sat_m",
             "reusable_tag": "capex",
             "supplier_entity_ids": [
@@ -1000,9 +1177,10 @@
         "capsule_id": "cap_raptor_engine",
         "title": "单台 Raptor 3 全流量分级燃烧发动机心脏剖面",
         "subtitle": "3D 打印隐藏式再生冷却流道如何把单台造价压向 $0.5M（×39 台乘数效应）",
+        "cost_display_unit": "$M",
         "master_exploded_sheet_asset": "assets/spacex/s6_raptor3_exploded_master.png",
         "expected_connected_components": 3,
-        "explode_principal_axis_deg": -60,
+        "explode_principal_axis_deg": -90,
         "bbox_norm": [
           0.18,
           0.08,
@@ -1014,12 +1192,12 @@
             "keypoint_id": "kp_preburner_top",
             "label": "富氧/富燃双预燃室顶法兰",
             "proxy_pos_3d": [
-              0,
-              1.5,
-              0
+              -2.3807,
+              2.35,
+              -2.8535
             ],
             "master_uv_2d": [
-              0.48,
+              0.5,
               0.18
             ]
           },
@@ -1027,9 +1205,9 @@
             "keypoint_id": "kp_throat_mid",
             "label": "35MPa 主燃烧室喉部",
             "proxy_pos_3d": [
-              0,
-              0.1,
-              0
+              -2.3807,
+              0.25,
+              -2.8535
             ],
             "master_uv_2d": [
               0.5,
@@ -1040,13 +1218,13 @@
             "keypoint_id": "kp_nozzle_exit",
             "label": "再生冷却喷管出口缘",
             "proxy_pos_3d": [
-              0,
-              -1.6,
-              0
+              -2.3807,
+              -1.85,
+              -2.8535
             ],
             "master_uv_2d": [
-              0.52,
-              0.84
+              0.5,
+              0.82
             ]
           }
         ],
@@ -1062,13 +1240,14 @@
             "depth_sort_order": 0,
             "explode_offset_uv": [
               0,
-              -0.1
+              -0.11
             ],
             "leader_anchor_uv": [
-              0.46,
-              0.22
+              0.5,
+              0.31
             ],
             "outline": true,
+            "illustration_kind": "engine_dual_turbopumps",
             "bom_cost_dsl_expression": "d_raptor_unit_cost_m * 0.46",
             "reusable_tag": "reusable",
             "supplier_entity_ids": [
@@ -1084,10 +1263,11 @@
               0
             ],
             "leader_anchor_uv": [
-              0.48,
-              0.52
+              0.5,
+              0.5
             ],
             "outline": true,
+            "illustration_kind": "engine_regenerative_chamber",
             "bom_cost_dsl_expression": "d_raptor_unit_cost_m * 0.36",
             "reusable_tag": "reusable",
             "supplier_entity_ids": [
@@ -1100,13 +1280,14 @@
             "depth_sort_order": 2,
             "explode_offset_uv": [
               0,
-              0.1
+              0.11
             ],
             "leader_anchor_uv": [
               0.5,
-              0.8
+              0.69
             ],
             "outline": true,
+            "illustration_kind": "engine_bell_nozzle",
             "bom_cost_dsl_expression": "d_raptor_unit_cost_m * 0.18",
             "reusable_tag": "reusable",
             "supplier_entity_ids": [
@@ -1131,9 +1312,10 @@
         "capsule_id": "cap_ai_1gw_cluster",
         "title": "1 GW 超算数据中心 / 轨道 AI1 算力模块剖面",
         "subtitle": "GB200/GB300 液冷机柜、Megapack 电力缓冲与 4 年折旧单位经济模型",
+        "cost_display_unit": "$B",
         "master_exploded_sheet_asset": "assets/spacex/s6_ai_1gw_exploded_master.png",
         "expected_connected_components": 3,
-        "explode_principal_axis_deg": 30,
+        "explode_principal_axis_deg": 31,
         "bbox_norm": [
           0.1,
           0.12,
@@ -1145,39 +1327,39 @@
             "keypoint_id": "kp_gpu_pod",
             "label": "GB300 液冷算力阵列中心",
             "proxy_pos_3d": [
-              0,
-              0,
-              0
+              3.3631,
+              1.3,
+              2.4474
             ],
             "master_uv_2d": [
-              0.48,
-              0.5
+              0.5,
+              0.5038
             ]
           },
           {
             "keypoint_id": "kp_megapack_yard",
             "label": "Megapack 电网稳压阵列",
             "proxy_pos_3d": [
-              -6,
-              0,
-              4
+              1.2031,
+              0.04,
+              3.5274
             ],
             "master_uv_2d": [
               0.24,
-              0.68
+              0.66
             ]
           },
           {
             "keypoint_id": "kp_cooling_radiator",
             "label": "闭式液冷/轨道辐射散热面板",
             "proxy_pos_3d": [
-              6,
-              2,
-              -4
+              5.5231,
+              2.56,
+              1.3674
             ],
             "master_uv_2d": [
               0.76,
-              0.32
+              0.3476
             ]
           }
         ],
@@ -1195,10 +1377,11 @@
               0
             ],
             "leader_anchor_uv": [
-              0.48,
+              0.5,
               0.5
             ],
             "outline": true,
+            "illustration_kind": "datacenter_liquid_gpu_rack",
             "bom_cost_dsl_expression": "1 * d_ai_capex_per_new_gw_b * 0.72",
             "reusable_tag": "capex",
             "supplier_entity_ids": [
@@ -1210,14 +1393,15 @@
             "label": "变电站、燃气轮机与 Megapack 储能系统 (~16% CapEx)",
             "depth_sort_order": 0,
             "explode_offset_uv": [
-              -0.1,
-              0.06
+              -0.154,
+              0.093
             ],
             "leader_anchor_uv": [
-              0.24,
-              0.68
+              0.41,
+              0.55
             ],
             "outline": true,
+            "illustration_kind": "datacenter_power_megapack",
             "bom_cost_dsl_expression": "1 * d_ai_capex_per_new_gw_b * 0.16",
             "reusable_tag": "capex",
             "supplier_entity_ids": [
@@ -1229,14 +1413,15 @@
             "label": "液冷管网与高速星链/光纤骨干回传 (~12% CapEx)",
             "depth_sort_order": 2,
             "explode_offset_uv": [
-              0.1,
-              -0.06
+              0.154,
+              -0.093
             ],
             "leader_anchor_uv": [
-              0.76,
-              0.32
+              0.59,
+              0.45
             ],
             "outline": true,
+            "illustration_kind": "datacenter_thermal_gateway",
             "bom_cost_dsl_expression": "1 * d_ai_capex_per_new_gw_b * 0.12",
             "reusable_tag": "capex",
             "supplier_entity_ids": [

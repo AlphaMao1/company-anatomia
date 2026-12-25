@@ -46,6 +46,22 @@ export const MarketFunnelStageSchema = z
   })
   .strict();
 
+export const S1TerrainZoneSchema = z
+  .object({
+    zone_id: z.string().min(1),
+    code_label: z.string().min(1).optional(),
+    title: z.string().min(1),
+    subtitle: z.string().min(1),
+    stores_visual_prop: z.string().min(1),
+    ceiling_visual_prop: z.string().min(1),
+    accent_tone: z.enum(['amber', 'cobalt', 'emerald']),
+    terrain_archetype: z
+      .enum(['metro_towers', 'township_shophouses', 'overseas_archipelago'])
+      .optional(),
+    unit_label: z.string().min(1).optional(),
+  })
+  .strict();
+
 export const S1MarketSceneSchema = z
   .object({
     template_id: z.enum(['orbital_globe_shells_3d', 'city_tier_density_terrain_3d', 'compute_grid_topology_3d']),
@@ -59,6 +75,7 @@ export const S1MarketSceneSchema = z
     five_axis_boundary: FiveAxisMarketBoundarySchema,
     funnel_stages: z.array(MarketFunnelStageSchema).min(3),
     visual_bindings: z.array(DataVisualBindingSchema).min(1),
+    terrain_zones: z.array(S1TerrainZoneSchema).min(2).max(4).optional(),
   })
   .strict();
 
@@ -71,6 +88,24 @@ export const EvidenceConfidenceSchema = z
   })
   .strict();
 
+export const S2FacilityArchetypeSchema = z.enum([
+  'semiconductor_cleanroom_fab',
+  'composite_autoclave_plant',
+  'metallurgic_foundry_tankfarm',
+  'precision_electronics_smt',
+  'chemical_fiber_kiln_plant',
+  'rf_antenna_anechoic_lab',
+  'agri_orchard_washing_pavilion',
+  'aerospace_megabay_campus',
+  'smart_beverage_megafactory',
+  'cold_chain_logistics_hub',
+  'launch_command_tracking_complex',
+  'ai_supercompute_datacenter_1gw',
+  'global_gateway_aviation_terminal',
+  'franchise_streetfront_pavilion',
+  'dual_brand_coffee_taproom_pavilion',
+]);
+
 export const SupplyChainEntityNodeSchema = z
   .object({
     id: z.string().min(1),
@@ -82,6 +117,7 @@ export const SupplyChainEntityNodeSchema = z
     contract_or_share_detail: z.string().min(1),
     leader_line_dock_side: z.enum(['left', 'right', 'top', 'bottom']),
     anchor_slot_id: z.string().min(1),
+    facility_archetype: S2FacilityArchetypeSchema.optional(),
     evidence_confidence: EvidenceConfidenceSchema,
   })
   .strict();
@@ -121,6 +157,14 @@ export const MarginCaptureComparisonSchema = z
 export const S2ValueChainSceneSchema = z
   .object({
     template_id: z.literal('ft_isometric_supply_chain_3d'),
+    stage_band_labels: z
+      .object({
+        upstream: z.string().min(1),
+        midstream: z.string().min(1),
+        downstream: z.string().min(1),
+      })
+      .strict()
+      .optional(),
     entities: z.array(SupplyChainEntityNodeSchema).min(5),
     edges: z.array(SupplyChainRelationEdgeSchema).min(4),
     margin_capture_comparison: MarginCaptureComparisonSchema,
@@ -129,6 +173,43 @@ export const S2ValueChainSceneSchema = z
   .strict();
 
 // S3 · 同业对比 (Peer Arena) — 1:1 physical metric scale lineup
+export const S3CadProfileSchema = z
+  .object({
+    short_header: z.string().min(1).optional(),
+    fairing_profile: z.enum([
+      'integrated_ogive',
+      'bulbous_ogive',
+      'hammerhead_ogive',
+      'biconic_ogive',
+      'tapered_clamshell',
+    ]),
+    core_diameter_m: z.number().positive(),
+    fairing_diameter_m: z.number().positive(),
+    core_count: z.union([z.literal(1), z.literal(3)]).default(1),
+    strap_on_boosters: z.union([z.literal(0), z.literal(2), z.literal(4)]).default(0),
+    aero_surface: z.enum(['none', 'delta_flaps', 'swept_strakes', 'chines']).default('none'),
+    grid_fins: z.union([z.literal(0), z.literal(4)]).default(0),
+    landing_gear: z
+      .enum(['none', 'folded_aframe', 'delta_legs', 'tower_catch', 'stowed_pods'])
+      .default('none'),
+    engine_bell_count: z.number().int().positive(),
+    hull_finish: z.enum(['machined_steel', 'paper', 'anodized', 'carbon_tps']).default('anodized'),
+    tps_half_shell: z.boolean().optional(),
+    hot_stage_truss: z.boolean().optional(),
+    launch_tower: z.boolean().optional(),
+    companion_vehicle: z
+      .object({
+        label: z.string().min(1),
+        height_m: z.number().positive(),
+        diameter_m: z.number().positive(),
+      })
+      .strict()
+      .optional(),
+    loupe_title: z.string().min(1),
+    loupe_subtitle: z.string().min(1),
+  })
+  .strict();
+
 export const PeerPhysicalArenaEntrySchema = z
   .object({
     id: z.string().min(1),
@@ -143,6 +224,7 @@ export const PeerPhysicalArenaEntrySchema = z
     unit_price_or_cost_value: CellMetadataSchema,
     annual_volume_note: z.string().min(1),
     moat_differentiation_note: z.string().min(1),
+    cad_profile: S3CadProfileSchema.optional(),
   })
   .strict();
 
@@ -176,6 +258,16 @@ export const S4CompanyLedgerSceneSchema = z
   .strict();
 
 // S5 · 规模运转 (Scaling & Turnaround)
+export const S5StationArchetypeSchema = z.enum([
+  'launch_catch_conveyor',
+  'engine_test_cell',
+  'orbital_dispenser_rack',
+  'liquid_ai_compute_hall',
+  'planetary_retail_flywheel',
+  'smart_syrup_megafactory',
+  'cold_chain_asrs_hub',
+]);
+
 export const S5ScalingSceneSchema = z
   .object({
     template_id: z.enum(['fleet_turnaround_and_vintage_pool_3d', 'city_tier_expansion_grid_3d']),
@@ -188,6 +280,11 @@ export const S5ScalingSceneSchema = z
             label: z.string().min(1),
             target_s6_capsule_id: z.string().min(1),
             anchor_part_id: z.string().min(1),
+            station_archetype: S5StationArchetypeSchema.optional(),
+            pill_offset_uv: z.tuple([z.number().finite(), z.number().finite()]).optional(),
+            leader_target_offset_3d: z
+              .tuple([z.number().finite(), z.number().finite(), z.number().finite()])
+              .optional(),
           })
           .strict(),
       )
@@ -206,6 +303,29 @@ export const RegistrationKeypointSchema = z
   })
   .strict();
 
+export const S6IllustrationKindSchema = z.enum([
+  'rocket_stage1_booster',
+  'rocket_interstage_grid_fins',
+  'rocket_stage2_vacuum_expendable',
+  'rocket_composite_fairing',
+  'satellite_phased_array_deck',
+  'satellite_avionics_laser_bus',
+  'satellite_solar_wing_rail',
+  'engine_dual_turbopumps',
+  'engine_regenerative_chamber',
+  'engine_bell_nozzle',
+  'datacenter_power_megapack',
+  'datacenter_liquid_gpu_rack',
+  'datacenter_thermal_gateway',
+  'retail_storefront_awning',
+  'retail_fast_pickup_bar',
+  'retail_cold_room_contrast',
+  'beverage_cup_lid_straw',
+  'beverage_cup_fruit_core',
+  'beverage_cup_base_value',
+  'generic_machined_assembly',
+]);
+
 export const ExplodedPartSpecSchema = z
   .object({
     part_id: z.string().min(1),
@@ -217,6 +337,8 @@ export const ExplodedPartSpecSchema = z
       .boolean()
       .default(true)
       .describe('细微天线/支杆零件可设 outline:false 防止 Inverted-Hull 描边吞没'),
+    illustration_kind: S6IllustrationKindSchema.optional(),
+    cost_unit_display: z.string().min(1).optional(),
     bom_cost_dsl_expression: z.string().min(1),
     reusable_tag: z.enum(['reusable', 'expendable', 'recurring', 'capex']),
     supplier_entity_ids: z.array(z.string().min(1)).default([]),
@@ -228,6 +350,7 @@ export const S6UnitCapsuleSchema = z
     capsule_id: z.string().min(1),
     title: z.string().min(1),
     subtitle: z.string().min(1),
+    cost_display_unit: z.string().min(1).optional(),
     master_exploded_sheet_asset: z.string().min(1),
     expected_connected_components: z.number().int().min(2),
     explode_principal_axis_deg: z.number().min(-180).max(180),
@@ -302,3 +425,12 @@ export const SceneJsonSchema = z
   .strict();
 
 export type SceneJson = z.infer<typeof SceneJsonSchema>;
+export type S1TerrainZone = z.infer<typeof S1TerrainZoneSchema>;
+export type S2FacilityArchetype = z.infer<typeof S2FacilityArchetypeSchema>;
+export type S3CadProfile = z.infer<typeof S3CadProfileSchema>;
+export type PeerPhysicalArenaEntry = z.infer<typeof PeerPhysicalArenaEntrySchema>;
+export type S5StationArchetype = z.infer<typeof S5StationArchetypeSchema>;
+export type S6IllustrationKind = z.infer<typeof S6IllustrationKindSchema>;
+export type RegistrationKeypoint = z.infer<typeof RegistrationKeypointSchema>;
+export type ExplodedPartSpec = z.infer<typeof ExplodedPartSpecSchema>;
+export type S6UnitCapsule = z.infer<typeof S6UnitCapsuleSchema>;

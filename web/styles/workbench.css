@@ -1,0 +1,538 @@
+/* Three-Pane Flagship Workbench Layout & Print-Grade Editorial Craft */
+
+.anatomia-workbench {
+  display: grid;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--paper);
+  transition: grid-template-columns 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anatomia-workbench {
+    transition: none;
+  }
+}
+
+/* Left Rail */
+.left-rail {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: var(--sidebar);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+  z-index: 20;
+}
+
+.left-rail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 8px;
+}
+
+.layer-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.layer-nav-item:hover {
+  background-color: var(--subtle);
+  color: var(--ink);
+}
+
+.layer-nav-item.active {
+  background-color: var(--prussian-soft);
+  border-color: var(--prussian);
+  color: var(--prussian);
+}
+
+.vital-signs-dock {
+  border-top: 1px solid var(--border);
+  padding: 10px;
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vital-card {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background-color: var(--paper);
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.vital-card:hover {
+  border-color: var(--prussian);
+}
+
+/* Center Main Stage */
+.center-main-column {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.top-command-bar {
+  height: 52px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  z-index: 25;
+}
+
+.top-cmd-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.top-cmd-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-cmd-subtitle {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-cmd-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.top-cmd-compact-btn {
+  height: 26px;
+  padding: 0 7px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1760px) {
+  .top-cmd-subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 1360px) {
+  .top-command-bar {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .top-cmd-title {
+    font-size: 13px;
+  }
+
+  .top-cmd-right .cmd-btn {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .top-cmd-compact-btn {
+    height: 25px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .period-pill {
+    height: 24px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .stub-tag {
+    font-size: 9.5px;
+    padding: 0 3px;
+  }
+
+  /* Keep narrow 1280px S3 store plaques zero-truncated without touching template files (A-21) */
+  [data-testid^="mixue-s3-plaque-"] {
+    padding: 4px 5px !important;
+  }
+  [data-testid^="mixue-s3-plaque-"] > div {
+    font-size: 9px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+
+.center-stage-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  position: relative;
+}
+
+/* Paper-transparent hero stage (zero boxed dark card look) */
+.hero-stage-shell {
+  position: relative;
+  width: 100%;
+  min-height: 520px;
+  background-image: var(--paper-dot-bg);
+  background-size: 18px 18px;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.hero-kpis-overlay {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.hero-kpi-buoy {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.hero-kpi-buoy.pulse {
+  border-color: var(--prussian);
+}
+
+.hero-kpi-label {
+  font-size: clamp(10.5px, 0.82vw, 11.5px);
+  font-weight: 500;
+  color: var(--ink-secondary);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.hero-kpi-value {
+  font-size: clamp(14px, 1.32vw, 19px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+/* Below-the-fold plate stream */
+.below-fold-plates {
+  padding: 18px 20px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.anatomy-plate-card {
+  background-color: var(--surface);
+  border: var(--card-border-style);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.anatomy-plate-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.anatomy-plate-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.anatomy-plate-body {
+  padding: 16px;
+  position: relative;
+}
+
+/* Right Resident Sandbox */
+.right-sandbox {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: var(--sidebar);
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+  z-index: 20;
+}
+
+.right-sandbox-collapsed-strip {
+  width: 44px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0;
+  gap: 14px;
+  background-color: var(--sidebar);
+  border-left: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.sandbox-scroll {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 10px 12px 24px;
+}
+
+/* Precision Tables */
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.ledger-table th {
+  text-align: left;
+  padding: 8px 10px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background-color: var(--subtle);
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.ledger-table th.num,
+.ledger-table td.num {
+  text-align: right;
+}
+
+.ledger-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.ledger-table tr.clickable-row {
+  cursor: pointer;
+}
+
+.ledger-table tr.clickable-row:hover td {
+  background-color: var(--subtle);
+}
+
+.ledger-table td.snapshot-divider,
+.ledger-table th.snapshot-divider {
+  border-left: 3px double var(--border-strong);
+  background-color: color-mix(in srgb, var(--subtle) 65%, var(--surface));
+}
+
+.ledger-table td.overridden-cell {
+  background-color: var(--ochre-soft);
+  position: relative;
+}
+
+.ledger-table td.overridden-cell::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 7px 7px 0;
+  border-color: transparent var(--ochre) transparent transparent;
+}
+
+/* Pill & Button Primitives */
+.cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  color: var(--ink-secondary);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 120ms ease;
+}
+
+.cmd-btn:hover:not(:disabled) {
+  border-color: var(--prussian);
+  color: var(--prussian);
+}
+
+.cmd-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.cmd-btn.active {
+  background-color: var(--prussian);
+  border-color: var(--prussian);
+  color: #ffffff;
+}
+
+.period-timeline-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.period-timeline-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.period-pill-group {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--subtle);
+  padding: 2px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.period-pill {
+  height: 25px;
+  padding: 0 6.5px;
+  border: none;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.period-pill:hover {
+  color: var(--ink);
+}
+
+.period-pill.active {
+  background-color: var(--prussian);
+  color: #ffffff;
+}
+
+.period-pill.historical {
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.stub-tag {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.2);
+  border: 1px solid currentColor;
+}
+
+/* Piecewise Valve Track */
+.valve-card {
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  margin-bottom: 7px;
+}
+
+.valve-card.modified {
+  border-color: var(--prussian);
+  background-color: color-mix(in srgb, var(--prussian-soft) 24%, var(--surface));
+}
+
+.piecewise-track-wrap {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.piecewise-band-bg {
+  position: absolute;
+  left: 20%;
+  width: 60%;
+  height: 6px;
+  background-color: color-mix(in srgb, var(--prussian) 15%, var(--subtle));
+  border-left: 1px dashed var(--border-strong);
+  border-right: 1px dashed var(--border-strong);
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+.base-anchor-tick {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  background-color: var(--ink-secondary);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.valve-range-input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--prussian);
+  cursor: pointer;
+  position: relative;
+  z-index: 3;
+}
