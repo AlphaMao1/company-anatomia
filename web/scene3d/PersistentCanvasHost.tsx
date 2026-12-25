@@ -84,14 +84,17 @@ export const PersistentCanvasHost: React.FC = () => {
     activeLayer === 'S2' ||
     activeLayer === 'S3' ||
     activeLayer === 'S5';
-  const isCanvasVisible = is3DLayer || morphState.active;
+  const isMorph3DActive =
+    morphState.active &&
+    (morphState.phase === 'camera_align' || morphState.phase === 'blueprint_grid');
+  const isCanvasVisible = is3DLayer || isMorph3DActive;
 
   // Dynamic frameloop state machine (A-19 & A-23)
   const activeFrameloop: 'always' | 'demand' | 'never' = useMemo(() => {
-    if (tabHidden || !inViewport || (!is3DLayer && !morphState.active)) {
+    if (tabHidden || !inViewport || (!is3DLayer && !isMorph3DActive)) {
       return 'never';
     }
-    if (morphState.active || isDraggingSlider) {
+    if (isMorph3DActive || isDraggingSlider) {
       return 'always';
     }
     if ((activeLayer === 'S1' || activeLayer === 'S5') && !prefersReducedMotion) {
@@ -102,7 +105,7 @@ export const PersistentCanvasHost: React.FC = () => {
     tabHidden,
     inViewport,
     is3DLayer,
-    morphState.active,
+    isMorph3DActive,
     isDraggingSlider,
     activeLayer,
     prefersReducedMotion,
@@ -260,7 +263,7 @@ export const PersistentCanvasHost: React.FC = () => {
         inset: 0,
         opacity: isCanvasVisible ? 1 : 0,
         pointerEvents: isCanvasVisible ? 'auto' : 'none',
-        transition: prefersReducedMotion ? 'none' : 'opacity 160ms ease',
+        transition: prefersReducedMotion || activeLayer === 'S6' ? 'none' : 'opacity 160ms ease',
       }}
     >
       {contextLost && (

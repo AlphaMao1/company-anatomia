@@ -34,6 +34,7 @@ import {
   getS5HotspotWorldAnchor,
 } from '../../src/stage2/s5Anchors.js';
 import { BLUEPRINT_MORPH_TIMELINE } from '../lib/uiPhysics.js';
+import { prewarmCapsuleBitmapBundle } from '../scene25d/proceduralCutawaySheet.js';
 
 export interface WorkbenchHistorySnapshot {
   readonly activePresetId: string;
@@ -989,6 +990,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     };
     const solved = solveCapsuleMatchCut(state.compiledPack, cap.capsule_id, layout)!;
     const { pose, metrics } = solved;
+    // Pre-warm dual-skin OffscreenCanvas & ImageBitmap cache at t=0ms so S6 Frame #1 is 0ms instant (N1)
+    prewarmCapsuleBitmapBundle(cap);
 
     if (options?.reducedMotion) {
       set((s) => ({

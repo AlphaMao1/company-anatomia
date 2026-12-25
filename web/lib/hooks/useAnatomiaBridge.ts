@@ -113,6 +113,9 @@ export function useAnatomiaBridge(): void {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
+        const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
         useWorkbenchStore.getState().escapeBack();
       }
     };

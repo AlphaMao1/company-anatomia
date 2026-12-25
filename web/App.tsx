@@ -29,6 +29,7 @@ export const App: React.FC = () => {
 
   const activeLayer = useWorkbenchStore((s) => s.activeLayer);
   const morphActive = useWorkbenchStore((s) => s.morphState.active);
+  const morphPhase = useWorkbenchStore((s) => s.morphState.phase);
   const leftRailManualCollapsed = useWorkbenchStore((s) => s.leftRailManualCollapsed);
   const rightSandboxCollapsed = useWorkbenchStore((s) => s.rightSandboxCollapsed);
 
@@ -37,12 +38,18 @@ export const App: React.FC = () => {
   const leftWidthPx = effectiveLeftCollapsed ? 60 : 228;
   const rightWidthPx = rightSandboxCollapsed ? 44 : 340;
 
+  // Hand off cleanly at t=340ms (`cutaway_settle`) so 3D canvas never ghosts across the collapsed rail (N1)
+  const isMorph3DActive =
+    morphActive && (morphPhase === 'camera_align' || morphPhase === 'blueprint_grid');
   const is3DStageActive =
     activeLayer === 'S1' ||
     activeLayer === 'S2' ||
     activeLayer === 'S3' ||
     activeLayer === 'S5' ||
-    morphActive;
+    isMorph3DActive;
+
+  // Snap grid columns synchronously on S6 entry/handoff so S6 frame #1 lands pixel-for-pixel at target rect (N1, A-20)
+  const snapGridForS6 = activeLayer === 'S6' || morphActive;
 
   return (
     <div
@@ -50,6 +57,7 @@ export const App: React.FC = () => {
       data-testid="anatomia-workbench-root"
       style={{
         gridTemplateColumns: `${leftWidthPx}px minmax(0, 1fr) ${rightWidthPx}px`,
+        transition: snapGridForS6 ? 'none' : undefined,
       }}
     >
       <LeftNavigationRail collapsed={effectiveLeftCollapsed} />

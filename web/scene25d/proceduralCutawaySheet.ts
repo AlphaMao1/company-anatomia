@@ -1,5 +1,10 @@
 import { ExplodedPartSpec, S6UnitCapsule } from '../../src/schema/scene.js';
+import { S6_MASTER_SHEET_H, S6_MASTER_SHEET_W } from '../../src/stage2/s5Anchors.js';
 import { multiplyBlendHex } from '../lib/colorTokens.js';
+import {
+  ConnectedComponentSliceResult,
+  sliceExplodedMasterSheetByAlpha,
+} from './connectedComponents.js';
 
 /**
  * Museum-grade Isometric Technical Cutaway Master Sheet Generator & OffscreenCanvas Dual-Skin Pre-Cacher
@@ -747,8 +752,84 @@ export interface DualSkinCachedPartBitmap {
   readonly yPx: number;
   readonly widthPx: number;
   readonly heightPx: number;
-  readonly studioSource: ImageBitmap | CanvasLike;
-  readonly codexSource: ImageBitmap | CanvasLike;
+  studioSource: ImageBitmap | CanvasLike;
+  codexSource: ImageBitmap | CanvasLike;
+}
+
+export interface CachedCapsuleBundle {
+  readonly capsuleId: string;
+  readonly sliceResult: ConnectedComponentSliceResult;
+  readonly partBitmaps: Readonly<Record<string, DualSkinCachedPartBitmap>>;
+  /** Pre-cached full-sheet assembled & exploded bitmaps for seamless fallback dual-hotspot rendering (B2) */
+  readonly fallbackAssembledSheet: DualSkinCachedPartBitmap | null;
+  readonly fallbackExplodedSheet: DualSkinCachedPartBitmap | null;
+}
+
+const capsuleBundleCache = new Map<string, CachedCapsuleBundle>();
+
+function makePaperMultipliedCanvas(
+  widthPx: number,
+  heightPx: number,
+  croppedRgba: Uint8ClampedArray,
+  paperRgb: readonly [number, number, number],
+): CanvasLike {
+  const c = createOffscreenOrDomCanvas(widthPx, heightPx);
+  const ctx = get2dCtx(c);
+  const img = ctx.createImageData(widthPx, heightPx);
+  const dst = img.data;
+  for (let i = 0; i < croppedRgba.length; i += 4) {
+    const a = croppedRgba[i + 3]!;
+    if (a === 0) continue;
+    dst[i] = Math.round((croppedRgba[i]! * paperRgb[0]) / 255);
+    dst[i + 1] = Math.round((croppedRgba[i + 1]! * paperRgb[1]) / 255);
+    dst[i + 2] = Math.round((croppedRgba[i + 2]! * paperRgb[2]) / 255);
+    dst[i + 3] = a;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/**
+ * Synchronously pre-computes dual-skin (`studio` #FFFFFF & `codex` #FBF9F4) OffscreenCanvas
+ * bitmaps so S6 Frame #1 paints with ZERO blank frames, then opportunistically upgrades sources
+ * to GPU-backed `ImageBitmap`s in the background (A-12, A-20, N1).
+ */
+export function buildDualSkinPartBitmapSync(
+  partId: string,
+  xPx: number,
+  yPx: number,
+  widthPx: number,
+  heightPx: number,
+  croppedRgba: Uint8ClampedArray,
+): DualSkinCachedPartBitmap {
+  const studioCanvas = makePaperMultipliedCanvas(widthPx, heightPx, croppedRgba, [255, 255, 255]);
+  const codexCanvas = makePaperMultipliedCanvas(widthPx, heightPx, croppedRgba, [251, 249, 244]);
+
+  const record: DualSkinCachedPartBitmap = {
+    partId,
+    xPx,
+    yPx,
+    widthPx,
+    heightPx,
+    studioSource: studioCanvas,
+    codexSource: codexCanvas,
+  };
+
+  if (typeof createImageBitmap === 'function') {
+    Promise.all([
+      createImageBitmap(studioCanvas as ImageBitmapSource),
+      createImageBitmap(codexCanvas as ImageBitmapSource),
+    ])
+      .then(([studioBm, codexBm]) => {
+        record.studioSource = studioBm;
+        record.codexSource = codexBm;
+      })
+      .catch(() => {
+        // OffscreenCanvas/HTMLCanvasElement fallback stays valid
+      });
+  }
+
+  return record;
 }
 
 /**
@@ -763,28 +844,8 @@ export async function buildDualSkinPartBitmap(
   heightPx: number,
   croppedRgba: Uint8ClampedArray,
 ): Promise<DualSkinCachedPartBitmap> {
-  const studioPaper = [255, 255, 255] as const; // #FFFFFF
-  const codexPaper = [251, 249, 244] as const; // #FBF9F4
-
-  const makeThemeCanvas = (paperRgb: readonly [number, number, number]): CanvasLike => {
-    const c = createOffscreenOrDomCanvas(widthPx, heightPx);
-    const ctx = get2dCtx(c);
-    const img = ctx.createImageData(widthPx, heightPx);
-    const dst = img.data;
-    for (let i = 0; i < croppedRgba.length; i += 4) {
-      const a = croppedRgba[i + 3]!;
-      if (a === 0) continue;
-      dst[i] = Math.round((croppedRgba[i]! * paperRgb[0]) / 255);
-      dst[i + 1] = Math.round((croppedRgba[i + 1]! * paperRgb[1]) / 255);
-      dst[i + 2] = Math.round((croppedRgba[i + 2]! * paperRgb[2]) / 255);
-      dst[i + 3] = a;
-    }
-    ctx.putImageData(img, 0, 0);
-    return c;
-  };
-
-  const studioCanvas = makeThemeCanvas(studioPaper);
-  const codexCanvas = makeThemeCanvas(codexPaper);
+  const studioCanvas = makePaperMultipliedCanvas(widthPx, heightPx, croppedRgba, [255, 255, 255]);
+  const codexCanvas = makePaperMultipliedCanvas(widthPx, heightPx, croppedRgba, [251, 249, 244]);
 
   let studioSource: ImageBitmap | CanvasLike = studioCanvas;
   let codexSource: ImageBitmap | CanvasLike = codexCanvas;
@@ -808,6 +869,91 @@ export async function buildDualSkinPartBitmap(
     studioSource,
     codexSource,
   };
+}
+
+/**
+ * Synchronously slices and caches a capsule's dual-skin OffscreenCanvas bundle (both normal
+ * connected-component mode and automatic `fallback_dual_hotspots` mode) so S6 mounts with
+ * zero blank frames (N1, B2).
+ */
+export function getOrCreateCapsuleBundleSync(capsule: S6UnitCapsule): CachedCapsuleBundle {
+  const hit = capsuleBundleCache.get(capsule.capsule_id);
+  if (hit) return hit;
+
+  const { imageData: explodedImg } = renderProceduralExplodedMasterSheet(
+    capsule,
+    S6_MASTER_SHEET_W,
+    S6_MASTER_SHEET_H,
+  );
+  const sliceRes = sliceExplodedMasterSheetByAlpha(
+    explodedImg.data,
+    S6_MASTER_SHEET_W,
+    S6_MASTER_SHEET_H,
+    capsule.parts,
+    capsule.expected_connected_components,
+  );
+
+  const partBitmaps: Record<string, DualSkinCachedPartBitmap> = {};
+  let fallbackAssembledSheet: DualSkinCachedPartBitmap | null = null;
+  let fallbackExplodedSheet: DualSkinCachedPartBitmap | null = null;
+
+  if (sliceRes.mode === 'sliced_components') {
+    for (const comp of Object.values(sliceRes.componentsByPartId)) {
+      partBitmaps[comp.partId] = buildDualSkinPartBitmapSync(
+        comp.partId,
+        comp.bboxPx.minX,
+        comp.bboxPx.minY,
+        comp.bboxPx.width,
+        comp.bboxPx.height,
+        comp.croppedRgba,
+      );
+    }
+  } else {
+    const { imageData: assembledImg } = renderProceduralAssembledSheet(
+      capsule,
+      S6_MASTER_SHEET_W,
+      S6_MASTER_SHEET_H,
+    );
+    fallbackAssembledSheet = buildDualSkinPartBitmapSync(
+      `${capsule.capsule_id}_fallback_assembled`,
+      0,
+      0,
+      S6_MASTER_SHEET_W,
+      S6_MASTER_SHEET_H,
+      assembledImg.data,
+    );
+    fallbackExplodedSheet = buildDualSkinPartBitmapSync(
+      `${capsule.capsule_id}_fallback_exploded`,
+      0,
+      0,
+      S6_MASTER_SHEET_W,
+      S6_MASTER_SHEET_H,
+      explodedImg.data,
+    );
+  }
+
+  const created: CachedCapsuleBundle = {
+    capsuleId: capsule.capsule_id,
+    sliceResult: sliceRes,
+    partBitmaps,
+    fallbackAssembledSheet,
+    fallbackExplodedSheet,
+  };
+  capsuleBundleCache.set(capsule.capsule_id, created);
+  return created;
+}
+
+/**
+ * Pre-warms a capsule's OffscreenCanvas + ImageBitmap cache at morph start (t = 0ms) so by
+ * t = 340ms (`cutaway_settle`), GPU bitmaps are already hot in memory for Frame #1!
+ */
+export function prewarmCapsuleBitmapBundle(capsule: S6UnitCapsule): void {
+  if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') return;
+  try {
+    getOrCreateCapsuleBundleSync(capsule);
+  } catch {
+    // Ignore in non-canvas environments
+  }
 }
 
 /**

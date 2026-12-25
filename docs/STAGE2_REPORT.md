@@ -2,7 +2,7 @@
 
 > **分支**：`gemini/20261225_anatomia_v2_stage2`（基线 `main` @ `3e5cc1e` / `v2.2-stage1-pass`）  
 > **覆盖规范**：`docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md`（`A-01`–`A-23`、`B-01`–`B-04`）、`docs/STAGE2_VISUAL_AND_UX_SPEC.md`、`docs/STAGE2_BACKLOG.md`  
-> **审计闭环**：先后经独立红队 Opus 5.5 两轮审阅（首轮 `VERDICT_8a10811.md` 8 项阻断 `B1`–`B8`；复轮 `VERDICT_e3b81fb.md` 3 项残余阻断 `N1`/`N2`/`N3` 与 4 处报告口径修正），现已逐项彻底闭环并在真实无头 Chrome（`1440×900` 与 `1280×800`）全量实测通过。
+> **审计闭环**：先后经独立红队 Opus 5.5 三轮审阅（首轮 `VERDICT_8a10811.md` 8 项阻断 `B1`–`B8`；复轮 `VERDICT_e3b81fb.md` `N1`/`N2`/`N3` 与报告修正；三轮 `VERDICT_cf61579.md` 指出左栏 180ms 过渡与异步位图加载导致 S6 首帧空白/滑动），现已全部彻底闭环，并附仓内可复跑的真实首帧浏览器回归脚本 `scripts/verify-s6-firstframe.mjs` 在 `1440×900` 与 `1280×800` 下全量实测通过。
 
 ---
 
@@ -14,7 +14,7 @@
 |---|---|---|---|
 | TypeScript 类型检查 | `npm run typecheck` | **PASS**（0 错误） | 0 错误 |
 | 全量单元测试（Stage 1 + Stage 2） | `npm test` | **64 / 64 PASS**（7 套测试，含 `1280/1440/1920` 屏幕像素级 `< 1px` 配准断言、B3/B8 与 BL-01/02/03 负向变异） | 全部通过 |
-| Stage 1 六道核心门禁（`A-13`–`A-18`） | `npm run gate:stage1` | **9,830 条断言 PASS**，耗时 **697.1 ms** | `< 2000 ms` |
+| Stage 1 六道核心门禁（`A-13`–`A-18`） | `npm run gate:stage1` | **9,830 条断言 PASS**，耗时 **781.1 ms** | `< 2000 ms` |
 | Vite 生产构建 | `npm run build` | **PASS**（2,255 模块；`dist/` 零 `node:*` 导入、零凭据） | 0 错误 |
 | Stage 1 估值真值零漂移 | `gate:stage1` + Chrome `window.__anatomia` | **SpaceX**：基线 **`$129.73`** / 联合期望 **`$184.97`**（交互项 `-0.44`）<br>**蜜雪集团**：基线 **`415.31 HKD`** / 联合期望 **`416.72 HKD`**（交互项 `-0.38`） | 与 Stage 1 签发值逐位一致 |
 | 浏览器实测健康度 | Headless Chrome CDP 全链路实测 | `consoleErrors: 0`、`uncaughtExceptions: 0`、`http404Count: 0`、`hasNaNInDom: false` | 零报错、零 404、零 NaN |
@@ -25,7 +25,7 @@
 
 | 编号 | 红队缺陷摘要 | 整改落地与关键文件 | 自动化 & 浏览器实测证据 |
 |---|---|---|---|
-| **B1 / N1** | Match-Cut 配准自证；复轮发现 3D 终帧与 S6 母图分属不同 DOM 容器且各自缩放，屏幕偏差 250–340 px；转场前 220ms `Esc` 无效 | 1. `src/stage2/s5Anchors.ts` 沉淀单一真值布局与坐标变换：`S5_LOCAL_ANCHORS_BY_PART_ID` 与 `S5ScalingPool3D.tsx` 严格共用；`computeS6MasterSheetFitInPane` 与 `computeS6TargetRectIn3DCanvas` 在 `880×620` 统一等比母图坐标下精确对齐 3D `<Canvas>` 终帧与 S6 `s6-cutaway-canvas-pane` 首帧；<br>2. `S6UnitModelStage.tsx` 将顶栏锁定为单行 `44px`（`paddingTop: 10px`, `gap: 10px`），`ExplodedCutawayEngine.tsx` 容器高 `456px`（`y ∈ [116, 572]` 完全落入 3D 画布 `[52, 572]`）并移除独立的 `contentBbox` 差异化缩放，严格与 3D 求解器共用同一母图→屏幕变换；<br>3. `PersistentCanvasHost.tsx` 同步真实 `canvasLayout` 至 `useWorkbenchStore.ts`（消除 `setActiveCapsuleId` 的 `860×520` 硬编码），在 `blueprint_grid` 阶段硬锁定终帧相机姿态并叠加目标配准框；<br>4. 单一 `rAF` 时钟驱动 220ms → 120ms → 110ms，`escapeBack()` 覆盖转场全阶段随时中断回退至 S5 | • `tests/stage2-pipeline.test.ts` 用真实 `THREE.OrthographicCamera` 校验 6 胶囊 × 3 视口（`1280/1440/1920`）屏幕像素误差 `< 1.0 px`、`zoomClamped === false`；200 组随机关键点与 `+90°` 主轴篡改 100% 拦截；<br>• Chrome 实测（`1440×900` 与 `1280×800`，全部 12 组）：3D 终帧 vs S6 实测 DOM 锚点**质心偏差 `0.00 px`、单点最大误差 `0.00–0.01 px`、尺寸比 `1.0000`、屏幕主轴偏差 `0.000°`**；<br>• `Escape` 全阶段中止 14/14 退回 S5 |
+| **B1 / N1** | Match-Cut 配准自证；复轮屏幕偏差 250–340 px；三轮指出左栏 180ms 过渡与异步画布初始化导致 S6 首帧空白/偏移 49–134 px | 1. `src/stage2/s5Anchors.ts` 沉淀单一真值布局与 `880×620` 等比母图坐标变换（`computeS6MasterSheetFitInPane` 与 `computeS6TargetRectIn3DCanvas`），与 `S5ScalingPool3D.tsx` 严格同源；<br>2. `S6UnitModelStage.tsx` 锁定单行 `44px` 顶栏，`ExplodedCutawayEngine.tsx` 固定高 `456px` 并共用同一母图→屏幕变换；<br>3. `web/App.tsx` 在进入/转场 S6 时同步切齐左栏列宽（`transition: none`，仍严格保持 `t = 340 ms` 规范收拢时点），`PersistentCanvasHost.tsx` 在 `cutaway_settle` 瞬时隐藏 3D 宿主消除左移残影；<br>4. `proceduralCutawaySheet.ts` 提供同步 `getOrCreateCapsuleBundleSync` + `t = 0 ms` 预热 `prewarmCapsuleBitmapBundle`，`ExplodedCutawayEngine.tsx` 改用 `useLayoutEffect` 在浏览器首帧合成前完成画布尺寸设置与完整绘制 | • `tests/stage2-pipeline.test.ts` 用真实 `THREE.OrthographicCamera` 校验 6 胶囊 × 3 视口（`1280/1440/1920`）屏幕像素误差 `< 1.0 px`、`zoomClamped === false`；200 组随机关键点与 `+90°` 主轴篡改 100% 拦截；<br>• 仓内 Chrome 逐 rAF 首帧回归 `scripts/verify-s6-firstframe.mjs` 实测（`1440×900` 与 `1280×800`，全部 12 组）：**S6 首个合成帧即非空（`5,608–16,796` 不透明像素，0 空白帧）、画布拉伸比 `1.0000`、3D 宿主残影透明度 `0`、首帧与稳定帧单点最大误差均为 `0.000–0.010 px`、全过程超出 `1 px` 帧数为 `0`**；<br>• `Escape` 全阶段中止 14/14 退回 S5 |
 | **B2** | 降级态（`fallback_dual_hotspots`）画面空白（39 像素）且悬停为空 | `proceduralCutawaySheet.ts` 新增 `renderProceduralAssembledSheet`，`ExplodedCutawayEngine.tsx` 离屏预缓存 `studio`/`codex` 双皮肤合体图与爆炸图 `ImageBitmap` 交叉淡入，并叠加编号热区与 `44px` 半径悬停/点击命中测试，与右侧 BOM 账本及左侧引导线双向联动 | Opus v2 独立注入粘连实测 PASS：不透明像素 1.59–2.41 万，4 热区悬停/点击精准联动 BOM，`studio`/`codex` 切换正常 |
 | **B3** | 龙卷风与 `5×5` 无视表格逐年覆写；低于现价的正股价误显为 `−$145.4` | `evaluatePack.ts`、`sensitivity.worker.ts`、`useSensitivityWorker.ts` 全链路透传 `tablePeriodOverrides`；`ValuationHubStage.tsx` 移除正股价前负号改为「公允价 + 较现价 `±x.x%` + 低于现价 45° 斜纹」，全期被覆写阀标琥珀色 `已被覆写` | Opus v2 实测 PASS：SpaceX `$128.90` / 蜜雪 `HK$405.61` 标题与 `5×5` 中心格精确一致，0 伪负号，低于现价 20 格全带斜纹 |
 | **B4** | 鼠标拖动无法撤销；拖动中「已改动」分组插入导致卡片跳动 138px | `useWorkbenchStore.ts` 按下时压入拖动前历史快照；`RightSandboxPane.tsx` 将 `[已改动阀门]` 固定停靠在置顶组下方并在拖动中冻结排序；全局监听 `Shift` 实现鼠标拖动精调 | Opus v2 实测 PASS：卡片跳动 `0 px`；松手后单次撤销精确复原 `129.7293`；`Shift` 拖动精准落点 `fine_step` |
@@ -35,8 +35,9 @@
 | **B8 / N3** | S6 零件仅占 ~2%、主轴矛盾；复轮发现猛禽与单杯上下缘触及 620px 纸边被裁切 | `browserLoader.ts` 强制校验主轴与 `explode_offset_uv` 夹角 `≤ 5°`；将猛禽 3 与蜜雪单杯零件纵向锚点与比例收拢至纸面安全区内（上限缩放 `≤ 1.06`），保留四边宽裕透明留白同时确保 0% 物理合体咬合 | Chrome 实测 6/6 全绿：全部精确连通域切件（`4/4`、`3/3`×5），0% 真实重叠率 `5.1%–31.6%`，**四边最小纸面留白 `45.4–139.7 px`**（0 裁切、0 与模式丝带重叠） |
 
 ### 顺手关闭的非阻断项
+- **S6 直输框 `Escape` 不冒泡退出 S6**：`RightSandboxPane.tsx` `Escape` 分支补充 `e.stopPropagation()`，`useAnatomiaBridge.ts` 全局 `Escape` 监听跳过 `defaultPrevented` 及 `INPUT/TEXTAREA` 焦点态，实测在 S6 直输框按 `Escape` 仅取消草稿并停留在 `S6`，框外按 `Escape` 正常退回 `S5`。
 - **`window.__anatomia.getState()` 补全 S6 悬停/选中态**：新增只读字段 `hoveredPartId` 与 `selectedPartId`（`web/lib/hooks/useAnatomiaBridge.ts`）。
-- **消除页面加载 404**：在 `index.html` 添加内联 SVG `<link rel="icon">`，实测页面加载 `http404Count === 0`。
+- **消除页面加载 404**：在 `index.html` 添加内联 SVG `<link rel="icon">`，实测页面加载与 7 层切换 `http404Count === 0`。
 - **SpaceX S2 3D 沙盘联动**：`PersistentCanvasHost.tsx` 同步把 `s2_value_chain.margin_capture_comparison.integrated_cost_dsl_expression` 注入 `S2ValueChain3D`，SpaceX 与蜜雪两家 S2 均随沙盘联动。
 - **逐年覆写台全量驱动与着色器预编译**：`ValuationHubStage.tsx` 移除前 12 阀截断，`PersistentCanvasHost.tsx` 挂载时执行 `gl.compile(scene, camera)` 预热。
 
@@ -57,8 +58,8 @@
 
 ### 2. 核心门禁对照表
 
-- **`A-19` 单 WebGL Context & 性能防线**：全站 7 层 × 2 公司切换恒为 **1 个 WebGL Context**；DPR 封顶 `1.5`；`frameloop` 按层/视口/运动偏好动态切换；支持 `webglcontextlost` 恢复；Web Worker 敏感性计算 `< 20 ms`（`< 200 ms` 预算）。
-- **`A-20` Match-Cut 与 `OffscreenCanvas` 双皮肤零重绘**：全部 6 胶囊在 `1440×900` 与 `1280×800` 下实测 3D 终帧 vs S6 2.5D 首帧屏幕质心偏差 `0.00 px`、单点误差 `≤ 0.01 px`、尺寸比 `1.0000`、屏幕主轴误差 `0.000°`；加载期预生成 `studio`/`codex` 双皮肤 `ImageBitmap`，动画期间零实时 CSS `mix-blend-mode`。
+- **`A-19` 单 WebGL Context & 性能防线**：全站 7 层 × 2 公司切换恒为 **1 个 WebGL Context**；DPR 封顶 `1.5`；`frameloop` 按层/视口/运动偏好动态切换；支持 `webglcontextlost` 恢复；Web Worker 敏感性计算实测 `8.1–15 ms`（`< 200 ms` 预算）。
+- **`A-20` Match-Cut 与 `OffscreenCanvas` 双皮肤零重绘**：全部 6 胶囊在 `1440×900` 与 `1280×800` 下经 `scripts/verify-s6-firstframe.mjs` 逐 rAF 实测：**S6 首帧与稳定帧均非空（0 空白帧）、3D 终帧 vs S6 首帧单点最大误差 `0.000–0.010 px`、拉伸比 `1.0000`、全过程超出 `1 px` 帧数为 `0`**；加载期同步生成 `studio`/`codex` 双皮肤 `OffscreenCanvas` 并后台升级为 `ImageBitmap`，动画期间零实时 CSS `mix-blend-mode`。
 - **`A-21` 响应式安全区与引导线**：进入 S6 自动收拢左栏至 `60 px`，实测 `s6-cutaway-canvas-pane` 容器宽在 `1280×800` 为 **`487 px`**（`≥ 360 px`；扣除 `159 px` 左侧引出线车道与 `16 px` 右边距后，右侧净绘图区宽 `310 px`），在 `1440×900` 为 **`647 px`**（扣除 `200 px` 引出线车道与 `16 px` 右边距后，右侧净绘图区宽 `429 px`）；1px 引导线避让右侧 BOM 账本、卡片零重叠。
 - **`A-22` 自动化钩子**：`window.__anatomia` 暴露完整控制与诊断 API（含 `hoveredPartId`/`selectedPartId`），所有核心控件具备稳定 `data-testid`。
 - **`A-23` 视觉可读性与无障碍**：Inverted-Hull 平均法线焊合外轮廓实测 `1.215–1.25 px`、`outline: false` 跳过细件；消耗段/低于现价区均具备 `45°` 红色斜纹双重编码；`prefers-reduced-motion: reduce` 跳过转场动画；支持现代蓝白（`Studio`）与典籍手稿（`Codex`）双皮肤 0ms 切换。
@@ -94,10 +95,11 @@
 # 1. 类型检查 + 全量 64 条单测 + Stage 1 六道门禁 (9,830 断言)
 npm run typecheck && npm test && npm run gate:stage1
 
-# 2. 生产包构建与本地预览
+# 2. 生产包构建、真实首帧 Chrome 回归与本地预览
 npm run build
+node scripts/verify-s6-firstframe.mjs
 npx vite preview --host 127.0.0.1 --port 4173
 ```
 
-- 源码核心新增/重构目录：`src/stage2/`、`src/schema/browserLoader.ts`、`web/`、`tests/stage2-pipeline.test.ts`
-- 红队复验截屏与指标落盘目录（仓库外）：`D:\Project\_dev_relay\20261225_anatomia_v2_stage2\screenshots_v3_remediated\`
+- 源码核心新增/重构目录：`src/stage2/`、`src/schema/browserLoader.ts`、`web/`、`tests/stage2-pipeline.test.ts`、`scripts/verify-s6-firstframe.mjs`
+- 红队复验截屏与指标落盘目录（仓库外）：`D:\Project\_dev_relay\20261225_anatomia_v2_stage2\screenshots_v4_firstframe\`

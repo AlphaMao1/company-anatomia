@@ -819,6 +819,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
               e.currentTarget.blur();
             } else if (e.key === 'Escape') {
               e.preventDefault();
+              e.stopPropagation();
               skipNextBlurCommitRef.current = true;
               updateDraft(null);
               setClampHint(null);
