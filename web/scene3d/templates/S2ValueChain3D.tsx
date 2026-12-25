@@ -1,13 +1,31 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame, useThree } from '@react-three/fiber';
+import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { z } from 'zod';
 import { S2ValueChainSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
 import { LeaderCalloutItem } from '../../components/common/LeaderLineOverlay.js';
+import {
+  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  StageDrilldownRequest,
+  StageHoverTelemetry,
+} from '../interactionContract.js';
 
 type S2SceneSpec = z.infer<typeof S2ValueChainSceneSchema>;
+
+const S2_ROOT_ROT_Y = -0.52;
+const S2_ROOT_POS_Y = -0.4;
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+
+export function s2LocalToWorld(
+  lx: number,
+  ly: number,
+  lz: number,
+): readonly [number, number, number] {
+  const v = new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, S2_ROOT_ROT_Y);
+  return [Number(v.x.toFixed(3)), Number((v.y + S2_ROOT_POS_Y).toFixed(3)), Number(v.z.toFixed(3))];
+}
 
 export interface S2ValueChain3DProps {
   readonly spec: S2SceneSpec;
@@ -17,6 +35,9 @@ export interface S2ValueChain3DProps {
   readonly onHoverEntity: (id: string | null) => void;
   readonly onProjectedCallouts: (items: readonly LeaderCalloutItem[]) => void;
   readonly animateIdle: boolean;
+  readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
+  readonly onDrilldown?: (request: StageDrilldownRequest) => void;
+  readonly shouldSuppressClick?: () => boolean;
 }
 
 /**
@@ -25,7 +46,8 @@ export interface S2ValueChain3DProps {
  *   Downstream Offtake Customers (right terrace) with true orthographic isometric clarity;
  * - Binds live model metrics (`bindings`) to core hall elevation & flow pulse speed;
  * - Draws tier-1 solid & tier-2 dashed conduits (omitting tier-3 reference-only per contract);
- * - Projects exact 3D building rooftop anchor points to normalized 2D viewport UVs for 1px edge-docked leader lines.
+ * - Projects exact 3D building rooftop anchor points to normalized 2D viewport UVs for 1px edge-docked leader lines;
+ * - Supports full raycast hover highlight, industrial aiming reticle + telemetry card, and 1-click optical drilldown to S3.
  */
 export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
   spec,
@@ -35,18 +57,21 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
   onHoverEntity,
   onProjectedCallouts,
   animateIdle,
+  onHoverTelemetry,
+  onDrilldown,
+  shouldSuppressClick,
 }) => {
   // Derive live core hall scale & pulse speed from model bindings (e.g. Mixue goods_gross_margin_pct / SpaceX integrated cost)
   const coreHeightScale = useMemo(() => {
     const vals = Object.values(bindings).filter((v) => Number.isFinite(v) && v > 0);
     if (vals.length === 0) return 1.0;
     const primary = vals[0]!;
-    // Normalize percentage (e.g. 30..45%) or unit cost ($1..5M) into clean [0.75, 1.45] elevation band
     if (primary > 15 && primary <= 100) {
       return Math.min(1.45, Math.max(0.75, 0.55 + (primary / 100) * 1.4));
     }
     return Math.min(1.45, Math.max(0.75, 1.35 - Math.min(0.6, primary * 0.08)));
   }, [bindings]);
+
   const camera = useThree((s) => s.camera);
   const pulseRef = useRef<number>(0);
   const beadsGroupRef = useRef<THREE.Group | null>(null);
@@ -125,6 +150,78 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     beadGeo,
   ]);
 
+  const buildEntityTelemetry = useCallback(
+    (ent: S2SceneSpec['entities'][number]): StageHoverTelemetry | null => {
+      const pos = entityPositions.get(ent.id);
+      if (!pos) return null;
+      const centerY = ent.stage === 'midstream_core' ? pos[1] + 0.78 * coreHeightScale : pos[1] + 0.52;
+      const stageLabel =
+        ent.stage === 'upstream'
+          ? '上游具名供应商'
+          : ent.stage === 'midstream_core'
+            ? '中游垂直整合核心'
+            : '下游战略买方客群';
+      return {
+        id: ent.id,
+        title: ent.ticker_or_code ? `${ent.name} (${ent.ticker_or_code})` : ent.name,
+        subtitle: `${stageLabel} · ${ent.country_or_region}`,
+        metricText: ent.contract_or_share_detail,
+        badgeText: `${ent.evidence_confidence.level.toUpperCase()} ${Math.round(
+          ent.evidence_confidence.score * 100,
+        )}%`,
+        targetLayer: 'S3',
+        drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S2,
+        worldFocusPoint: s2LocalToWorld(pos[0], centerY, pos[2]),
+      };
+    },
+    [entityPositions, coreHeightScale],
+  );
+
+  const handleEntityPointerOver = useCallback(
+    (e: ThreeEvent<PointerEvent>, ent: S2SceneSpec['entities'][number]) => {
+      e.stopPropagation();
+      onHoverEntity(ent.id);
+      const t = buildEntityTelemetry(ent);
+      if (t) onHoverTelemetry?.(t);
+    },
+    [onHoverEntity, buildEntityTelemetry, onHoverTelemetry],
+  );
+
+  const handleEntityPointerOut = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
+      onHoverEntity(null);
+      onHoverTelemetry?.(null);
+    },
+    [onHoverEntity, onHoverTelemetry],
+  );
+
+  const handleEntityClick = useCallback(
+    (e: ThreeEvent<MouseEvent>, ent: S2SceneSpec['entities'][number]) => {
+      e.stopPropagation();
+      if (shouldSuppressClick?.()) return;
+      const pos = entityPositions.get(ent.id);
+      const focus = pos
+        ? s2LocalToWorld(
+            pos[0],
+            ent.stage === 'midstream_core' ? pos[1] + 0.78 * coreHeightScale : pos[1] + 0.52,
+            pos[2],
+          )
+        : ([
+            Number(e.point.x.toFixed(3)),
+            Number(e.point.y.toFixed(3)),
+            Number(e.point.z.toFixed(3)),
+          ] as const);
+      onDrilldown?.({
+        sourceLayer: 'S2',
+        targetLayer: 'S3',
+        worldFocusPoint: focus,
+        entityId: ent.id,
+      });
+    },
+    [shouldSuppressClick, entityPositions, coreHeightScale, onDrilldown],
+  );
+
   useFrame((_, delta) => {
     if (animateIdle && beadsGroupRef.current) {
       pulseRef.current = (pulseRef.current + delta * (0.35 * coreHeightScale)) % 1;
@@ -146,8 +243,9 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     for (const ent of spec.entities) {
       const pos = entityPositions.get(ent.id);
       if (!pos) continue;
-      const roofOffset = ent.stage === 'midstream_core' ? 1.45 : 0.95;
-      tmpVec.set(pos[0], pos[1] + roofOffset, pos[2]);
+      const roofOffset = ent.stage === 'midstream_core' ? 1.45 * coreHeightScale : 0.95;
+      const worldAnchor = s2LocalToWorld(pos[0], pos[1] + roofOffset, pos[2]);
+      tmpVec.set(worldAnchor[0], worldAnchor[1], worldAnchor[2]);
       tmpVec.project(camera);
       const u = (tmpVec.x + 1) * 0.5;
       const v = (1 - tmpVec.y) * 0.5;
@@ -178,8 +276,21 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     }
   });
 
+  const coreEntFallback = useMemo(
+    () => spec.entities.find((e) => e.stage === 'midstream_core') ?? spec.entities[0],
+    [spec.entities],
+  );
+  const upEntFallback = useMemo(
+    () => spec.entities.find((e) => e.stage === 'upstream') ?? coreEntFallback,
+    [spec.entities, coreEntFallback],
+  );
+  const downEntFallback = useMemo(
+    () => spec.entities.find((e) => e.stage === 'downstream') ?? coreEntFallback,
+    [spec.entities, coreEntFallback],
+  );
+
   return (
-    <group rotation={[0, -0.52, 0]} position={[0, -0.4, 0]}>
+    <group rotation={[0, S2_ROOT_ROT_Y, 0]} position={[0, S2_ROOT_POS_Y, 0]}>
       {/* Three Isometric Value-Chain Terraces */}
       <DraftingMesh
         geometry={terraceGeo}
@@ -187,6 +298,9 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         fillHex={palette.surfaceBg}
         outlineHex={palette.outlineInk}
         creaseHex={palette.gridLine}
+        onPointerOver={(e) => upEntFallback && handleEntityPointerOver(e, upEntFallback)}
+        onPointerOut={handleEntityPointerOut}
+        onClick={(e) => upEntFallback && handleEntityClick(e, upEntFallback)}
       />
       <DraftingMesh
         geometry={coreTerraceGeo}
@@ -194,6 +308,9 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         fillHex={palette.primarySoft}
         outlineHex={palette.primary}
         creaseHex={palette.primary}
+        onPointerOver={(e) => coreEntFallback && handleEntityPointerOver(e, coreEntFallback)}
+        onPointerOut={handleEntityPointerOut}
+        onClick={(e) => coreEntFallback && handleEntityClick(e, coreEntFallback)}
       />
       <DraftingMesh
         geometry={terraceGeo}
@@ -201,6 +318,9 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         fillHex={palette.surfaceBg}
         outlineHex={palette.outlineInk}
         creaseHex={palette.gridLine}
+        onPointerOver={(e) => downEntFallback && handleEntityPointerOver(e, downEntFallback)}
+        onPointerOut={handleEntityPointerOut}
+        onClick={(e) => downEntFallback && handleEntityClick(e, downEntFallback)}
       />
 
       {/* Entity Architectural Modules */}
@@ -212,24 +332,28 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         if (ent.stage === 'midstream_core') {
           const hallH = 1.35 * coreHeightScale;
           return (
-            <group key={ent.id} position={pos}>
+            <group
+              key={ent.id}
+              position={pos}
+              onPointerOver={(e) => handleEntityPointerOver(e, ent)}
+              onPointerOut={handleEntityPointerOut}
+              onClick={(e) => handleEntityClick(e, ent)}
+            >
               <DraftingMesh
                 geometry={coreHallGeo}
                 position={[0, hallH * 0.5, 0]}
                 scale={[1, coreHeightScale, 1]}
                 fillHex={isHovered ? palette.primary : palette.surfaceBg}
-                outlineHex={palette.outlineInk}
+                outlineHex={isHovered ? palette.primary : palette.outlineInk}
                 creaseHex={palette.primary}
-                outlineThicknessPx={1.5}
-                onPointerOver={() => onHoverEntity(ent.id)}
-                onPointerOut={() => onHoverEntity(null)}
+                outlineThicknessPx={isHovered ? 2.0 : 1.5}
               />
               {[-0.52, 0, 0.52].map((rz, ri) => (
                 <DraftingMesh
                   key={ri}
                   geometry={coreRoofBayGeo}
                   position={[0, hallH + 0.16, rz]}
-                  fillHex={palette.primary}
+                  fillHex={isHovered ? palette.warning : palette.primary}
                   outlineHex={palette.outlineInk}
                   creaseHex={palette.creaseInk}
                   outline={false}
@@ -241,20 +365,25 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
 
         if (ent.stage === 'upstream') {
           return (
-            <group key={ent.id} position={pos}>
+            <group
+              key={ent.id}
+              position={pos}
+              onPointerOver={(e) => handleEntityPointerOver(e, ent)}
+              onPointerOut={handleEntityPointerOut}
+              onClick={(e) => handleEntityClick(e, ent)}
+            >
               <DraftingMesh
                 geometry={supBuildingGeo}
                 position={[0, 0.41, 0]}
                 fillHex={isHovered ? palette.primarySoft : palette.subtleBg}
-                outlineHex={palette.outlineInk}
+                outlineHex={isHovered ? palette.primary : palette.outlineInk}
                 creaseHex={palette.creaseInk}
-                onPointerOver={() => onHoverEntity(ent.id)}
-                onPointerOut={() => onHoverEntity(null)}
+                outlineThicknessPx={isHovered ? 1.9 : 1.25}
               />
               <DraftingMesh
                 geometry={supSiloGeo}
                 position={[-0.42, 0.62, 0.25]}
-                fillHex={palette.surfaceBg}
+                fillHex={isHovered ? palette.primarySoft : palette.surfaceBg}
                 outlineHex={palette.outlineInk}
                 creaseHex={palette.creaseInk}
                 outline={false}
@@ -264,15 +393,20 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         }
 
         return (
-          <group key={ent.id} position={pos}>
+          <group
+            key={ent.id}
+            position={pos}
+            onPointerOver={(e) => handleEntityPointerOver(e, ent)}
+            onPointerOut={handleEntityPointerOut}
+            onClick={(e) => handleEntityClick(e, ent)}
+          >
             <DraftingMesh
               geometry={custTowerGeo}
               position={[0, 0.52, 0]}
               fillHex={isHovered ? palette.profitSoft : palette.surfaceBg}
-              outlineHex={palette.outlineInk}
+              outlineHex={isHovered ? palette.profit : palette.outlineInk}
               creaseHex={palette.profit}
-              onPointerOver={() => onHoverEntity(ent.id)}
-              onPointerOut={() => onHoverEntity(null)}
+              outlineThicknessPx={isHovered ? 1.9 : 1.25}
             />
           </group>
         );
@@ -292,13 +426,21 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         const eul = new THREE.Euler().setFromQuaternion(quat);
         const isTier1 = edge.relation_strength === 'tier1';
         const isCustomer = edge.relation_type === 'customer_offtake';
+        const linkedEnt =
+          spec.entities.find(
+            (x) => x.id === (isCustomer ? edge.to_entity_id : edge.from_entity_id),
+          ) ?? coreEntFallback;
+
         return (
           <mesh
             key={edge.id}
             position={[mid.x, mid.y, mid.z]}
             rotation={[eul.x, eul.y, eul.z]}
+            onPointerOver={(e) => linkedEnt && handleEntityPointerOver(e, linkedEnt)}
+            onPointerOut={handleEntityPointerOut}
+            onClick={(e) => linkedEnt && handleEntityClick(e, linkedEnt)}
           >
-            <cylinderGeometry args={[isTier1 ? 0.045 : 0.026, isTier1 ? 0.045 : 0.026, len, 8]} />
+            <cylinderGeometry args={[isTier1 ? 0.052 : 0.032, isTier1 ? 0.052 : 0.032, len, 8]} />
             <meshBasicMaterial
               color={isCustomer ? palette.profit : palette.primary}
               transparent

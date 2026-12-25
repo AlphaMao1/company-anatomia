@@ -6,23 +6,32 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import {
   auditMagnitudeAndProvenance,
+  clampTurntableAngles,
   CompanyPackBundleInput,
   compileCompanyPack,
   computeCieDeltaE,
   computeExplodedPartTranslationPx,
   computeS6MasterSheetFitInPane,
   computeS6TargetRectIn3DCanvas,
+  computeTurntableCameraPosition,
+  DRAG_CLICK_THRESHOLD_PX,
   evaluateMatchCutRegistration,
   evaluateSceneDslExpression,
   ExplodedPartSpec,
   GenericSerializableWorkbenchState,
+  getEscapeStepBackLayer,
+  getNextDrilldownLayer,
   getS5HotspotWorldAnchor,
+  interpolateOpticalPushIn,
+  isPointerTravelDrag,
+  isTurntableRotated,
   LEFT_RAIL_COLLAPSED_PX,
   LEFT_RAIL_EXPANDED_PX,
   loadCompanyPack,
   loadCompanyPackFromBundle,
   multiplyBlendHex,
   parseGenericWorkbenchQuery,
+  resolveNearestS5Hotspot,
   runGateA15,
   runGateA16,
   S6_BOM_LEDGER_WIDTH_PX,
@@ -629,5 +638,72 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
       1,
       `Expected strictly 1 persistent <Canvas> across web/, found ${canvasMountCount}`,
     );
+  });
+
+  it('verifies Spatial Drilldown chain, full S6->S1 Esc reverse stack, 5px drag-vs-click guard, turntable identity & S5 3D hotspot matching', () => {
+    // 1. Forward drilldown chain S1 -> S2 -> S3 -> S4 -> S5 -> S6 -> null
+    assert.equal(getNextDrilldownLayer('S1'), 'S2');
+    assert.equal(getNextDrilldownLayer('S2'), 'S3');
+    assert.equal(getNextDrilldownLayer('S3'), 'S4');
+    assert.equal(getNextDrilldownLayer('S4'), 'S5');
+    assert.equal(getNextDrilldownLayer('S5'), 'S6');
+    assert.equal(getNextDrilldownLayer('S6'), null);
+    assert.equal(getNextDrilldownLayer('VALUATION'), null);
+
+    // 2. Full reverse Esc stack S6 -> S5 -> S4 -> S3 -> S2 -> S1 -> null & VALUATION -> lastSpatialLayer
+    assert.equal(getEscapeStepBackLayer('S6'), 'S5');
+    assert.equal(getEscapeStepBackLayer('S5'), 'S4');
+    assert.equal(getEscapeStepBackLayer('S4'), 'S3');
+    assert.equal(getEscapeStepBackLayer('S3'), 'S2');
+    assert.equal(getEscapeStepBackLayer('S2'), 'S1');
+    assert.equal(getEscapeStepBackLayer('S1'), null);
+    assert.equal(getEscapeStepBackLayer('VALUATION', 'S3'), 'S3');
+    assert.equal(getEscapeStepBackLayer('VALUATION', null), 'S6');
+
+    // 3. Drag (> 5px) vs Click (<= 5px) discrimination
+    assert.equal(DRAG_CLICK_THRESHOLD_PX, 5);
+    assert.equal(isPointerTravelDrag(0), false);
+    assert.equal(isPointerTravelDrag(4.99), false);
+    assert.equal(isPointerTravelDrag(5.0), false);
+    assert.equal(isPointerTravelDrag(5.01), true);
+    assert.equal(isPointerTravelDrag(48), true);
+
+    // 4. Turntable camera pose identity at (0, 0) & bounded spherical orbit
+    const defPos = [0, 7.2, 14.8] as const;
+    const defTgt = [0, 0.4, 0] as const;
+    assert.deepEqual(computeTurntableCameraPosition(defPos, defTgt, 0, 0), defPos);
+    assert.equal(isTurntableRotated(0, 0, 1.0), false);
+    assert.equal(isTurntableRotated(0.24, 0, 1.0), true);
+
+    const clampedIso = clampTurntableAngles(3.0, -2.0, { allowWideGlobeOrbit: false });
+    assert.ok(Math.abs(clampedIso.azimuthRad) <= 0.92 + 1e-9);
+    assert.ok(clampedIso.elevationRad >= -0.34 - 1e-9);
+    const orbited = computeTurntableCameraPosition(
+      defPos,
+      defTgt,
+      clampedIso.azimuthRad,
+      clampedIso.elevationRad,
+    );
+    const r0 = Math.hypot(defPos[0] - defTgt[0], defPos[1] - defTgt[1], defPos[2] - defTgt[2]);
+    const r1 = Math.hypot(orbited[0] - defTgt[0], orbited[1] - defTgt[1], orbited[2] - defTgt[2]);
+    assert.ok(Math.abs(r0 - r1) < 1e-6, 'Turntable spherical orbit must preserve camera distance');
+
+    // 5. Optical push-in interpolation
+    const p0 = interpolateOpticalPushIn(defPos, defTgt, 40, [3, 1.2, -1], 0, 1.65);
+    assert.equal(p0.zoom, 40);
+    const p1 = interpolateOpticalPushIn(defPos, defTgt, 40, [3, 1.2, -1], 1, 1.65);
+    assert.ok(Math.abs(p1.zoom - 66) < 1e-6);
+
+    // 6. S5 nearest hotspot world-space resolver maps every hotspot anchor back to itself
+    for (const slug of ['spacex-spcx', 'mixue-02097']) {
+      const pack = loadCompanyPackFromBundle(loadRawBundleFromDisk(join(repoRoot, 'packs', slug)));
+      const hotspots = pack.scene.s5_scaling_bridge.drilldown_hotspots;
+      hotspots.forEach((hs, idx) => {
+        const wAnchor = getS5HotspotWorldAnchor(hs.anchor_part_id, idx, hotspots.length);
+        const resolved = resolveNearestS5Hotspot(wAnchor, hotspots);
+        assert.equal(resolved?.hotspot_id, hs.hotspot_id);
+        assert.equal(resolved?.target_s6_capsule_id, hs.target_s6_capsule_id);
+      });
+    }
   });
 });

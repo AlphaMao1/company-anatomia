@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { scaleLinear } from 'd3-scale';
-import { ShieldAlert, SplitSquareHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ShieldAlert, SplitSquareHorizontal } from 'lucide-react';
 import { cellNumericValue } from '../../src/engine/types.js';
 import {
   BalancedSankeyLink,
@@ -23,6 +23,12 @@ export const S4CompanyLedgerStage: React.FC = () => {
   const s4CarveoutEnabled = useWorkbenchStore((s) => s.s4CarveoutEnabled);
   const setS4CarveoutEnabled = useWorkbenchStore((s) => s.setS4CarveoutEnabled);
   const s3FrozenStripDataUrl = useWorkbenchStore((s) => s.s3FrozenStripDataUrl);
+  const setLayer = useWorkbenchStore((s) => s.setLayer);
+  const escapeBack = useWorkbenchStore((s) => s.escapeBack);
+
+  const handleDrillToS5 = useCallback(() => {
+    setLayer('S5');
+  }, [setLayer]);
 
   const meta = compiledPack.pack.meta;
   const s4Spec = compiledPack.pack.scene.s4_company_ledger;
@@ -242,6 +248,28 @@ export const S4CompanyLedgerStage: React.FC = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="cmd-btn"
+            data-testid="s4-esc-back-btn"
+            onClick={escapeBack}
+            title="按 Esc 退回 03 同业对比"
+          >
+            <ArrowLeft size={13} strokeWidth={1.5} />
+            <span>Esc 返回 03</span>
+          </button>
+
+          <button
+            type="button"
+            className="cmd-btn active"
+            data-testid="s4-drilldown-to-s5-btn"
+            onClick={handleDrillToS5}
+            title="钻取进入 05 规模运转（周转闭环与多资产折旧队列）"
+          >
+            <span>钻取 05 规模运转</span>
+            <ArrowUpRight size={13} strokeWidth={1.5} />
+          </button>
+
           {s4Spec.supports_carveout_toggle && s4Spec.carveout_toggle_labels && (
             <button
               type="button"
@@ -336,13 +364,20 @@ export const S4CompanyLedgerStage: React.FC = () => {
           >
             <div
               style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
                 fontSize: 11,
                 fontWeight: 700,
                 color: 'var(--ink-muted)',
                 marginBottom: 4,
               }}
             >
-              法定合并利润表边界内（严格毛额流向 · 亏损由底部 45° 红斜纹缺口槽注入）
+              <span>法定合并利润表边界内（严格毛额流向 · 亏损由底部 45° 红斜纹缺口槽注入）</span>
+              <span style={{ color: 'var(--prussian)' }}>
+                点击任一分部流带或节点 → 钻取 05 规模运转
+              </span>
             </div>
             <DeterministicBalancedSankeySvg
               layout={sankeyLayout}
@@ -350,6 +385,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
               currency={curr}
               carveoutHighlight={s4CarveoutEnabled}
               compiledPack={compiledPack}
+              onDrillToS5={handleDrillToS5}
             />
           </div>
 
@@ -530,7 +566,9 @@ const DeterministicBalancedSankeySvg: React.FC<{
   readonly currency: string;
   readonly carveoutHighlight: boolean;
   readonly compiledPack: ReturnType<typeof useWorkbenchStore.getState>['compiledPack'];
-}> = ({ layout, scale, currency, carveoutHighlight, compiledPack }) => {
+  readonly onDrillToS5: () => void;
+}> = ({ layout, scale, currency, carveoutHighlight, compiledPack, onDrillToS5 }) => {
+  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const W = 1120;
   const H = 395;
 
@@ -780,22 +818,42 @@ const DeterministicBalancedSankeySvg: React.FC<{
       </defs>
 
       {/* Ribbons */}
-      {ribbons.map(({ lnk, d, dimmedByCarveout }) => (
-        <path
-          key={lnk.id}
-          d={d}
-          fill={fillForEncoding(lnk.encoding)}
-          opacity={dimmedByCarveout ? 0.14 : lnk.secondEncoding.hatched ? 0.92 : 0.36}
-          stroke={
-            lnk.encoding === 'deficit_red_hatched_up'
-              ? 'var(--danger)'
-              : lnk.encoding === 'undisclosed_hatched_grey'
-                ? 'var(--ink-muted)'
-                : 'none'
-          }
-          strokeWidth={lnk.secondEncoding.hatched ? 0.8 : 0}
-        />
-      ))}
+      {ribbons.map(({ lnk, d, dimmedByCarveout }) => {
+        const isHi = hoveredItemId === lnk.id || hoveredItemId === lnk.source || hoveredItemId === lnk.target;
+        return (
+          <path
+            key={lnk.id}
+            data-testid={`s4-sankey-link-${lnk.id}`}
+            d={d}
+            fill={fillForEncoding(lnk.encoding)}
+            opacity={
+              dimmedByCarveout
+                ? 0.14
+                : isHi
+                  ? 0.78
+                  : lnk.secondEncoding.hatched
+                    ? 0.92
+                    : 0.36
+            }
+            stroke={
+              isHi
+                ? 'var(--prussian)'
+                : lnk.encoding === 'deficit_red_hatched_up'
+                  ? 'var(--danger)'
+                  : lnk.encoding === 'undisclosed_hatched_grey'
+                    ? 'var(--ink-muted)'
+                    : 'none'
+            }
+            strokeWidth={isHi ? 1.2 : lnk.secondEncoding.hatched ? 0.8 : 0}
+            style={{ cursor: 'pointer', transition: 'opacity 100ms ease' }}
+            onMouseEnter={() => setHoveredItemId(lnk.id)}
+            onMouseLeave={() => setHoveredItemId(null)}
+            onClick={onDrillToS5}
+          >
+            <title>{`${prettySankeyNodeName(lnk.source, compiledPack)} → ${prettySankeyNodeName(lnk.target, compiledPack)} · 点击钻取 → 05 规模运转`}</title>
+          </path>
+        );
+      })}
 
       {/* Node Bars & Crisp Tabular Labels */}
       {Array.from(nodeBoxes.entries()).map(([nid, box]) => {
@@ -815,9 +873,28 @@ const DeterministicBalancedSankeySvg: React.FC<{
             ? '−'
             : '+';
 
+        const isNodeHi = hoveredItemId === nid;
+
         return (
-          <g key={nid}>
+          <g
+            key={nid}
+            data-testid={`s4-sankey-node-${nid}`}
+            style={{ cursor: 'pointer' }}
+            onMouseEnter={() => setHoveredItemId(nid)}
+            onMouseLeave={() => setHoveredItemId(null)}
+            onClick={onDrillToS5}
+          >
+            <title>{`${box.label} (${formatMoneyInScale(box.amount, scale, currency, 2)}) · 点击钻取 → 05 规模运转`}</title>
+            {/* Full node+label hit target so clicking anywhere in the node bar or text bounding box triggers drilldown */}
             <rect
+              x={box.x - 4}
+              y={isHub ? box.y - 20 : box.y - 4}
+              width={185}
+              height={Math.max(24, box.h + (isHub ? 24 : 8))}
+              fill="rgba(0,0,0,0)"
+            />
+            <rect
+              data-testid={`s4-sankey-bar-${nid}`}
               x={box.x}
               y={box.y}
               width={isHub ? 14 : 11}
@@ -828,7 +905,14 @@ const DeterministicBalancedSankeySvg: React.FC<{
                   ? 'url(#sankey-undisclosed-hatch)'
                   : barColor
               }
-              stroke={box.encoding === 'undisclosed_hatched_grey' ? 'var(--ink-muted)' : 'none'}
+              stroke={
+                isNodeHi
+                  ? 'var(--prussian)'
+                  : box.encoding === 'undisclosed_hatched_grey'
+                    ? 'var(--ink-muted)'
+                    : 'none'
+              }
+              strokeWidth={isNodeHi ? 1.6 : 1}
             />
             <text
               x={box.x < 120 ? box.x + 16 : box.x + 17}

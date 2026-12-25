@@ -35,6 +35,10 @@ import {
 } from '../../src/stage2/s5Anchors.js';
 import { BLUEPRINT_MORPH_TIMELINE } from '../lib/uiPhysics.js';
 import { prewarmCapsuleBitmapBundle } from '../scene25d/proceduralCutawaySheet.js';
+import {
+  getEscapeStepBackLayer,
+  OPTICAL_DRILLDOWN_DURATION_MS,
+} from '../../src/stage2/spatialInteraction.js';
 
 export interface WorkbenchHistorySnapshot {
   readonly activePresetId: string;
@@ -48,6 +52,16 @@ export interface BlueprintMorphState {
   readonly targetCapsuleId: string | null;
   readonly targetPose: OrthographicCameraPose | null;
   readonly startedAtMs: number;
+}
+
+export interface OpticalDrilldownState {
+  readonly active: boolean;
+  readonly sourceLayer: 'S1' | 'S2' | 'S3' | null;
+  readonly targetLayer: 'S2' | 'S3' | 'S4' | null;
+  readonly worldFocusPoint: readonly [number, number, number] | null;
+  readonly entityId: string | null;
+  readonly startedAtMs: number;
+  readonly durationMs: number;
 }
 
 export interface RuntimeDiagnosticsSnapshot {
@@ -75,6 +89,7 @@ export interface WorkbenchStoreState {
 
   readonly activeLayer: StandardLayerId;
   readonly previousLayer: StandardLayerId | null;
+  readonly lastSpatialLayer: StandardLayerId;
   readonly activePeriodId: string;
   readonly activeSnapshotId: string | null;
   readonly theme: ThemeId;
@@ -109,6 +124,7 @@ export interface WorkbenchStoreState {
   readonly matrix5x5Result: Sensitivity5x5Result | null;
 
   readonly morphState: BlueprintMorphState;
+  readonly opticalDrillState: OpticalDrilldownState;
   readonly canvasLayout: CanvasScreenLayout;
   readonly causalModal: CausalModalFocus;
   readonly sandboxNotice: string | null;
@@ -155,6 +171,15 @@ export interface WorkbenchStoreState {
   ) => void;
 
   setCanvasLayout: (layout: CanvasScreenLayout) => void;
+  triggerOpticalDrilldown: (
+    targetLayer: 'S2' | 'S3' | 'S4',
+    options?: {
+      reducedMotion?: boolean;
+      worldFocusPoint?: readonly [number, number, number];
+      entityId?: string;
+      captureS3Bitmap?: () => string | null;
+    },
+  ) => void;
   triggerBlueprintMorphToS6: (
     capsuleId: string,
     options?: {
@@ -312,12 +337,15 @@ function buildInitialState() {
     document.documentElement.setAttribute('data-theme', theme);
   }
 
+  const initialLayer: StandardLayerId = urlParsed.activeLayer ?? 'S1';
+
   return {
     companySlug,
     compiledPack: cp,
     evaluation: evalRes,
-    activeLayer: urlParsed.activeLayer ?? ('S1' as StandardLayerId),
+    activeLayer: initialLayer,
     previousLayer: null as StandardLayerId | null,
+    lastSpatialLayer: (initialLayer !== 'VALUATION' ? initialLayer : 'S6') as StandardLayerId,
     activePeriodId: validPeriod,
     activeSnapshotId: validSnapshot,
     theme,
@@ -352,6 +380,15 @@ function buildInitialState() {
       targetPose: null,
       startedAtMs: 0,
     },
+    opticalDrillState: {
+      active: false,
+      sourceLayer: null,
+      targetLayer: null,
+      worldFocusPoint: null,
+      entityId: null,
+      startedAtMs: 0,
+      durationMs: OPTICAL_DRILLDOWN_DURATION_MS,
+    } as OpticalDrilldownState,
     canvasLayout: DEFAULT_CANVAS_LAYOUT,
     causalModal: {
       open: false,
@@ -373,8 +410,19 @@ function buildInitialState() {
   };
 }
 
+const IDLE_OPTICAL_DRILL_STATE: OpticalDrilldownState = {
+  active: false,
+  sourceLayer: null,
+  targetLayer: null,
+  worldFocusPoint: null,
+  entityId: null,
+  startedAtMs: 0,
+  durationMs: OPTICAL_DRILLDOWN_DURATION_MS,
+};
+
 let morphRafId: number | null = null;
 let morphFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let opticalDrillTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearMorphTimers(): void {
   if (morphRafId !== null && typeof cancelAnimationFrame === 'function') {
@@ -387,12 +435,28 @@ function clearMorphTimers(): void {
   morphFallbackTimer = null;
 }
 
+function clearOpticalTimers(): void {
+  if (opticalDrillTimer !== null) {
+    clearTimeout(opticalDrillTimer);
+  }
+  opticalDrillTimer = null;
+}
+
+function scrollCenterStageToTop(): void {
+  if (typeof document === 'undefined') return;
+  const scrollEl = document.querySelector('[data-testid="center-stage-scroll"]');
+  if (scrollEl) {
+    scrollEl.scrollTop = 0;
+  }
+}
+
 export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
   ...buildInitialState(),
 
   setCompany: (rawSlug) => {
     if (!isRegisteredCompanySlug(rawSlug)) return;
     clearMorphTimers();
+    clearOpticalTimers();
     const cp = getCompiledBenchmarkPack(rawSlug);
     const defaultPreset = cp.pack.model.scenarios.default_preset_id;
     const presetObj = cp.pack.model.scenarios.presets.find((p) => p.id === defaultPreset);
@@ -436,6 +500,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         targetPose: null,
         startedAtMs: 0,
       },
+      opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
       sandboxNotice: null,
       diagnostics: {
         ...s.diagnostics,
@@ -448,14 +513,22 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
 
   setLayer: (layer, options) => {
     clearMorphTimers();
+    clearOpticalTimers();
     const cur = get();
     let frozenStrip = cur.s3FrozenStripDataUrl;
     if (cur.activeLayer === 'S3' && layer === 'S4' && options?.captureS3Bitmap) {
       const captured = options.captureS3Bitmap();
       if (captured) frozenStrip = captured;
     }
+    scrollCenterStageToTop();
     set({
       previousLayer: cur.activeLayer !== layer ? cur.activeLayer : cur.previousLayer,
+      lastSpatialLayer:
+        layer !== 'VALUATION'
+          ? layer
+          : cur.activeLayer !== 'VALUATION'
+            ? cur.activeLayer
+            : cur.lastSpatialLayer,
       activeLayer: layer,
       s3FrozenStripDataUrl: frozenStrip,
       morphState: {
@@ -465,6 +538,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         targetPose: null,
         startedAtMs: 0,
       },
+      opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
     });
     get().syncUrlNow();
   },
@@ -973,8 +1047,76 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     }));
   },
 
+  triggerOpticalDrilldown: (targetLayer, options) => {
+    const cur = get();
+    if (cur.morphState.active || cur.opticalDrillState.active) {
+      return;
+    }
+    const sourceLayer = cur.activeLayer;
+    if (sourceLayer !== 'S1' && sourceLayer !== 'S2' && sourceLayer !== 'S3') {
+      cur.setLayer(targetLayer, { captureS3Bitmap: options?.captureS3Bitmap });
+      return;
+    }
+
+    // Capture full S3 lineup nameplate bitmap at t=0ms while S3 is cleanly framed before pushing into 1 rocket/store
+    let preCapturedStrip = cur.s3FrozenStripDataUrl;
+    if (sourceLayer === 'S3' && targetLayer === 'S4' && options?.captureS3Bitmap) {
+      const snap = options.captureS3Bitmap();
+      if (snap) {
+        preCapturedStrip = snap;
+      }
+    }
+
+    if (options?.reducedMotion) {
+      clearOpticalTimers();
+      scrollCenterStageToTop();
+      set({
+        previousLayer: sourceLayer,
+        lastSpatialLayer: targetLayer,
+        activeLayer: targetLayer,
+        s3FrozenStripDataUrl: preCapturedStrip,
+        opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
+      });
+      get().syncUrlNow();
+      return;
+    }
+
+    const startedAtMs = performance.now();
+    const durationMs = OPTICAL_DRILLDOWN_DURATION_MS;
+    set({
+      opticalDrillState: {
+        active: true,
+        sourceLayer,
+        targetLayer,
+        worldFocusPoint: options?.worldFocusPoint ?? [0, 0.4, 0],
+        entityId: options?.entityId ?? null,
+        startedAtMs,
+        durationMs,
+      },
+    });
+
+    clearOpticalTimers();
+    opticalDrillTimer = setTimeout(() => {
+      opticalDrillTimer = null;
+      const latest = get();
+      if (!latest.opticalDrillState.active) {
+        return;
+      }
+      scrollCenterStageToTop();
+      set({
+        previousLayer: sourceLayer,
+        lastSpatialLayer: targetLayer,
+        activeLayer: targetLayer,
+        s3FrozenStripDataUrl: preCapturedStrip,
+        opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
+      });
+      get().syncUrlNow();
+    }, durationMs);
+  },
+
   triggerBlueprintMorphToS6: (capsuleId, options) => {
     clearMorphTimers();
+    clearOpticalTimers();
     const state = get();
     const cap =
       state.compiledPack.pack.scene.s6_unit_economics.capsules.find(
@@ -996,6 +1138,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     if (options?.reducedMotion) {
       set((s) => ({
         previousLayer: s.activeLayer !== 'S6' ? s.activeLayer : s.previousLayer,
+        lastSpatialLayer: 'S6',
         activeLayer: 'S6',
         activeCapsuleId: cap.capsule_id,
         selectedPartId: null,
@@ -1007,6 +1150,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
           targetPose: null,
           startedAtMs: 0,
         },
+        opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
         diagnostics: {
           ...s.diagnostics,
           matchCutMetrics: metrics,
@@ -1030,6 +1174,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         targetPose: pose,
         startedAtMs,
       },
+      opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
       diagnostics: {
         ...s.diagnostics,
         matchCutMetrics: metrics,
@@ -1069,6 +1214,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
           settleStartMs = now;
           set((s) => ({
             activeLayer: 'S6',
+            lastSpatialLayer: 'S6',
             explodeRatio: BLUEPRINT_MORPH_TIMELINE.entryExplodeRatio,
             morphState: {
               ...s.morphState,
@@ -1123,11 +1269,13 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       set({ pendingPresetConfirmId: null });
       return;
     }
-    // Abort in-progress Blueprint Morph immediately (including 0-220ms camera_align!) OR return from S6 -> S5 (B1)
-    if (state.morphState.active || state.activeLayer === 'S6') {
+    // Abort in-progress S5 -> S6 Blueprint Morph immediately (including 0-220ms camera_align!)
+    if (state.morphState.active) {
       clearMorphTimers();
+      scrollCenterStageToTop();
       set({
-        activeLayer: state.previousLayer ?? 'S5',
+        activeLayer: 'S5',
+        lastSpatialLayer: 'S5',
         morphState: {
           active: false,
           phase: 'idle',
@@ -1135,6 +1283,37 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
           targetPose: null,
           startedAtMs: 0,
         },
+      });
+      get().syncUrlNow();
+      return;
+    }
+    // Abort in-progress S1..S3 optical camera push-in transition cleanly
+    if (state.opticalDrillState.active) {
+      clearOpticalTimers();
+      set({
+        opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
+      });
+      return;
+    }
+    // Full Spatial Layer Reverse Stack: S6 -> S5 -> S4 -> S3 -> S2 -> S1 (and VALUATION -> lastSpatialLayer)
+    const stepBackLayer = getEscapeStepBackLayer(state.activeLayer, state.lastSpatialLayer);
+    if (stepBackLayer !== null) {
+      clearMorphTimers();
+      clearOpticalTimers();
+      scrollCenterStageToTop();
+      set({
+        previousLayer: state.activeLayer,
+        activeLayer: stepBackLayer,
+        lastSpatialLayer:
+          stepBackLayer !== 'VALUATION' ? stepBackLayer : state.lastSpatialLayer,
+        morphState: {
+          active: false,
+          phase: 'idle',
+          targetCapsuleId: null,
+          targetPose: null,
+          startedAtMs: 0,
+        },
+        opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
       });
       get().syncUrlNow();
     }

@@ -28,6 +28,7 @@ export interface AnatomiaGlobalBridge {
   setValve: (valveId: string, value: number) => void;
   setTableOverride: (nodeId: string, periodId: string, value: number | null) => void;
   setExplode: (ratio: number) => void;
+  escapeBack: () => void;
   resetAll: () => void;
   getDiagnostics: () => RuntimeDiagnosticsSnapshot;
 }
@@ -90,6 +91,9 @@ export function useAnatomiaBridge(): void {
       },
       setExplode: (ratio: number) => {
         useWorkbenchStore.getState().setExplodeRatio(ratio);
+      },
+      escapeBack: () => {
+        useWorkbenchStore.getState().escapeBack();
       },
       resetAll: () => {
         useWorkbenchStore.getState().resetAll();

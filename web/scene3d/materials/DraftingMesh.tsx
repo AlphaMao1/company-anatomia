@@ -26,6 +26,7 @@ export interface DraftingMeshProps {
   readonly hatchColorHex?: string;
   readonly opacity?: number;
   readonly onPointerOver?: (e: ThreeEvent<PointerEvent>) => void;
+  readonly onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
   readonly onPointerOut?: (e: ThreeEvent<PointerEvent>) => void;
   readonly onClick?: (e: ThreeEvent<MouseEvent>) => void;
 }
@@ -50,6 +51,7 @@ export const DraftingMesh: React.FC<DraftingMeshProps> = ({
   hatchColorHex,
   opacity = 1,
   onPointerOver,
+  onPointerMove,
   onPointerOut,
   onClick,
 }) => {
@@ -139,6 +141,7 @@ export const DraftingMesh: React.FC<DraftingMeshProps> = ({
         geometry={preparedGeometry}
         material={fillMat}
         onPointerOver={onPointerOver}
+        onPointerMove={onPointerMove}
         onPointerOut={onPointerOut}
         onClick={onClick}
       />
