@@ -414,6 +414,8 @@ export const HistoricalStatementPeriodSchema = z
     cash_and_equivalents: CellMetadataSchema.optional().describe('可选：历史期单独列示的现金及现金等价物（与短期理财/定期存款拆分，衔接次年现金流量表期初）'),
     short_term_investments: CellMetadataSchema.optional().describe('可选：历史期单独列示的短期投资/理财/定期存款'),
     cash_and_investments: CellMetadataSchema,
+    ppe_net: CellMetadataSchema.optional().describe('可选：历史期披露的物业、厂房及设备净值 (PP&E Net)'),
+    deferred_revenue: CellMetadataSchema.optional().describe('可选：历史期披露的表内合同负债/递延收入'),
     total_debt: CellMetadataSchema,
     total_assets: CellMetadataSchema,
     total_liabilities: CellMetadataSchema,
@@ -481,6 +483,10 @@ export const AccountingShardSchema = z
       .array(FiscalYearIdSchema)
       .default([])
       .describe('当 profit_waterfall_mode="segment_ebit" 时，法定财报已披露分部 EBIT 的历史年度列表；未列示历史年度输出未披露占位'),
+    historical_segment_operating_income: z
+      .record(z.string(), z.record(z.string(), CellMetadataSchema))
+      .default({})
+      .describe('当 profit_waterfall_mode="segment_ebit" 时，法定财报附注已披露的各历史年度各分部营业利润 (EBIT) 审计实数'),
     historical_product_line_gross_profits: z
       .record(z.string(), z.record(z.string(), CellMetadataSchema))
       .default({})
@@ -577,6 +583,11 @@ export const AccountingShardSchema = z
   .strict()
   .superRefine((acc, ctx) => {
     validatePeriodRecordKeys(acc.historical_periods, ctx, 'historical_periods');
+    validatePeriodRecordKeys(
+      acc.historical_segment_operating_income,
+      ctx,
+      'historical_segment_operating_income',
+    );
     validatePeriodRecordKeys(
       acc.historical_product_line_gross_profits,
       ctx,

@@ -176,7 +176,15 @@ export const S4CompanyLedgerStage: React.FC = () => {
   const maxHubErrPx = Math.max(...sankeyLayout.hubs.map((h) => h.balanceErrorPx));
 
   return (
-    <div className="below-fold-plates" data-testid="stage-S4" style={{ paddingTop: 14 }}>
+    <div
+      className="below-fold-plates"
+      data-testid="stage-S4"
+      data-period-id={periodOut.periodId}
+      data-max-hub-error-px={maxHubErrPx.toFixed(4)}
+      data-waterfall-status={sankeyLayout.segmentProfitWaterfallStatus}
+      data-undisclosed-count={sankeyLayout.undisclosedSegmentPlaceholders.length}
+      style={{ paddingTop: 14 }}
+    >
       {/* S3 -> S4 Frozen Static High-DPR Wide Nameplate Strip + Interactive Peer Pills (MAJ-6, A-11: zero active WebGL!) */}
       {s3FrozenStripDataUrl && (
         <div

@@ -500,14 +500,20 @@ export function runSegmentSotpValuation(
       );
     }
 
-    // General anchor BS ceiling check (prevents arbitrary unbacked cash/investment inflation even without benchmarks!)
+    // General anchor BS ceiling check (prevents arbitrary unbacked cash/investment inflation even without benchmarks! [S2-BL-06 BR9])
     const capTol = 1e-3;
+    const maxCashPool =
+      anchorBs.cashAndEquivalents + anchorBs.shortTermInvestments + anchorBs.otherNonCurrentAssets;
     if (item.balance_sheet_slot === 'cash_and_investments') {
-      const maxCashPool =
-        anchorBs.cashAndEquivalents + anchorBs.shortTermInvestments + anchorBs.otherNonCurrentAssets;
       if (rawVal > maxCashPool + capTol) {
         throw new Error(
           `EV->Equity 股权桥现金项 "${item.id}" (${rawVal}) 超过锚点资产负债表可动用现金/理财/定存上限 (${maxCashPool})`,
+        );
+      }
+    } else if (item.balance_sheet_slot === 'unconsolidated_investments') {
+      if (rawVal > anchorBs.otherNonCurrentAssets + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥非并表投资项 "${item.id}" (${rawVal}) 超过锚点 BS other_non_current_assets 上限 (${anchorBs.otherNonCurrentAssets})`,
         );
       }
     } else if (item.balance_sheet_slot === 'notes_and_bank_debt') {
@@ -534,6 +540,24 @@ export function runSegmentSotpValuation(
           `EV->Equity 股权桥少数股东权益项 "${item.id}" (${rawVal}) 超过锚点 BS non_controlling_interest (${anchorBs.nonControllingInterest})`,
         );
       }
+    } else if (item.balance_sheet_slot === 'other_debt_like') {
+      if (rawVal > anchorBs.totalLiabilities + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥其他类债项 "${item.id}" (${rawVal}) 超过锚点 BS total_liabilities 上限 (${anchorBs.totalLiabilities})`,
+        );
+      }
+    } else if (item.balance_sheet_slot === 'preferred_stock') {
+      if (rawVal > anchorBs.totalAssets + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥优先股项 "${item.id}" (${rawVal}) 超过锚点 BS total_assets 上限 (${anchorBs.totalAssets})`,
+        );
+      }
+    } else if (item.balance_sheet_slot === 'post_anchor_declared_dividend') {
+      if (rawVal > maxCashPool + capTol) {
+        throw new Error(
+          `EV->Equity 股权桥已宣告股息项 "${item.id}" (${rawVal}) 超过锚点可动用现金池上限 (${maxCashPool})`,
+        );
+      }
     }
 
     const normalizedVal = (rawVal * item.cell.scale) / monetaryScale;
@@ -547,6 +571,22 @@ export function runSegmentSotpValuation(
       signedContribution: signed,
       sourceId: item.cell.source_id,
     });
+  }
+
+  // Combined cash + unconsolidated_investments ceiling check (prevents splitting cash pool across two positive slots!)
+  const combinedPosBridge = valShard.ev_to_equity_bridge
+    .filter(
+      (b) =>
+        b.balance_sheet_slot === 'cash_and_investments' ||
+        b.balance_sheet_slot === 'unconsolidated_investments',
+    )
+    .reduce((acc, b) => acc + (b.cell.value ?? 0), 0);
+  const maxCombinedPosPool =
+    anchorBs.cashAndEquivalents + anchorBs.shortTermInvestments + anchorBs.otherNonCurrentAssets;
+  if (combinedPosBridge > maxCombinedPosPool + 1e-3) {
+    throw new Error(
+      `EV->Equity 股权桥正向现金与非并表投资合计 (${combinedPosBridge}) 超过锚点 BS 现金/理财/其他非流动资产合计上限 (${maxCombinedPosPool})`,
+    );
   }
 
   const equityValueReporting = enterpriseValueTotal + netBridgeAdjustment;

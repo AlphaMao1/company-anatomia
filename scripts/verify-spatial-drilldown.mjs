@@ -30,7 +30,7 @@ import { spawn, execSync } from 'node:child_process';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 
-const PREVIEW_PORT = Number(process.env.ANATOMIA_DRILL_PORT || 4181);
+const PREVIEW_PORT = Number(process.env.ANATOMIA_DRILL_PORT || process.env.ANATOMIA_PORT || 4181);
 const DEBUG_PORT = Number(process.env.ANATOMIA_DRILL_CDP_PORT || 9253);
 const SCREENSHOT_OUT = process.env.ANATOMIA_SCREENSHOT_PATH || '';
 

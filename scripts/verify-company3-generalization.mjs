@@ -26,7 +26,7 @@ import { spawn, spawnSync, execSync } from 'node:child_process';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 
-const C3_PORT = Number(process.env.ANATOMIA_C3_PORT || 4193);
+const C3_PORT = Number(process.env.ANATOMIA_C3_PORT || process.env.ANATOMIA_PORT || 4193);
 const DEBUG_PORT = Number(process.env.ANATOMIA_C3_CDP_PORT || 9259);
 const SHOT_DIR = process.env.ANATOMIA_C3_SHOT_DIR || '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

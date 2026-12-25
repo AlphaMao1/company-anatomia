@@ -1736,13 +1736,43 @@ const BACKSOLVE_OR_ESTIMATE_NOTE_RE =
   /(?:差额倒推|(?<!汇兑|折算|外币)差额|倒推|估算|推算|校准|(?<!未)分摊(?:至|口径|比例)?|按.*分摊|按.*拆分|(?<!股份|股票|股权|拆股)拆分(?!后口径)|(?<!股份|股票|股权)分拆|按.*周转率|待.*10-Q.*补齐|待.*原件.*补齐|待补齐|(?<![合签履违预解续要特节制公条誓爽邀婉简])约(?=\s*(?:为|计|莫|略)?\s*(?:[¥￥$€£]|US\$|HK\$|RMB|CNY)?\s*\d)|大致|粗略|左右|(?<=\d\s*)上下(?!游)|~|≈|人为编造|backsolv|back-solv|plug|\bestimated?\b(?!\s+useful\s+li(?:fe|ves)|\s+credit\s+loss)|approx|\broughly\b|\bderived\s+from\b|allocated?\s+pro\s*rata|pro\s*rata\s+by\s+(?:gross|cost|share|weight)|allocated\s+by|implied|interpolat)/i;
 
 const SUSPECT_NON_REGULATORY_PROVIDER_RE =
-  /(?:证券|研究所|研报|broker|blog|自媒体|equity\s+research|\bresearch\b|亿信数科|FIN\s*开放平台|ominigraph|modeling\s+framework|quantitative\s+modeling|secondary\s+filings?\s+analysis)/i;
+  /(?:证券|研究所|研报|券商|投行|\bbroker\b|\bblog\b|自媒体|公众号|微信|雪球|东方财富|同花顺|equity\s+research|sell-?side|\bresearch\b|\bmedia\b|\bnews\b|\bsubstack\b|seeking\s*alpha|\byahoo\b|\bbloomberg\b|\breuters\b|\beastmoney\b|\bwind\b|\bchoice\b|goldman|morgan\s+stanley|jp\s*morgan|citigroup|\bubs\b|barclays|hsbc\s+research|\bbofa\b|jefferies|bernstein|\bcitic\b|\bcicc\b|中金|中信|华泰|浙商|中泰|东吴|中邮|招商|国泰君安|海通|广发|亿信数科|FIN\s*开放平台|ominigraph|modeling\s+framework|quantitative\s+modeling|secondary\s+filings?\s+analysis)/i;
 
+// [S2-BL-06 N23] Generalized secondary/non-filing locator & URL guard (beyond hardcoded filenames)
 const SUSPECT_SECONDARY_LOCATOR_RE =
-  /(?:FIN_API_SUMMARY|01_SpaceX_SEC_Q3_2026_Full_Financials\.md)/i;
+  /(?:FIN_API|FINDB|OMNIGRAPH|SUMMARY|SYNTHESIS|DIGEST|BROKER|RESEARCH|ANALYST|FULL_FINANCIALS|BLOG|ARTICLE|NEWS|WECHAT|XUEQIU|SUBSTACK|WIKI|MASTER_SPEC)/i;
+
+const SUSPECT_SECONDARY_URL_DOMAIN_RE =
+  /^https?:\/\/(?:[^/]*\.)?(?:seekingalpha\.com|substack\.com|medium\.com|xueqiu\.com|mp\.weixin\.qq\.com|eastmoney\.com|sina\.com\.cn|163\.com|sohu\.com|yahoo\.com|finance\.yahoo\.com|bloomberg\.com|reuters\.com|cnbc\.com|wsj\.com|ft\.com|barrons\.com|fool\.com|gurufocus\.com|macrotrends\.net|stockanalysis\.com|tradingview\.com|wikipedia\.org|zhihu\.com|bilibili\.com|xiaohongshu\.com|reddit\.com|x\.com|twitter\.com|github\.com)(?:\/|$)/i;
+
+const VALID_PRIMARY_LOCAL_LOCATOR_RE = /^(?:\.\/)?(?:docs\/)?primary_filings\/.+\.(?:md|pdf|txt|htm|html|xml|xbrl)$/i;
 
 const VALID_FILING_FORM_RE =
   /(?:10-[KQ]|20-F|40-F|S-1|424B|6-K|8-K|Annual\s+Report|Interim\s+Report|Prospectus|Monthly\s+Return|FF301|年报|中期报告|招股书|公告)/i;
+
+const ZERO_DEBT_CLAIM_RE =
+  /(?:零(?:有息|计息)?(?:银行)?借款|零债务|无(?:有息)?(?:银行)?债务|zero\s+(?:interest[- ]bearing\s+)?(?:bank\s+)?debt|debt[- ]free)/i;
+
+function isSuspectSecondaryRegulatoryLocator(locatorRaw: string | undefined): string | null {
+  const loc = (locatorRaw ?? '').trim();
+  if (!loc) return '缺失 url_or_locator';
+  if (/^https?:\/\//i.test(loc)) {
+    if (SUSPECT_SECONDARY_URL_DOMAIN_RE.test(loc)) {
+      return `指向二手媒体/研报/博客域名 ("${loc}")`;
+    }
+    if (SUSPECT_SECONDARY_LOCATOR_RE.test(loc)) {
+      return `URL 含二手摘要/研报/FIN API 标记 ("${loc}")`;
+    }
+    return null;
+  }
+  if (SUSPECT_SECONDARY_LOCATOR_RE.test(loc)) {
+    return `本地路径含二手摘要/研报/FIN API 标记 ("${loc}")`;
+  }
+  if (!VALID_PRIMARY_LOCAL_LOCATOR_RE.test(loc.replace(/\\/g, '/'))) {
+    return `本地法定底稿必须位于 docs/primary_filings/ 目录 ("${loc}")`;
+  }
+  return null;
+}
 
 function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyFinding[] {
   const findings: AnomalyFinding[] = [];
@@ -1751,17 +1781,18 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
   const sourceById = new Map(meta.sources.map((s) => [s.source_id, s]));
   const sourceTierById = new Map(meta.sources.map((s) => [s.source_id, s.authority_tier]));
 
-  // NB3: INTERSECTION trust model — NEVER trust self-declared authority_tier='regulatory_filing' blindly!
-  // Also reject ANY regulatory_filing card whose locator points to a secondary FIN API / analysis file.
+  // NB3 & [S2-BL-06 N23]: INTERSECTION trust model — NEVER trust self-declared authority_tier='regulatory_filing' blindly!
+  // Reject ANY regulatory_filing card whose locator points to secondary broker research, FIN API dumps, blogs, or non-primary local files.
   const benchRegSet = benchmark ? new Set(benchmark.regulatoryFilingSourceIds) : null;
   const trustedRegSources = new Set<string>();
   for (const s of meta.sources) {
     if (s.authority_tier !== 'regulatory_filing') continue;
-    if (SUSPECT_SECONDARY_LOCATOR_RE.test(s.url_or_locator ?? '')) {
+    const suspectLocatorReason = isSuspectSecondaryRegulatoryLocator(s.url_or_locator);
+    if (suspectLocatorReason !== null) {
       findings.push({
         id: `${meta.slug}:source:${s.source_id}:secondary_locator_on_regulatory_card`,
         code: 'backsolved_laundered_as_official',
-        message: `[${meta.slug}] 法定来源卡 "${s.source_id}" 指向二手摘要/FIN API 文件 ("${s.url_or_locator}")，严禁以二手文件冒充一手原件`,
+        message: `[${meta.slug}] 法定来源卡 "${s.source_id}" 非一手监管原件定位: ${suspectLocatorReason}，严禁以二手文件/非原件路径冒充法定原件`,
       });
       continue;
     }
@@ -1957,6 +1988,14 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
   }
 
   for (const [pId, segMap] of Object.entries(
+    model.accounting.historical_segment_operating_income ?? {},
+  )) {
+    for (const [segId, ebitCell] of Object.entries(segMap)) {
+      checkCell(ebitCell, `accounting.segment_ebit.${pId}.${segId}`, accMonetaryOpts);
+    }
+  }
+
+  for (const [pId, segMap] of Object.entries(
     model.accounting.historical_product_line_gross_profits ?? {},
   )) {
     for (const [segId, gpCell] of Object.entries(segMap)) {
@@ -1984,9 +2023,25 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
     );
   }
 
-  // NB2: General EV-to-Equity bridge slot uniqueness, sign polarity & monetary scale audit
+  // NB2 & [S2-BL-06 BR9/BR12/BR13]: General EV-to-Equity bridge slot uniqueness, sign polarity,
+  // anchor BS bounds (incl. open slots unconsolidated_investments/other_debt_like/dividend/preferred),
+  // AND mandatory debt/lease/NCI deductions & zero-debt consistency on ALL packs (no benchmark required!)
   const seenBridgeIds = new Set<string>();
   const seenBridgeSlots = new Set<string>();
+  const bridgeBySlot = new Map<string, (typeof model.valuation.ev_to_equity_bridge)[number]>();
+  const ab = model.accounting.anchor_balance_sheet;
+  const abCash = ab.cash_and_equivalents.value ?? 0;
+  const abStInv = ab.short_term_investments.value ?? 0;
+  const abOtherNca = ab.other_non_current_assets.value ?? 0;
+  const abCashPoolMax = abCash + abStInv + abOtherNca;
+  const abTotalAssets = ab.total_assets.value ?? 0;
+  const abTotalLiab = ab.total_liabilities.value ?? 0;
+  const abBankDebt = ab.notes_and_bank_debt.value ?? 0;
+  const abSlbDebt = ab.sale_leaseback_debt.value ?? 0;
+  const abLeaseLiab = ab.lease_liabilities.value ?? 0;
+  const abNci = ab.non_controlling_interest?.value ?? 0;
+  const capTol = 1e-3;
+
   for (const bItem of model.valuation.ev_to_equity_bridge) {
     checkCell(bItem.cell, `valuation.ev_to_equity_bridge.${bItem.id}`, accMonetaryOpts);
     if (seenBridgeIds.has(bItem.id)) {
@@ -2005,6 +2060,7 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
       });
     }
     seenBridgeSlots.add(bItem.balance_sheet_slot);
+    bridgeBySlot.set(bItem.balance_sheet_slot, bItem);
     const expSign = EV_BRIDGE_SLOT_EXPECTED_SIGN[bItem.balance_sheet_slot];
     if (bItem.sign !== expSign) {
       findings.push({
@@ -2013,9 +2069,111 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
         message: `[${meta.slug}] EV->Equity 股权桥 "${bItem.id}" 槽位 "${bItem.balance_sheet_slot}" 符号应为 ${expSign}（实际 ${bItem.sign}）`,
       });
     }
+    const rawVal = bItem.cell.value ?? 0;
+    if (bItem.balance_sheet_slot === 'cash_and_investments' && rawVal > abCashPoolMax + capTol) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:ev_bridge_cap_exceeded`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_cap_exceeded] EV->Equity 股权桥现金项 "${bItem.id}" (${rawVal}) 超过锚点 BS 现金/理财/非流动定存上限 (${abCashPoolMax})`,
+      });
+    } else if (
+      bItem.balance_sheet_slot === 'unconsolidated_investments' &&
+      rawVal > abOtherNca + capTol
+    ) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:ev_bridge_cap_exceeded`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_cap_exceeded] EV->Equity 股权桥非并表投资项 "${bItem.id}" (${rawVal}) 超过锚点 BS other_non_current_assets 上限 (${abOtherNca})`,
+      });
+    } else if (bItem.balance_sheet_slot === 'other_debt_like' && rawVal > abTotalLiab + capTol) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:ev_bridge_cap_exceeded`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_cap_exceeded] EV->Equity 股权桥其他类债项 "${bItem.id}" (${rawVal}) 超过锚点 BS total_liabilities 上限 (${abTotalLiab})`,
+      });
+    } else if (bItem.balance_sheet_slot === 'preferred_stock' && rawVal > abTotalAssets + capTol) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:ev_bridge_cap_exceeded`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_cap_exceeded] EV->Equity 股权桥优先股项 "${bItem.id}" (${rawVal}) 超过锚点 BS total_assets 上限 (${abTotalAssets})`,
+      });
+    } else if (
+      bItem.balance_sheet_slot === 'post_anchor_declared_dividend' &&
+      rawVal > abCashPoolMax + capTol
+    ) {
+      findings.push({
+        id: `${meta.slug}:bridge:${bItem.id}:ev_bridge_cap_exceeded`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_cap_exceeded] EV->Equity 股权桥已宣告股息项 "${bItem.id}" (${rawVal}) 超过锚点可动用现金池上限 (${abCashPoolMax})`,
+      });
+    }
+  }
+
+  const combinedPosBridge =
+    (bridgeBySlot.get('cash_and_investments')?.cell.value ?? 0) +
+    (bridgeBySlot.get('unconsolidated_investments')?.cell.value ?? 0);
+  if (combinedPosBridge > abCashPoolMax + capTol) {
+    findings.push({
+      id: `${meta.slug}:bridge:combined_positive_cap_exceeded`,
+      code: 'child_exceeds_parent',
+      message: `[${meta.slug}] [ev_bridge_cap_exceeded] EV->Equity 股权桥正向现金与非并表投资之和 (${combinedPosBridge}) 超过锚点 BS 现金/理财/其他非流动资产上限 (${abCashPoolMax})`,
+    });
+  }
+
+  // BR13: Mandatory liability & NCI deductions + unsubstantiated zero-debt claim check (no benchmark needed!)
+  if (abBankDebt > capTol) {
+    const debtBridgeVal = bridgeBySlot.get('notes_and_bank_debt')?.cell.value ?? 0;
+    if (!bridgeBySlot.has('notes_and_bank_debt') || debtBridgeVal < abBankDebt * 0.95 - capTol) {
+      findings.push({
+        id: `${meta.slug}:bridge:ev_bridge_unsubstantiated_zero_debt`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_unsubstantiated_zero_debt] 锚点 BS notes_and_bank_debt=${abBankDebt} > 0，但 EV->Equity 股权桥未足额扣减该债务 (${debtBridgeVal})`,
+      });
+    }
+    if (ZERO_DEBT_CLAIM_RE.test(meta.debt_status_statement)) {
+      findings.push({
+        id: `${meta.slug}:meta:ev_bridge_unsubstantiated_zero_debt`,
+        code: 'backsolved_laundered_as_official',
+        message: `[${meta.slug}] [ev_bridge_unsubstantiated_zero_debt] meta.debt_status_statement 声称零有息债务，但锚点 BS notes_and_bank_debt=${abBankDebt} > 0`,
+      });
+    }
+  }
+  if (abSlbDebt > capTol) {
+    const slbVal = bridgeBySlot.get('sale_leaseback_debt')?.cell.value ?? 0;
+    if (!bridgeBySlot.has('sale_leaseback_debt') || slbVal < abSlbDebt * 0.95 - capTol) {
+      findings.push({
+        id: `${meta.slug}:bridge:ev_bridge_missing_sale_leaseback_deduction`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_missing_liability_deduction] 锚点 BS sale_leaseback_debt=${abSlbDebt} > 0，但 EV->Equity 股权桥未足额扣减 (${slbVal})`,
+      });
+    }
+  }
+  if (abLeaseLiab > capTol) {
+    const leaseVal = bridgeBySlot.get('lease_liabilities')?.cell.value ?? 0;
+    if (!bridgeBySlot.has('lease_liabilities') || leaseVal < abLeaseLiab * 0.95 - capTol) {
+      findings.push({
+        id: `${meta.slug}:bridge:ev_bridge_missing_lease_deduction`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_missing_liability_deduction] 锚点 BS lease_liabilities=${abLeaseLiab} > 0，但 EV->Equity 股权桥未足额扣减 (${leaseVal})`,
+      });
+    }
+  }
+  if (abNci > capTol) {
+    const nciVal = bridgeBySlot.get('non_controlling_interest')?.cell.value ?? 0;
+    if (!bridgeBySlot.has('non_controlling_interest') || nciVal < abNci * 0.95 - capTol) {
+      findings.push({
+        id: `${meta.slug}:bridge:ev_bridge_missing_nci_deduction`,
+        code: 'child_exceeds_parent',
+        message: `[${meta.slug}] [ev_bridge_missing_nci_deduction] 锚点 BS non_controlling_interest=${abNci} > 0，但 EV->Equity 股权桥未足额扣减少数股东权益 (${nciVal})`,
+      });
+    }
   }
 
   const pureModelParamRe = /(?:wacc|terminal_growth|steady_margin|steady_roic|steady_capex|fade|anchor_rem)/i;
+  const unbenchForecastAssumptionRe =
+    /(?:wacc|terminal_growth|steady_|fade|anchor_rem|tax_rate|dso|dio|dpo|yield_rate|interest_rate|overdraft|seasonality|multiplier|intensity|margin|ratio|churn|prob_|capex_per|rev_per|committed_capex|min_capex|q[1-4]_.*capex|h[12]_.*weight|post_starship|pre_starship|addon|power_ops|min_sbc|useful_life|retention|subs_per|one_year|payout|growth|discount|utilization|arpu|price|cost|rev_b|capex_b)/i;
+  const lockedAnchorFactRe =
+    /(?:stub_anchor|anchor_|initial_|opening_|declared_|special_dividend|h[12]_20\d\d|q[1-4]_20\d\d|9m20\d\d|6m20\d\d|realized_|guidance_locked)/i;
   for (const node of pack.allNodes.values()) {
     if (node.kind === 'driver') {
       const boundValve = valveByDriver.get(node.id);
@@ -2072,15 +2230,20 @@ function inspectLoadedPackProvenanceAnomalies(pack: LoadedCompanyPack): AnomalyF
             }
           }
         } else {
-          const isFutureTargetValve =
-            boundValve !== undefined &&
-            (boundValve.semantics.kind === 'ramp_target' ||
-              boundValve.semantics.kind === 'event_timing');
-          if (isFutureTargetValve || pureModelParamRe.test(node.id)) {
+          // [S2-BL-06 T8 / N24] Unbenchmarked forecast driver anti-laundering:
+          // 1) ANY slider/valve-bound driver (ramp_target, run_rate_level, or event_timing) is an adjustable
+          //    forecast assumption and MUST NOT launder itself as audited/official;
+          // 2) Unbound forecast assumptions (rates, margins, WC days, CapEx/Rev intensities, etc.) MUST NOT
+          //    be tagged audited/official unless explicitly locked as a realized stub/anchor/declared corporate action!
+          const isLockedAnchorOrStub =
+            boundValve === undefined &&
+            !unbenchForecastAssumptionRe.test(node.id) &&
+            lockedAnchorFactRe.test(node.id);
+          if (boundValve !== undefined || !isLockedAnchorOrStub) {
             findings.push({
               id: `${meta.slug}:driver:${node.id}:forecast_driver_official`,
               code: 'backsolved_laundered_as_official',
-              message: `[${meta.slug}] 预测/目标驱动节点 ${node.id} (val=${node.default_value}) 严禁标为 "${node.tag}"`,
+              message: `[${meta.slug}] [forecast_driver_official] 无基准包预测/滑块驱动节点 ${node.id} (val=${node.default_value}, boundValve=${boundValve?.id ?? 'none'}) 严禁标为 "${node.tag}"（仅非滑块绑定且显式锁定锚点/残缺期/已宣告事项驱动可标 official）`,
             });
           }
         }
@@ -2276,6 +2439,19 @@ export function runGateA16(
         }
       }
 
+      if (bench.historicalSegmentOperatingIncome) {
+        for (const [pId, segSpecs] of Object.entries(bench.historicalSegmentOperatingIncome)) {
+          const segRec = model.accounting.historical_segment_operating_income?.[pId] ?? {};
+          for (const [segId, spec] of Object.entries(segSpecs)) {
+            verifyBenchCell(
+              segRec[segId],
+              spec,
+              `accounting.historical_segment_operating_income.${pId}.${segId}`,
+            );
+          }
+        }
+      }
+
       for (const [nodeKey, spec] of Object.entries(bench.nodeHistoricalCells)) {
         const [nodeId, periodId] = nodeKey.split('@') as [string, string];
         const node = cp.pack.allNodes.get(nodeId);
@@ -2349,33 +2525,6 @@ export function runGateA16(
         }
       }
 
-      // [S2-BL-03]: Cross-check subject company peer cards (`is_subject_company === true`) against
-      // verified snapshot metrics sharing the same source_id & count unit (catches 10x peer-card tampering!)
-      for (const peer of cp.pack.scene.s3_peer_arena.peers) {
-        if (!peer.is_subject_company) continue;
-        const capCell = peer.capacity_metric_value;
-        if (capCell.value === null || capCell.unit !== '1') continue;
-        for (const snap of meta.calendar.snapshots) {
-          for (const [mKey, mCell] of Object.entries(snap.metrics)) {
-            if (
-              /stores_total|total_stores/i.test(mKey) &&
-              mCell.value !== null &&
-              mCell.unit === capCell.unit
-            ) {
-              assertions++;
-              const peerBase = capCell.value * capCell.scale;
-              const snapBase = mCell.value * mCell.scale;
-              const relDiff = Math.abs(peerBase - snapBase) / Math.max(1, Math.abs(snapBase));
-              if (relDiff > 0.05) {
-                errors.push(
-                  `[subject_peer_snapshot_mismatch] [${meta.slug}] S2-BL-03: 主体同业卡 "${peer.id}".capacity_metric_value (${peerBase}) 与快照 ${snap.snapshot_id}.${mKey} (${snapBase}) 偏差 ${(relDiff * 100).toFixed(1)}% (>5%)`,
-                );
-              }
-            }
-          }
-        }
-      }
-
       // Enforce strictly UNDISCLOSED cells remain null / na (catches N2 fabricated numbers!)
       for (const undiscKey of bench.undisclosedNodeCells) {
         assertions++;
@@ -2402,6 +2551,240 @@ export function runGateA16(
           errors.push(
             `[undisclosed_fabricated_as_official] [${meta.slug}] accounting.${undiscAccKey} 在官方原件中未披露，严禁编造数值 (${cell.value})`,
           );
+        }
+      }
+    }
+
+    // [S2-BL-03 Full Extension]: Generalized subject-company `s3_peer_arena.peers` cross-check
+    // Runs on BOTH benchmarked AND unbenchmarked packs across store count, payload/mass, power,
+    // revenue, unit price, and implied payload*price/kg vs commercial price/BOM metrics!
+    const normalizePeerUnit = (
+      unitRaw: string,
+      scale: number,
+      currency: string | null,
+    ): {
+      kind: 'count' | 'mass_kg' | 'power_mw' | 'currency' | 'price_per_kg' | 'other';
+      factor: number;
+      currency: string | null;
+    } => {
+      const u = unitRaw.trim();
+      if (/^(?:1|count|家|店|stores?|units?|launch(?:es)?|次|台|座|个)$/i.test(u)) {
+        return { kind: 'count', factor: scale, currency: null };
+      }
+      if (/^(?:ton|tons|tonne|tonnes|t|吨)$/i.test(u)) {
+        return { kind: 'mass_kg', factor: scale * 1000, currency: null };
+      }
+      if (/^(?:kg|千克|公斤)$/i.test(u)) {
+        return { kind: 'mass_kg', factor: scale, currency: null };
+      }
+      if (/^gw$/i.test(u)) {
+        return { kind: 'power_mw', factor: scale * 1000, currency: null };
+      }
+      if (/^mw$/i.test(u)) {
+        return { kind: 'power_mw', factor: scale, currency: null };
+      }
+      if (/^kw$/i.test(u)) {
+        return { kind: 'power_mw', factor: scale * 0.001, currency: null };
+      }
+      const ppkgMatch = u.match(/^(USD|CNY|HKD|EUR|GBP|RMB)\s*\/\s*(kg|t|ton|tons|tonne|tonnes|吨)$/i);
+      if (ppkgMatch) {
+        const ccy = ppkgMatch[1]!.toUpperCase() === 'RMB' ? 'CNY' : ppkgMatch[1]!.toUpperCase();
+        const isPerTon = /^(?:t|ton|tons|tonne|tonnes|吨)$/i.test(ppkgMatch[2]!);
+        return { kind: 'price_per_kg', factor: isPerTon ? scale / 1000 : scale, currency: ccy };
+      }
+      if (u === 'currency') {
+        return { kind: 'currency', factor: scale, currency };
+      }
+      if (/^(?:US)?\$B$/i.test(u)) {
+        return { kind: 'currency', factor: scale * 1e9, currency: currency ?? 'USD' };
+      }
+      if (/^(?:US)?\$M$/i.test(u)) {
+        return { kind: 'currency', factor: scale * 1e6, currency: currency ?? 'USD' };
+      }
+      if (/^(?:亿元|亿)$/i.test(u)) {
+        return { kind: 'currency', factor: scale * 1e8, currency: currency ?? meta.reporting_currency };
+      }
+      if (/^(?:万元|万)$/i.test(u)) {
+        return { kind: 'currency', factor: scale * 1e4, currency: currency ?? meta.reporting_currency };
+      }
+      const perUnitCcy = u.match(/^(USD|CNY|HKD|EUR|GBP|RMB)\/(?:share|unit|cup|次|杯|台|mo|month)$/i);
+      if (perUnitCcy) {
+        const ccy = perUnitCcy[1]!.toUpperCase() === 'RMB' ? 'CNY' : perUnitCcy[1]!.toUpperCase();
+        return { kind: 'currency', factor: scale, currency: ccy };
+      }
+      return { kind: 'other', factor: scale, currency };
+    };
+
+    const actualThroughId = meta.calendar.actual_through;
+    for (const peer of cp.pack.scene.s3_peer_arena.peers) {
+      if (!peer.is_subject_company) continue;
+      const peerDescriptor = `${peer.id} ${peer.product_or_format_name} ${peer.company_name}`.toLowerCase();
+      const capCell = peer.capacity_metric_value;
+      const priceCell = peer.unit_price_or_cost_value;
+      const capNorm = normalizePeerUnit(capCell.unit, capCell.scale, capCell.currency);
+      const priceNorm = normalizePeerUnit(priceCell.unit, priceCell.scale, priceCell.currency);
+
+      // (a) Cross-check capacity_metric_value against matching meta.calendar.snapshots metrics
+      if (capCell.value !== null && capNorm.kind !== 'other') {
+        const peerCapBase = capCell.value * capNorm.factor;
+        for (const snap of meta.calendar.snapshots) {
+          for (const [mKey, mCell] of Object.entries(snap.metrics)) {
+            if (mCell.value === null) continue;
+            const snapNorm = normalizePeerUnit(mCell.unit, mCell.scale, mCell.currency);
+            if (snapNorm.kind !== capNorm.kind) continue;
+            if (capNorm.kind === 'currency' && capNorm.currency && snapNorm.currency && capNorm.currency !== snapNorm.currency) {
+              continue;
+            }
+            const keyMatches =
+              (capNorm.kind === 'count' && /stores_total|total_stores|store_count/i.test(mKey)) ||
+              (capNorm.kind === 'mass_kg' && /payload|mass|capacity_ton|tonnage/i.test(mKey)) ||
+              (capNorm.kind === 'power_mw' && /(?:nameplate_)?gw|mw|power_capacity/i.test(mKey) && /compute|ai|gpu|power|datacenter|gw/i.test(peerDescriptor)) ||
+              (capNorm.kind === 'currency' && /^revenue$/i.test(mKey) && snap.kind !== 'Q' && snap.kind !== 'H1');
+            if (!keyMatches) continue;
+            assertions++;
+            const snapBase = mCell.value * snapNorm.factor;
+            const relDiff = Math.abs(peerCapBase - snapBase) / Math.max(1, Math.abs(snapBase));
+            if (relDiff > 0.05) {
+              errors.push(
+                `[subject_peer_snapshot_mismatch] [${meta.slug}] S2-BL-03: 主体同业卡 "${peer.id}".capacity_metric_value (${peerCapBase} ${capNorm.kind}) 与快照 ${snap.snapshot_id}.${mKey} (${snapBase}) 偏差 ${(relDiff * 100).toFixed(1)}% (>5%)`,
+              );
+            }
+          }
+        }
+      }
+
+      // (b) Cross-check unit_price_or_cost_value against matching snapshot metrics & model unit-price drivers
+      if (priceCell.value !== null && priceNorm.kind === 'currency') {
+        const peerPriceBase = priceCell.value * priceNorm.factor;
+        for (const snap of meta.calendar.snapshots) {
+          for (const [mKey, mCell] of Object.entries(snap.metrics)) {
+            if (mCell.value === null) continue;
+            if (!/(?:unit_price|cup_price|avg_price|asp|arpu)/i.test(mKey)) continue;
+            const snapNorm = normalizePeerUnit(mCell.unit, mCell.scale, mCell.currency);
+            if (snapNorm.kind !== 'currency') continue;
+            if (priceNorm.currency && snapNorm.currency && priceNorm.currency !== snapNorm.currency) continue;
+            assertions++;
+            const snapBase = mCell.value * snapNorm.factor;
+            const relDiff = Math.abs(peerPriceBase - snapBase) / Math.max(1e-6, Math.abs(snapBase));
+            if (relDiff > 0.25) {
+              errors.push(
+                `[subject_peer_metric_mismatch] [${meta.slug}] S2-BL-03: 主体同业卡 "${peer.id}".unit_price_or_cost_value (${peerPriceBase}) 与快照 ${snap.snapshot_id}.${mKey} (${snapBase}) 偏差 ${(relDiff * 100).toFixed(1)}% (>25%)`,
+              );
+            }
+          }
+        }
+        for (const node of cp.pack.allNodes.values()) {
+          if (node.kind !== 'driver') continue;
+          if (!/^d_.*(?:cup_price|unit_price|avg_price|ticket_price|asp)/i.test(node.id)) continue;
+          const drvNorm = normalizePeerUnit(node.unit, node.scale, node.currency);
+          if (drvNorm.kind !== 'currency') continue;
+          if (priceNorm.currency && drvNorm.currency && priceNorm.currency !== drvNorm.currency) continue;
+          assertions++;
+          const drvBase = node.default_value * drvNorm.factor;
+          const relDiff = Math.abs(peerPriceBase - drvBase) / Math.max(1e-6, Math.abs(drvBase));
+          if (relDiff > 0.25) {
+            errors.push(
+              `[subject_peer_metric_mismatch] [${meta.slug}] S2-BL-03: 主体同业卡 "${peer.id}".unit_price_or_cost_value (${peerPriceBase}) 与模型单价驱动 ${node.id} (${drvBase}) 偏差 ${(relDiff * 100).toFixed(1)}% (>25%)`,
+            );
+          }
+        }
+      }
+
+      // (c) Cross-check payload (mass_kg) * unit_price (price_per_kg) === implied vehicle launch price / BOM!
+      if (
+        capCell.value !== null &&
+        priceCell.value !== null &&
+        capNorm.kind === 'mass_kg' &&
+        priceNorm.kind === 'price_per_kg'
+      ) {
+        const impliedTotalPrice = capCell.value * capNorm.factor * (priceCell.value * priceNorm.factor);
+        const isFalcon9 = /falcon[\s_-]*9|\bf9\b/i.test(peerDescriptor);
+        const isStarship = /starship/i.test(peerDescriptor);
+        for (const node of cp.pack.allNodes.values()) {
+          if (node.kind === 'qualitative') continue;
+          const drvNorm = normalizePeerUnit(node.unit, node.scale, node.currency);
+          if (drvNorm.kind !== 'currency') continue;
+          if (priceNorm.currency && drvNorm.currency && priceNorm.currency !== drvNorm.currency) continue;
+          const matchedNode =
+            (isFalcon9 && /f9.*commercial_price|falcon_?9.*price/i.test(node.id)) ||
+            (isStarship && /starship_full_bom/i.test(node.id));
+          if (!matchedNode) continue;
+          const refVal =
+            node.kind === 'driver'
+              ? node.default_value
+              : (baseEval.modelEval.getNumberOrNull(
+                  node.id,
+                  meta.calendar.stub_period?.period_id ?? actualThroughId,
+                ) ?? null);
+          if (refVal === null || refVal <= 0) continue;
+          assertions++;
+          const refBase = refVal * drvNorm.factor;
+          const relDiff = Math.abs(impliedTotalPrice - refBase) / Math.max(1, Math.abs(refBase));
+          if (relDiff > 0.25) {
+            errors.push(
+              `[subject_peer_metric_mismatch] [${meta.slug}] S2-BL-03: 主体同业卡 "${peer.id}" 载荷×单价隐含总价 (${impliedTotalPrice.toExponential(3)}) 与模型节点 ${node.id} (${refBase.toExponential(3)}) 偏差 ${(relDiff * 100).toFixed(1)}% (>25%)`,
+            );
+          }
+        }
+      }
+    }
+
+    // [S2-BL-06 T9 / N26]: No-Benchmark Diluted Share Count Scale & Positive Market-Cap Sanity Check
+    // Runs on EVERY pack (benchmarked OR unbenchmarked) to catch 10x / 0.1x / 1000x share-scale mismatches!
+    {
+      assertions += 2;
+      const spotVal = (meta.spot_price.value ?? 0) * meta.spot_price.scale;
+      const shareCount =
+        (meta.current_diluted_shares.value ?? 0) * meta.current_diluted_shares.scale;
+      const fxRate = baseEval.sotpValuation.fxRateApplied;
+      const impliedMktCapTrading = spotVal * shareCount;
+      const impliedMktCapReporting = fxRate > 0 ? impliedMktCapTrading / fxRate : NaN;
+      const fvTrading = baseEval.sotpValuation.fairValuePerShareTrading;
+
+      if (!Number.isFinite(spotVal) || spotVal <= 0) {
+        errors.push(
+          `[diluted_share_scale_sanity] [${meta.slug}] T9: meta.spot_price (${spotVal}) 必须为有限正数`,
+        );
+      }
+      if (!Number.isFinite(shareCount) || shareCount < 1e5 || shareCount > 1e12) {
+        errors.push(
+          `[diluted_share_scale_sanity] [${meta.slug}] T9: 稀释总股本 (${shareCount.toExponential(3)}) 超出合理上市公司股本量纲区间 [1e5, 1e12]，疑似 scale 错位`,
+        );
+      }
+      if (!Number.isFinite(impliedMktCapReporting) || impliedMktCapReporting <= 0) {
+        errors.push(
+          `[diluted_share_scale_sanity] [${meta.slug}] T9: 隐含总市值 (${impliedMktCapReporting}) 非正或非有限数`,
+        );
+      } else {
+        // Check implied market cap vs DCF equity (FV / Spot ratio catches 10x/0.1x/1000x share scale flips)
+        if (Number.isFinite(fvTrading) && fvTrading > 0 && spotVal > 0) {
+          assertions++;
+          const fvToSpot = fvTrading / spotVal;
+          if (fvToSpot < 0.25 || fvToSpot > 4.5) {
+            errors.push(
+              `[diluted_share_scale_sanity] [${meta.slug}] T9: 基准每股估值/现价倍率 (${fvToSpot.toFixed(3)}x, FV=${fvTrading.toFixed(2)} vs Spot=${spotVal.toFixed(2)}) 越出合理校验区间 [0.25x, 4.5x]，高度疑似稀释股本 scale 量纲错位`,
+            );
+          }
+        }
+
+        // Cross-check implied market cap against latest audited annual revenue & anchor BS scale
+        const latestHist = model.accounting.historical_periods[actualThroughId];
+        const latestRevBase = (latestHist?.revenue.value ?? 0) * model.accounting.monetary_scale;
+        const anchorAssetsBase =
+          (model.accounting.anchor_balance_sheet.total_assets.value ?? 0) *
+          model.accounting.monetary_scale;
+        const anchorEquityBase =
+          (model.accounting.anchor_balance_sheet.total_equity.value ?? 0) *
+          model.accounting.monetary_scale;
+        const scaleAnchor = Math.max(latestRevBase, anchorAssetsBase, anchorEquityBase);
+        if (scaleAnchor > 0) {
+          assertions++;
+          const mktCapToAnchor = impliedMktCapReporting / scaleAnchor;
+          if (mktCapToAnchor < 0.05 || mktCapToAnchor > 60) {
+            errors.push(
+              `[diluted_share_scale_sanity] [${meta.slug}] T9: 隐含市值/资产营收基准倍率 (${mktCapToAnchor.toFixed(2)}x, MktCap=${impliedMktCapReporting.toExponential(3)} vs Anchor=${scaleAnchor.toExponential(3)}) 越出 [0.05x, 60x]，疑似股本或股价 scale 错位`,
+            );
+          }
         }
       }
     }

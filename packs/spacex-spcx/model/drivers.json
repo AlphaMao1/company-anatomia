@@ -324,18 +324,20 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2023 Starlink subscribers 2.3M"
         },
         "FY24A": {
-          "value": 4.6,
+          "value": 4.4,
           "unit": "1",
           "scale": 1000000,
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2024 Starlink subscribers 4.4M"
         },
         "FY25A": {
           "value": 8.9,
@@ -345,7 +347,8 @@
           "measure_kind": "stock",
           "precision": 1,
           "source_id": "SRC-SPACEX-SEC-S1A-2026",
-          "tag": "official"
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2025 Starlink subscribers 8.9M"
         }
       },
       "mechanism": "驱动消费者宽带订阅基本盘营收与网关地面站运维负荷。",
@@ -370,8 +373,9 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 0,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2023 Starlink Consumer ARPU $99/mo"
         },
         "FY24A": {
           "value": 91,
@@ -380,8 +384,9 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 0,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2024 Starlink Consumer ARPU $91/mo"
         },
         "FY25A": {
           "value": 81,
@@ -391,7 +396,8 @@
           "measure_kind": "flow",
           "precision": 1,
           "source_id": "SRC-SPACEX-SEC-S1A-2026",
-          "tag": "official"
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2025 Starlink Consumer ARPU $81/mo"
         }
       },
       "mechanism": "反映国际新兴市场平价套餐下沉与高带宽套餐升级的均衡单价。",
@@ -454,6 +460,28 @@
       "measure_kind": "stock",
       "default_value": 16,
       "historical_cells": {
+        "FY23A": {
+          "value": 0,
+          "unit": "GW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2023 AI Nameplate Compute Draw 0.0 GW"
+        },
+        "FY24A": {
+          "value": 0.3,
+          "unit": "GW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 1,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2024 AI Nameplate Compute Draw 0.3 GW"
+        },
         "FY25A": {
           "value": 0.8,
           "unit": "GW",
@@ -461,8 +489,9 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-          "tag": "audited"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official",
+          "note": "SEC Form 424B4 MD&A FY2025 AI Nameplate Compute Draw 0.8 GW"
         }
       },
       "mechanism": "SI 营收三叶子驱动之一，同步驱动新增 GW 算力集群资本开支（每新增 1 GW 对应硬件基建投入）。",
@@ -1316,18 +1345,18 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official"
         },
         "FY24A": {
-          "value": 4.6,
+          "value": 4.4,
           "unit": "1",
           "scale": 1000000,
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official"
         },
         "FY25A": {
           "value": 8.9,
@@ -1336,8 +1365,8 @@
           "currency": null,
           "measure_kind": "stock",
           "precision": 1,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-          "tag": "audited"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "official"
         }
       },
       "target_expr": "d_starlink_subscribers_m",
@@ -1842,7 +1871,7 @@
         "guidance_values": [],
         "historical_values": {
           "FY23A": 2.3,
-          "FY24A": 4.6,
+          "FY24A": 4.4,
           "FY25A": 8.9
         }
       },
@@ -1859,7 +1888,7 @@
       "source_id": "SRC-SPCX-SEC-26Q3",
       "doc": {
         "meaning": "2030E 全球家庭与个人宽带活跃订阅终端总数（百万户）。",
-        "calibration": "2023A 2.3M → 2024A 4.6M → 2025A 8.9M → 2026Q3 13.6M（覆盖 164 国）。",
+        "calibration": "2023A 2.3M → 2024A 4.4M → 2025A 8.9M → 2026Q3 13.6M（覆盖 164 国）。",
         "formula": "消费者宽带年收入 = 订阅用户数 × 月均 ARPU × 12",
         "transmission": "S1 轨道渗透漏斗 → S4 Connectivity 现金牛营收 → 支撑星舰与 AI 资本开支"
       }
@@ -2112,6 +2141,8 @@
         "base_anchor": 16,
         "guidance_values": [],
         "historical_values": {
+          "FY23A": 0,
+          "FY24A": 0.3,
           "FY25A": 0.8
         }
       },

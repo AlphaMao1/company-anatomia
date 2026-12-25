@@ -12,7 +12,7 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 125.5104,
+          "value": 125.51043,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -32,7 +32,7 @@
           "tag": "audited"
         },
         "FY24A": {
-          "value": 234.5246,
+          "value": 234.52457,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -42,7 +42,7 @@
           "tag": "audited"
         },
         "FY25A": {
-          "value": 314.3947,
+          "value": 314.39469,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -79,7 +79,7 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 7.4839,
+          "value": 7.48387,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -89,7 +89,7 @@
           "tag": "audited"
         },
         "FY23A": {
-          "value": 7.3654,
+          "value": 7.36537,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -99,7 +99,7 @@
           "tag": "audited"
         },
         "FY24A": {
-          "value": 7.5637,
+          "value": 7.56372,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -109,7 +109,7 @@
           "tag": "audited"
         },
         "FY25A": {
-          "value": 13.2656,
+          "value": 13.26564,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -146,7 +146,7 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 2.7615,
+          "value": 2.76147,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -156,7 +156,7 @@
           "tag": "audited"
         },
         "FY23A": {
-          "value": 4.0572,
+          "value": 4.05718,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -166,7 +166,7 @@
           "tag": "audited"
         },
         "FY24A": {
-          "value": 6.2005,
+          "value": 6.20045,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -213,7 +213,7 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY22A": {
-          "value": 135.7558,
+          "value": 135.75577,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -223,7 +223,7 @@
           "tag": "audited"
         },
         "FY23A": {
-          "value": 203.0247,
+          "value": 203.02465,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -233,7 +233,7 @@
           "tag": "audited"
         },
         "FY24A": {
-          "value": 248.2887,
+          "value": 248.28874,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
@@ -243,7 +243,7 @@
           "tag": "audited"
         },
         "FY25A": {
-          "value": 335.5992,
+          "value": 335.59923,
           "unit": "currency",
           "scale": 100000000,
           "currency": "CNY",
