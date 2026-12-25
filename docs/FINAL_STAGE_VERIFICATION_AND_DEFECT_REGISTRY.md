@@ -12,11 +12,13 @@
 | 缺陷模式 | 真实案例 | 已有 / 待补防线 |
 |---|---|---|
 | **差额倒推冒充审计实数** | SpaceX FY25A SI 收入、FY23/24 Space 外部收入由合并数倒推却标 `audited` | `A-16` 关键词与机制巡检 + `N2` / `N9` 负向变异 |
-| **二手数据源伪装法定原件** | FIN API 摘要 / 券商研报 / 第三方分析文件自标 `regulatory_filing` | 权威等级取交集 + 禁用二次文件定位（`N14`/`N17`/`N22`）；无基准新公司泛化守卫待在 `[S2-BL-06]` 补齐 |
-| **一手摘录文件自身错抄/派生混标** | `00_Mixue_2024_2025AR_HKEX_PRIMARY.md` 早期 FY22/23 有 17 格错数、5 格小计/差额标 `audited` | 原件算术恒等反扫 + 派生行明标 `derived`（`[S2-BL-07]`） |
-| **未披露格静默填 0** | 蜜雪历史减值/非法定分部 CapEx 填 `0` 标 `audited`/`official` | 强制 `null` + `na` 原因码；历史未披露分部桑基必须画 45° 斜纹占位（`L3`/`B3`） |
-| **通用表格审计器按样例过拟合** | 漏检「其中：」、表外/列头单位、港交所千元、`US$ bn`、带负数抵销行的 10× 篡改（`TB7`）；误报「合约负债」「股份拆分」与真实 10-Q 33 处 | 格式无关表格审计器 + 带符号全和校验（`[S2-BL-02]`）+ 真实 4 份一手原件 0 误报回归（`N3`/`N8`/`N13`/`N19`/`N21`） |
-| **展示层指标与核验快照脱节** | `scene.json` 同业对比卡门店数改 10× 不报警 | `[S2-BL-03]` 主体同业卡与 `meta.calendar.snapshots` 交叉对账（待扩展至运力/非标准化单位） |
+| **二手数据源伪装法定原件** | FIN API 摘要 / 券商研报 / 第三方分析文件自标 `regulatory_filing` | 权威等级取交集 + 泛化二级定位/非 `primary_filings/` 目录/第三方域名与机构拦截（`N14`/`N17`/`N22`/`N23`，`[S2-BL-06]` 已闭环） |
+| **一手摘录文件自身错抄/派生混标** | `00_Mixue_2024_2025AR_HKEX_PRIMARY.md` 早期 FY22/23 有 17 格错数、5 格小计/差额标 `audited` | 原件算术恒等反扫 + 派生行明标 `derived` + 2025 招股章程 `p. 6`/`p. 193` 原文页码补注（`[S2-BL-07]` 已闭环，`N21` 0 误报） |
+| **历史分部/损益沿用早期近似值与夹层权益跨期不一致** | SpaceX `FY23A/FY24A` 分部与 `FY24A` BS 暂空、`FY25A` 挂 `10-Q`、夹层优先股跨期口径不一；蜜雪 `FY22A–FY25A` 研发/SG&A/税费沿用 FIN 近似值 | 双标杆历史明细全量对齐 Form 424B4 & HKEX 2025AR 审计原件（`[S2-BL-04]`/`[S2-BL-05]` 已闭环），独立合成未披露夹具保留 `N2` 与斜纹占位防线，`FY22A–FY25A` S4 实机扫描 0 误差 |
+| **未披露格静默填 0** | 蜜雪历史减值/非法定分部 CapEx 填 `0` 标 `audited`/`official` | 强制 `null` + `na` 原因码；历史未披露分部桑基必须画 45° 斜纹占位（`L3`/`B3`，合成未披露夹具回归） |
+| **通用表格审计器按样例过拟合** | 漏检「其中：」、表外/列头单位、港交所千元、`US$ bn`、带负数抵销行的 10× 篡改（`TB7`）；误报「合约负债」「股份拆分」与真实 10-Q 33 处 | 格式无关表格审计器 + 带符号全和校验（`[S2-BL-02]` 已闭环）+ 真实 4 份一手原件 0 误报回归（`N3`/`N8`/`N13`/`N19`/`N21`） |
+| **展示层指标与核验快照脱节** | `scene.json` 同业对比卡门店数/运力/单价改 10× 不报警 | `[S2-BL-03]` 全量泛化扩展（`normalizePeerUnit` 覆盖门店/运力/功率/营收/单价与 `mass×$/kg`，无基准包同样生效，`N23` 负向变异闭环） |
+| **无基准新公司预测驱动洗白、股权桥超限与股数 `scale` 错配** | 第 3 家无硬编码基准包若将预测阀门驱动标 `official`、复制现金槽位、漏扣锚点债务或错配稀释股数 `scale` 存在逃逸风险 | `[S2-BL-06]` 全项无基准硬护栏闭环：`N24`（`T8` 预测驱动防洗白）、`N25`（`BR9/BR12/BR13` 开放槽位 BS 上限/去重/强制扣债与虚假零债务拦截）、`N26`（`T9` 稀释股数 `scale` 与市值合理性拦截） |
 
 ### B. 会计勾稽与物理建模类（Stage 1 红队 v1–v6）
 | 缺陷模式 | 真实案例 | 已有 / 待补防线 |
@@ -31,7 +33,7 @@
 |---|---|---|
 | **概率滑块单位猜测导致 100× 悬崖** | `v > 1 ? v/100 : v` 导致 1% 概率被当成 100%，估值暴跳 | 显式 `%` 口径 + 概率连续性单测（`N7`）+ 钳位与 `Σp > 100%` 点亮 `probability_sum_cap`（`N10`） |
 | **量纲 `scale` 漏检导致 10× 股价错位** | 稀释股数或股权桥改 `scale` 门禁全绿；场景 DSL 漏认「亿」导致蜜雪 SAM 错 10,000× | 基准校验严格比较 `value × scale` + 币种一致性（`N6`/`N11`/`N16`）+ 场景 DSL 全量量纲实测 |
-| **股权桥开放集重复计入** | 复制现金项或随意加 +$500B 项不被拦截 | 有基准包闭集校验（`N16`）；无基准包需在 Final Stage 补齐全槽位资产负债表上限与零债务告警（`[S2-BL-06]`） |
+| **股权桥开放集重复计入** | 复制现金项或随意加 +$500B 项不被拦截 | 有基准包闭集校验（`N16`）+ 无基准包全槽位资产负债表上限、去重、强制扣债与零债务告警（`N25`，`[S2-BL-06]` 已在 `dcf.ts` 与 `packAuditor.ts` 双层闭环） |
 | **跨分部串扰** | AI 爆发情景串扰 Space / Connectivity 估值 | 跨分部零串扰正交断言（`B8.1`） |
 | **`RC-S6-FMT`：S6 单位后缀替换导致 `$B10.44B` 双重单位乱码** | `S6UnitModelStage.tsx` 使用 `unitSuffix.replace('M', '')`，在 `$B` 胶囊（`cap_ai_1gw_cluster`）拼出 `$B10.44B` / `$B2.32B` | 抽离单一真值 `src/stage2/s6UnitFormat.ts`（`resolveS6CapsuleUnitSuffix` / `formatS6PartCostLabel`）+ `tests/stage2-pipeline.test.ts` 全胶囊单测 + `scripts/verify-visual-craft.mjs` 全局 `/\$[BM]\d/` DOM 拦截 |
 
@@ -82,17 +84,17 @@
 项目现已落地四道不可绕过的硬防线（其中防线 1、2、3 均已固化为一键脚本 `npm test`、`npm run gate:stage1`、`npm run gate:browser`）：
 
 ### 防线 1 · 零橡皮图章的数理与泛化静态门禁（Node 确定性 `< 2s`）
-- **保留并扩展 Stage 1 全部门禁（`A-13`–`A-18`）与负向变异库（`N1–N22`）**；
-- **Stage 2 静态与单测防线（`69/69` 单测）**：覆盖浏览器安全加载器、Match-Cut 逆向正交相机与随机关键点反证、连通域切件与粘连降级、双皮肤 `ΔE`、全场景 DSL 零 `NaN`、单 `<Canvas>` / 0 Emoji / 0 `d3-sankey` / 0 `node:*`、空间穿透层级栈与 `5px` 拖拽守卫、S6 显式 `cost_display_unit` 跨币种格式化（`MIN-5`）、Company #3 全 ID 重命名泛化证明（`BLK-1`）、以及零引擎硬编码与 `toNonIndexed()` 守卫静态扫描（`A-01`, `MIN-6`）；
-- **无基准新公司泛化守卫（待 Stage 4 闭环 `[S2-BL-06]`）**：通用二次文件识别、预测驱动禁止冒充 `official`、股权桥资产负债表上限与零债务告警。
+- **保留并扩展 Stage 1 全部门禁（`A-13`–`A-18`，`10,023` 条断言，`1,440 ms`）与负向变异库（`N1–N26`）**；
+- **Stage 2 & Stage 3 静态与单测防线（`73/73` 单测）**：覆盖浏览器安全加载器、Match-Cut 逆向正交相机与随机关键点反证、连通域切件与粘连降级、双皮肤 `ΔE`、全场景 DSL 零 `NaN`、单 `<Canvas>` / 0 Emoji / 0 `d3-sankey` / 0 `node:*`、空间穿透层级栈与 `5px` 拖拽守卫、S6 显式 `cost_display_unit` 跨币种格式化（`MIN-5`）、Company #3 全 ID 重命名泛化证明（`BLK-1`）、零引擎硬编码与 `toNonIndexed()` 守卫静态扫描（`A-01`, `MIN-6`），以及合成未披露夹具反洗白/斜纹占位回归；
+- **无基准新公司泛化守卫（`[S2-BL-03]` 扩展 + `[S2-BL-06]` 全部已闭环）**：泛化二级定位/URL/机构拦截（`N23`）、预测驱动禁止冒充 `audited`/`official`（`N24` / `T8`）、股权桥资产负债表上限/去重/强制扣债与虚假零债务拦截（`N25` / `BR9/BR12/BR13`）、稀释股数 `scale` 与市值合理性拦截（`N26` / `T9`），并经剥离基准的 SpaceX/蜜雪全包验证 **0 误报**（`N22`）。
 
-### 防线 2 · 真机 Headless Chrome 全链路交互、视觉与 Company #3 变异门禁（`npm run gate:browser`）
-仓内一键执行 `node scripts/run-browser-gates.mjs`，串联**四套**无假绿盲区的真实浏览器门禁（`MAJ-10` 闭环）：
+### 防线 2 · 真机 Headless Chrome 全链路交互、视觉与 Company #3 变异门禁（`npm run gate:browser` / `--port <N>`）
+仓内一键执行 `node scripts/run-browser-gates.mjs --port <N>`（支持 `--port` 或 `ANATOMIA_PORT` 隔离端口，默认 `4173`，Stage 3 已在隔离端口 `:4194` 实测全绿并自动清理退出），串联**四套**无假绿盲区的真实浏览器门禁（`MAJ-10` 闭环）：
 1. **非自证首帧 Match-Cut 与多入口合约（`scripts/verify-s6-firstframe.mjs`）**：覆盖 `1440×900` 与 `1280×800` 全部 12 组 S5→S6 胶囊转场，实采 WebGL `blueprint_grid` 帧墨迹并将实渲 DOM 目标框直接对比 S6 纯零件首帧（`domDelta = 0.00–0.02px`，告别求解器自证），并加测 **45° 旋转转台 Match-Cut 等价性**、**旋转态纯 3D 工位点击**、**折痕下方 S5 卡片钻取**（强验 `scrollTop === 0` 与工具栏可见）以及 S6 直输框 `Escape`；
 2. **空间穿透、真推镜运动、悬停特异网格与全层重置合约（`scripts/verify-spatial-drilldown.mjs`）**：实采推镜期间 WebGL 帧亮度增量（`lumDelta > 0.5`，告别重言式）、全 4 个 3D 层悬停网格巡检（强制 0 通用兜底命中）、`1280/1440/1920 × S1/S2/S3/S5` 全部 **24/24** 组合 `turntable-reset-btn` `elementFromPoint` 命中与点击归零 + 双击空白画布复位、全窗口 `ctrl+wheel` 拦截（画布/顶栏/右沙盘）、转场冷却守卫（`MIN-3`）、中途中止 `Escape` 相机还原、S4 冻结铭牌条高度 `>= 56px`、以及 `S1→S6` 完整点击链与 `S6→S1` `Escape` 逆栈；
-3. **全矩阵视觉工艺、零截断、旋转防叠字、纯零件填色/真 BFS 与像素确定性合约（`scripts/verify-visual-craft.mjs`）**：遍历 `{1280×800, 1440×900, 1920×1080} × {studio, codex} × {SpaceX, 蜜雪} × 7 层` 共 **84 个完整视口状态**，硬断言 `webglContextCount === 1`、`dpr <= 1.5`、`0` console/page error、`0` `toNonIndexed` 告警、`0` 截断节点与 `0px` 顶栏重叠、静态与旋转态（22°–45°）`0` 文字 Range 碰撞、S4 桑基有效字号 `>= 11px` 且 `0` SVG 文字碰撞、S6 纯零件画布（剥离 `SECTION A-A` 边框）有效占版率 `>= 15%`（实测 `15.9%–27.96%`）且对实际渲染像素运行 **8-邻域真实 BFS === parts.length**、以及 S2 双加载 PNG 逐字节确定性（`A-22`）；
-4. **Company #3 全量 ID 重命名变异泛化门禁（`scripts/verify-company3-generalization.mjs`）**：每次跑门禁自动在临时沙箱克隆仓库、零改动引擎仅重命名双包全部局部 ID（zone/entity/peer/part/capsule/hotspot）、执行 `vite build` 并在独立预览端口实测：强制 0 处 S6 `"降级态"` 且真实像素 8-BFS 精确匹配、S3 7 强轮廓差异度 `> 0` 且放大镜动态切换非星舰文案、S5 全部重命名工位对齐误差 `< 45px`（实测 `0px`）、以及 S1 重命名区域实时响应 `d_ceiling_stores_tier12 = 20000` 显示 `20,000 / 20,000`。
+3. **全矩阵视觉工艺、零截断、旋转防叠字、S4 历史扫描、纯零件填色/真 BFS 与像素确定性合约（`scripts/verify-visual-craft.mjs`）**：遍历 `{1280×800, 1440×900, 1920×1080} × {studio, codex} × {SpaceX, 蜜雪} × 7 层` 共 **84 个完整视口状态** + **14 组 S4 历史期实机扫描**（SpaceX `FY23A–FY25A` & 蜜雪 `FY22A–FY25A` × `1440/1280`），硬断言 `webglContextCount === 1`、`dpr <= 1.5`、`0` console/page error、`0` `toNonIndexed` 告警、`0` 截断节点与 `0px` 顶栏重叠、静态与旋转态（22°–45°）`0` 文字 Range 碰撞、S4 桑基有效字号 `>= 11px`（实测 `11.5px`）、`0` SVG 文字碰撞、`balanceErrorPx <= 0.5px`（实测 `0.0000px`）且分部瀑布 `reconciled`、S6 纯零件画布（剥离 `SECTION A-A` 边框）有效占版率 `>= 15%`（实测 `15.9%–27.96%`）且对实际渲染像素运行 **8-邻域真实 BFS === parts.length**、以及 S2 双加载 PNG 逐字节确定性（`A-22`）；
+4. **Company #3 全量 ID 重命名变异泛化门禁（`scripts/verify-company3-generalization.mjs`）**：每次跑门禁自动在临时沙箱克隆仓库、零改动引擎仅重命名双包全部局部 ID（zone/entity/peer/part/capsule/hotspot）、执行 `vite build` 并在隔离端口实测：强制 0 处 S6 `"降级态"` 且真实像素 8-BFS 精确匹配、S3 7 强轮廓差异度 `> 0` 且放大镜动态切换非星舰文案、S5 全部重命名工位对齐误差 `< 45px`（实测 `0px`）、以及 S1 重命名区域实时响应 `d_ceiling_stores_tier12 = 20000` 显示 `20,000 / 20,000`。
 
 ### 防线 3 & 4 · 活体缺陷登记与收官总验协议（Live Defect-to-Gate Protocol）
-1. 后续 Stage 3 / Stage 4 暴露的每一个新缺陷，必须同步追加至本文档第一章总账并增补自动化探针合入 `tests/` 或 `scripts/verify-*.mjs`；
-2. 最终泛化签发前执行「历史缺陷变异回放 100% 拦截」+「第 3 家全新公司 Pack 一键跑通 `npm test` + `npm run gate:stage1` + `npm run gate:browser`」。
+1. **当前开放缺陷与待办计数：`0`**（`docs/STAGE2_BACKLOG.md` `S2-BL-01..07` 全部 `CLOSED`，详见 `docs/STAGE3_REPORT.md`）；后续接入第 3 家全新公司 Pack 时暴露的每一个新缺陷，仍必须同步追加至本文档第一章总账并增补自动化探针合入 `tests/` 或 `scripts/verify-*.mjs`；
+2. 第 3 家全新公司 Pack 接入后一键跑通 `npm run typecheck` + `npm test` + `npm run gate:stage1` + `node scripts/run-browser-gates.mjs --port <isolated>` 即满足泛化交付签发条件。

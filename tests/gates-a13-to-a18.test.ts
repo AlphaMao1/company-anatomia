@@ -46,10 +46,20 @@ describe('Dual Benchmark Packs (SpaceX & Mixue) & Automated Gates A-13 through A
     assert.equal(spacex.pack.model.accounting.anchor_balance_sheet.sale_leaseback_debt.value, 12.897);
     assert.equal(spacex.pack.meta.current_diluted_shares.value, 14.114);
 
-    // 3. Undisclosed FY23A BS lines remain na('undisclosed'), never 0
+    // 3. Undisclosed FY23A BS lines remain na('undisclosed'), never 0; FY23A/FY24A/FY25A aligned to Form 424B4 (S2-BL-04)
     const spxFull = spacex.evaluateFull();
     assert.equal(spxFull.accounting.byPeriod.FY23A!.balanceSheet.totalAssets.status, 'na');
-    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY23A!.balanceSheet.totalEquity), 3.951);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY23A!.balanceSheet.totalEquity), 11.943);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY24A!.balanceSheet.totalAssets), 57.062);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY24A!.balanceSheet.totalLiabilities), 31.258);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY24A!.balanceSheet.totalEquity), 25.804);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY24A!.balanceSheet.ppeNet), 21.147);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY24A!.balanceSheet.deferredRevenue), 10.179);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY24A!.balanceSheet.cashAndEquivalents), 11.385);
+    assert.equal(cellNumericValue(spxFull.accounting.byPeriod.FY24A!.balanceSheet.shortTermInvestments), 0.8);
+    assert.equal(spxFull.accounting.byPeriod.FY23A!.segmentEbitDisclosed, true);
+    assert.equal(spxFull.accounting.byPeriod.FY24A!.segmentEbitDisclosed, true);
+    assert.equal(spxFull.accounting.byPeriod.FY25A!.segmentEbitDisclosed, true);
 
     // 4. Setting booster max reuses = 1 (expendable rocket) triggers manufacturing cap constraint c_booster_mfg_launch_cap = 28
     const expendableEval = spacex.evaluateCore({ v_booster_max_reuses: 1 });
@@ -60,13 +70,22 @@ describe('Dual Benchmark Packs (SpaceX & Mixue) & Automated Gates A-13 through A
       assert.equal(launchCell.bound, 'max');
     }
 
-    // Mixue A-10 checks:
-    // 1. IFRS_HKFRS16, 216.407亿 cash & wealth mgmt, 0 bank debt labeled 零计息银行借款, 785亿 GMV off-statement
+    // Mixue A-10 & S2-BL-05 checks:
+    // 1. IFRS_HKFRS16, 216.3926亿 cash & wealth mgmt, 0 bank debt labeled 零计息银行借款, 785亿 GMV off-statement
     assert.equal(mixue.pack.meta.accounting_profile, 'IFRS_HKFRS16');
     assert.ok(mixue.pack.meta.debt_status_statement.includes('零计息银行借款'));
     assert.equal(mixue.pack.model.accounting.anchor_balance_sheet.notes_and_bank_debt.value, 0);
     const gmvOff = mixue.pack.meta.off_statement_metrics.find((m) => m.id === 'system_retail_gmv')!;
     assert.equal(gmvOff.values_by_period.FY25A!.value, 785.0);
+    const mxFull = mixue.evaluateFull();
+    assert.equal(cellNumericValue(mxFull.accounting.byPeriod.FY22A!.incomeStatement.rdExpense), 0.32304);
+    assert.equal(cellNumericValue(mxFull.accounting.byPeriod.FY25A!.incomeStatement.incomeTaxExpense), 16.23087);
+    assert.equal(cellNumericValue(mxFull.accounting.byPeriod.FY25A!.incomeStatement.netIncome), 59.27077);
+    assert.ok(
+      Math.abs((cellNumericValue(mxFull.accounting.byPeriod.FY25A!.incomeStatement.netIncomeAttributableToParent) ?? 0) - 58.86704) < 1e-6,
+    );
+    assert.equal(cellNumericValue(mxFull.accounting.byPeriod.FY22A!.balanceSheet.totalAssets), 99.45356);
+    assert.equal(cellNumericValue(mxFull.accounting.byPeriod.FY24A!.balanceSheet.totalEquity), 150.6082);
 
     // 2. cupsDay = 0 returns undefined('never_payback') (NOT 99.9!) and shrinks stores via lagged ROI flywheel
     const zeroCups = mixue.evaluateCore({ v_cups_per_day: 0 });

@@ -245,6 +245,22 @@ export function validateCrossShardIntegrityCore(
     if (k === 'anchor_date' || !cell || typeof cell !== 'object') continue;
     assertCellSource(cell as CellMetadata, `accounting.anchor_balance_sheet.${k}`);
   }
+  for (const [pId, hStmt] of Object.entries(model.accounting.historical_periods)) {
+    for (const [k, cell] of Object.entries(hStmt)) {
+      if (!cell || typeof cell !== 'object') continue;
+      assertCellSource(cell as CellMetadata, `accounting.historical_periods[${pId}].${k}`);
+    }
+  }
+  for (const [pId, segMap] of Object.entries(model.accounting.historical_segment_operating_income)) {
+    for (const [segId, cell] of Object.entries(segMap)) {
+      assertCellSource(cell, `accounting.historical_segment_operating_income[${pId}].${segId}`);
+    }
+  }
+  for (const [pId, segMap] of Object.entries(model.accounting.historical_product_line_gross_profits)) {
+    for (const [segId, cell] of Object.entries(segMap)) {
+      assertCellSource(cell, `accounting.historical_product_line_gross_profits[${pId}].${segId}`);
+    }
+  }
   assertCellSource(
     model.accounting.tax_and_interest.opening_nol_balance,
     'accounting.tax_and_interest.opening_nol_balance',

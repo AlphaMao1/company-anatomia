@@ -43,7 +43,7 @@
         }
       },
       "forecast_expr": "c_booster_mfg_launch_cap",
-      "mechanism": "同时受现役机队周转周期与助推器年制造产能约束。",
+      "mechanism": "同时受现役机队周转周期与助推器年制造产能约束。注：残缺年 FY26E 节点值 (~319 次) 为 Q4E 期末年化运行产能口径（24.47 枚×365÷28 天），下游 FY26E 收入/资本化/组网公式均乘以 0.25 季度权重（折算 Q4E 实际约 79.8 次 + 10-Q 披露 9M26A 110 次 Falcon = FY26E 全年 ~189.8 次 Falcon 发射，同比 FY25A 165 次 +15.0%）。",
       "source_id": "SRC-SPCX-ZHESHANG-2607"
     },
     {
@@ -287,35 +287,33 @@
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 3,
           "source_id": "SRC-SPCX-SEC-26Q3",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "FY23 Total CapEx $4.42B * 37.3% Space share"
+          "derivation_formula": "FY23 Total CapEx $4.415B * 37.37% Space share (Form 424B4 Note 20 discloses segment CapEx from FY24)"
         },
         "FY24A": {
-          "value": 2.86,
+          "value": 2.032,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
-          "source_id": "SRC-SPCX-SEC-26Q3",
-          "tag": "modeled",
-          "is_backsolved": true,
-          "derivation_formula": "FY24 Total CapEx $11.16B * 25.6% Space share"
+          "precision": 3,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 20 FY2024 Space Capital expenditures $2,032M"
         },
         "FY25A": {
-          "value": 3.4,
+          "value": 3.832,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
-          "source_id": "SRC-SPCX-SEC-26Q3",
-          "tag": "modeled",
-          "is_backsolved": true,
-          "derivation_formula": "FY25 Total CapEx $20.74B - AI $12.73B - Conn $4.61B"
+          "precision": 3,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 20 FY2025 Space Capital expenditures $3,832M"
         }
       },
       "stub_realized_cell": {
@@ -345,40 +343,38 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY23A": {
-          "value": 2.31,
+          "value": 2.305,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 3,
           "source_id": "SRC-SPCX-SEC-26Q3",
           "tag": "modeled",
           "is_backsolved": true,
-          "derivation_formula": "FY23 Total CapEx $4.42B - AI $0.46B - Space $1.65B"
+          "derivation_formula": "FY23 Total CapEx $4.415B - AI $0.460B - Space $1.650B"
         },
         "FY24A": {
-          "value": 4.1,
+          "value": 3.498,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
-          "source_id": "SRC-SPCX-SEC-26Q3",
-          "tag": "modeled",
-          "is_backsolved": true,
-          "derivation_formula": "FY24 Total CapEx $11.16B - AI $4.20B - Space $2.86B"
+          "precision": 3,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 20 FY2024 Connectivity Capital expenditures $3,498M"
         },
         "FY25A": {
-          "value": 4.61,
+          "value": 4.178,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
-          "source_id": "SRC-SPCX-SEC-26Q3",
-          "tag": "modeled",
-          "is_backsolved": true,
-          "derivation_formula": "FY25 Total CapEx $20.74B * 22.2% Connectivity share"
+          "precision": 3,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 20 FY2025 Connectivity Capital expenditures $4,178M"
         }
       },
       "stub_realized_cell": {
@@ -413,33 +409,32 @@
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
+          "precision": 3,
           "source_id": "SRC-SPCX-ZHESHANG-2607",
           "tag": "industry",
-          "note": "2023 AI CapEx share 10.5% of $4.42B"
+          "note": "2023 AI CapEx share 10.4% of $4.415B"
         },
         "FY24A": {
-          "value": 4.2,
+          "value": 5.633,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
-          "source_id": "SRC-SPCX-SEC-26Q3",
-          "tag": "modeled",
-          "is_backsolved": true,
-          "derivation_formula": "Interpolated AI CapEx ramp 424% CAGR FY23-FY25"
+          "precision": 3,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 20 FY2024 AI Capital expenditures $5,633M"
         },
         "FY25A": {
-          "value": 12.73,
+          "value": 12.727,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry",
-          "note": "2025 AI CapEx share 61.4% of $20.74B = $12.73B (NOT $127B!)"
+          "precision": 3,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 20 FY2025 AI Capital expenditures $12,727M"
         }
       },
       "stub_realized_cell": {
@@ -469,14 +464,15 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY23A": {
-          "value": 4.42,
+          "value": 4.415,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
-          "precision": 2,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry"
+          "precision": 3,
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 p. F-9 FY2023 Purchases of PP&E $4,415M"
         },
         "FY24A": {
           "value": 11.163,

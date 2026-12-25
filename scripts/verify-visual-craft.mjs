@@ -25,7 +25,7 @@ import { spawn, execSync } from 'node:child_process';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 
-const DEFAULT_PORT = Number(process.env.ANATOMIA_VISUAL_PORT || 4189);
+const DEFAULT_PORT = Number(process.env.ANATOMIA_VISUAL_PORT || process.env.ANATOMIA_PORT || 4189);
 const DEBUG_PORT = Number(process.env.ANATOMIA_VISUAL_CDP_PORT || 9255);
 const BASE_URL = process.argv[2] || `http://127.0.0.1:${DEFAULT_PORT}/`;
 const OUT_DIR =
@@ -306,7 +306,20 @@ const AUDIT_DOM_FN = `(slug, layer) => {
           }
         }
       }
+      const stageS4 = document.querySelector('[data-testid="stage-S4"]');
+      const periodId = stageS4?.getAttribute('data-period-id') || null;
+      const maxHubErrorPx = stageS4?.hasAttribute('data-max-hub-error-px')
+        ? Number(stageS4.getAttribute('data-max-hub-error-px'))
+        : null;
+      const waterfallStatus = stageS4?.getAttribute('data-waterfall-status') || null;
+      const undisclosedCount = stageS4?.hasAttribute('data-undisclosed-count')
+        ? Number(stageS4.getAttribute('data-undisclosed-count'))
+        : null;
       sankeyAudit = {
+        periodId,
+        maxHubErrorPx,
+        waterfallStatus,
+        undisclosedCount,
         textCount: rectItems.length,
         minFontPx: minFontPx === 999 ? 0 : minFontPx,
         svgCollisions: svgColls,
@@ -388,7 +401,15 @@ async function main() {
   let cdp;
 
   const failures = [];
-  const report = { url: BASE_URL, shots: [], s6Capsules: [], rotatedChecks: [], determinism: null, failures: [] };
+  const report = {
+    url: BASE_URL,
+    shots: [],
+    s4HistoricalScans: [],
+    s6Capsules: [],
+    rotatedChecks: [],
+    determinism: null,
+    failures: [],
+  };
 
   try {
     await waitForUrl(BASE_URL);
@@ -485,6 +506,9 @@ async function main() {
               }
               if (audit.sankeyAudit.svgCollisions.length > 0) {
                 failures.push(`${key}: S4 Sankey SVG text collisions (MAJ-7): ${JSON.stringify(audit.sankeyAudit.svgCollisions)}`);
+              }
+              if (audit.sankeyAudit.maxHubErrorPx !== null && audit.sankeyAudit.maxHubErrorPx > 0.5) {
+                failures.push(`${key}: S4 Sankey maxHubErrorPx=${audit.sankeyAudit.maxHubErrorPx} > 0.5px`);
               }
             }
 
@@ -638,6 +662,72 @@ async function main() {
       failures.push(`[MIN-1/A-22] S2 pixel determinism failed across two loads (lenA=${pngA.length} vs lenB=${pngB.length})`);
     }
 
+    // ------------------------------------------------------------------------
+    // 5. Stage 3 S4 Historical Period Scan: FY23A, FY24A, FY25A (plus Mixue FY22A)
+    //    Verifies audited Form 424B4 / HKEX 2025AR historical S4 Sankey & Segment Waterfall
+    //    render with 0 NaN, 0 SVG collisions, minFontPx >= 11px, balanceErrorPx <= 0.5px, reconciled waterfall
+    // ------------------------------------------------------------------------
+    const S4_HISTORICAL_TARGETS = [
+      { slug: 'spacex-spcx', periods: ['FY23A', 'FY24A', 'FY25A'] },
+      { slug: 'mixue-02097', periods: ['FY22A', 'FY23A', 'FY24A', 'FY25A'] },
+    ];
+    for (const [vpW, vpH] of [
+      [1440, 900],
+      [1280, 800],
+    ]) {
+      await cdp.setViewport(vpW, vpH);
+      for (const { slug, periods } of S4_HISTORICAL_TARGETS) {
+        const prefix = slug.startsWith('spacex') ? 'spacex' : 'mixue';
+        await cdp.eval(`
+          window.__anatomia.resetAll();
+          window.__anatomia.setCompany(${JSON.stringify(slug)});
+          window.__anatomia.setTheme('studio');
+          window.__anatomia.setLayer('S4');
+        `);
+        await sleep(220);
+
+        for (const pid of periods) {
+          await cdp.eval(`(() => {
+            window.__anatomia.setPeriod(${JSON.stringify(pid)});
+            const sc = document.querySelector('[data-testid="center-stage-scroll"]');
+            if (sc) sc.scrollTop = 0;
+          })()`);
+          await sleep(260);
+
+          const histKey = `${prefix}_S4_${pid}_${vpW}x${vpH}`;
+          const audit = await cdp.eval(`(${AUDIT_DOM_FN})(${JSON.stringify(slug)}, 'S4')`);
+          report.s4HistoricalScans.push({ key: histKey, vpW, slug, periodId: pid, ...audit });
+
+          if (audit.hasNaNInDom) failures.push(`${histKey}: NaN/Infinity in DOM`);
+          if (audit.emojis.length > 0) failures.push(`${histKey}: Emoji found ${audit.emojis.join('')}`);
+          if (audit.badDollarB) failures.push(`${histKey}: Malformed $B/$M<digit> unit formatting`);
+          if (audit.truncated.length > 0) failures.push(`${histKey}: Truncated text nodes: ${JSON.stringify(audit.truncated)}`);
+          if (!audit.sankeyAudit) {
+            failures.push(`${histKey}: Missing S4 Sankey SVG`);
+          } else {
+            if (audit.sankeyAudit.periodId !== pid) {
+              failures.push(`${histKey}: Active S4 period mismatch (${audit.sankeyAudit.periodId} !== ${pid})`);
+            }
+            if (audit.sankeyAudit.maxHubErrorPx === null || audit.sankeyAudit.maxHubErrorPx > 0.5) {
+              failures.push(`${histKey}: S4 Sankey balanceErrorPx=${audit.sankeyAudit.maxHubErrorPx} > 0.5px`);
+            }
+            if (audit.sankeyAudit.minFontPx < 10.8) {
+              failures.push(`${histKey}: S4 Sankey effective font ${audit.sankeyAudit.minFontPx}px < 11px`);
+            }
+            if (audit.sankeyAudit.svgCollisions.length > 0) {
+              failures.push(`${histKey}: S4 Sankey SVG text collisions: ${JSON.stringify(audit.sankeyAudit.svgCollisions)}`);
+            }
+            if (audit.sankeyAudit.waterfallStatus !== 'reconciled') {
+              failures.push(`${histKey}: S4 Segment Waterfall status=${audit.sankeyAudit.waterfallStatus} !== reconciled`);
+            }
+            if (audit.sankeyAudit.undisclosedCount !== 0) {
+              failures.push(`${histKey}: S4 undisclosedSegmentPlaceholders=${audit.sankeyAudit.undisclosedCount} !== 0`);
+            }
+          }
+        }
+      }
+    }
+
     const toNonIndexedWarns = cdp.consoleWarnings.filter((w) => /toNonIndexed/i.test(w));
     if (toNonIndexedWarns.length > 0) {
       failures.push(`[MIN-6] Console toNonIndexed warning regression: ${toNonIndexedWarns.length} warnings`);
@@ -668,7 +758,7 @@ async function main() {
     process.exitCode = 1;
   } else {
     console.log(
-      `[PASS] HARDENED VISUAL CRAFT GATE GREEN (${report.shots.length} states across 1280/1440/1920 x studio/codex, ${report.s6Capsules.length} S6 real-BFS & part-only fill >=15%, ${report.rotatedChecks.length} rotated collision checks, S2 deterministic=${report.determinism?.identical}, 0 truncation, 0 errors) -> ${outJson}`,
+      `[PASS] HARDENED VISUAL CRAFT GATE GREEN (${report.shots.length} states across 1280/1440/1920 x studio/codex, ${report.s4HistoricalScans.length} S4 historical period scans FY22A-FY25A, ${report.s6Capsules.length} S6 real-BFS & part-only fill >=15%, ${report.rotatedChecks.length} rotated collision checks, S2 deterministic=${report.determinism?.identical}, 0 truncation, 0 errors) -> ${outJson}`,
     );
   }
 }

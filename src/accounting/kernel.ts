@@ -1328,6 +1328,9 @@ function buildHistoricalPeriodOutput(
   const totEq = cellMetaToTagged(hist.total_equity);
   const naCell = cellNa('undisclosed');
 
+  const ppeNetCell = hist.ppe_net ? cellMetaToTagged(hist.ppe_net) : naCell;
+  const deferredRevCell = hist.deferred_revenue ? cellMetaToTagged(hist.deferred_revenue) : naCell;
+
   const balanceSheet: BalanceSheet = {
     cashAndEquivalents: cashEq,
     shortTermInvestments: stInv,
@@ -1336,13 +1339,13 @@ function buildHistoricalPeriodOutput(
     inventory: naCell,
     otherCurrentAssets: naCell,
     totalCurrentAssets: naCell,
-    ppeNet: naCell,
+    ppeNet: ppeNetCell,
     leaseRouAssets: naCell,
     intangiblesAndGoodwill: naCell,
     otherNonCurrentAssets: naCell,
     totalAssets: totAssets,
     accountsPayable: naCell,
-    deferredRevenue: naCell,
+    deferredRevenue: deferredRevCell,
     otherCurrentLiabilities: naCell,
     totalCurrentLiabilities: naCell,
     notesAndBankDebt: totDebt,
@@ -1395,6 +1398,10 @@ function buildHistoricalPeriodOutput(
   const undisclosedSegmentIds: string[] = [];
   let carveRev = 0;
   let carveHasRev = true;
+  let carveEbit = 0;
+  let carveHasEbit = true;
+  let carveCapex = 0;
+  let carveHasCapex = true;
 
   const elimRev = acc.eliminations.intersegment_revenue_elim_node_id
     ? (modelEval.getNumberOrNull(acc.eliminations.intersegment_revenue_elim_node_id, periodId) ?? 0)
@@ -1406,6 +1413,9 @@ function buildHistoricalPeriodOutput(
     1,
     acc.segments.filter((s) => s.is_intersegment_supplier).length,
   );
+  const histSegEbitRec = acc.historical_segment_operating_income?.[periodId];
+  const assetSpecById = new Map(acc.asset_classes.map((a) => [a.id, a]));
+  let disclosedSegEbitCount = 0;
 
   for (const seg of acc.segments) {
     const sRev = modelEval.getNumberOrNull(seg.revenue_node_id, periodId);
@@ -1416,7 +1426,26 @@ function buildHistoricalPeriodOutput(
       const sCashSga = modelEval.getNumberOrNull(seg.cash_sga_node_id, periodId) ?? 0;
       const sSbc = modelEval.getNumberOrNull(seg.sbc_node_id, periodId) ?? 0;
       const gpVal = sRev - sCashCogs;
-      const opVal = gpVal - sCashRd - sCashSga - sSbc;
+      const disclosedEbitCell = histSegEbitRec?.[seg.id];
+      const hasDisclosedSegEbit =
+        disclosedEbitCell !== undefined && disclosedEbitCell.value !== null;
+      if (hasDisclosedSegEbit) disclosedSegEbitCount++;
+      const opVal = hasDisclosedSegEbit
+        ? disclosedEbitCell!.value!
+        : gpVal - sCashRd - sCashSga - sSbc;
+
+      let segCapex = 0;
+      let segHasCapex = seg.da_allocation_asset_ids.length > 0;
+      for (const aid of seg.da_allocation_asset_ids) {
+        const aSpec = assetSpecById.get(aid);
+        const capVal = aSpec ? modelEval.getNumberOrNull(aSpec.capex_node_id, periodId) : null;
+        if (capVal === null) {
+          segHasCapex = false;
+        } else {
+          segCapex += capVal;
+        }
+      }
+
       segments.push({
         segmentId: seg.id,
         label: seg.label,
@@ -1439,13 +1468,29 @@ function buildHistoricalPeriodOutput(
         otherOperatingIncomeNet: 0,
         sbcExpense: sSbc,
         operatingIncome: opVal,
-        capex: 0,
+        capex: segHasCapex ? segCapex : 0,
         workingCapitalCashChange: 0,
       });
-      if (seg.include_in_carveout) carveRev += extRev;
+      if (seg.include_in_carveout) {
+        carveRev += extRev;
+        if (hasDisclosedSegEbit) {
+          carveEbit += opVal;
+        } else {
+          carveHasEbit = false;
+        }
+        if (segHasCapex) {
+          carveCapex += segCapex;
+        } else {
+          carveHasCapex = false;
+        }
+      }
     } else {
       undisclosedSegmentIds.push(seg.id);
-      if (seg.include_in_carveout) carveHasRev = false;
+      if (seg.include_in_carveout) {
+        carveHasRev = false;
+        carveHasEbit = false;
+        carveHasCapex = false;
+      }
     }
   }
 
@@ -1470,7 +1515,8 @@ function buildHistoricalPeriodOutput(
     acc.profit_waterfall_mode === 'product_line_gross_profit_bridge'
       ? productLineGrossProfits.length === acc.segments.length
       : acc.historical_segment_ebit_disclosed_periods.includes(periodId) &&
-        undisclosedSegmentIds.length === 0;
+        undisclosedSegmentIds.length === 0 &&
+        (!histSegEbitRec || disclosedSegEbitCount === acc.segments.length);
 
   return {
     periodId,
@@ -1490,8 +1536,8 @@ function buildHistoricalPeriodOutput(
     intersegmentCogsElim: elimCogs,
     carveoutSummary: {
       revenue: carveHasRev ? carveRev : null,
-      operatingIncome: null,
-      capex: null,
+      operatingIncome: segmentEbitDisclosed && carveHasEbit ? carveEbit : null,
+      capex: carveHasCapex ? carveCapex : null,
     },
     postAnchorStep: null,
   };

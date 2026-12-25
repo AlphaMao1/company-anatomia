@@ -44,7 +44,7 @@ function resolveChromeBinary() {
   throw new Error('Chrome binary not found; set CHROME_PATH to run browser regression.');
 }
 
-const PREVIEW_PORT = Number(process.env.ANATOMIA_VERIFY_PORT || 4197);
+const PREVIEW_PORT = Number(process.env.ANATOMIA_VERIFY_PORT || process.env.ANATOMIA_PORT || 4197);
 const DEBUG_PORT = Number(process.env.ANATOMIA_CDP_PORT || 9249);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

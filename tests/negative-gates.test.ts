@@ -48,13 +48,15 @@ describe('Mandatory Negative Mutation Gates (N1–N7: Zero Rubber-Stamping Proof
     );
   });
 
-  it('N2: laundering a backsolved ("差额倒推") or undisclosed cell as tag="audited" MUST fail Gate A-16', () => {
-    // Case 2a: Launder backsolved SI FY25A ($3.201B) as "audited" with is_backsolved=false
+  it('N2: laundering a backsolved ("差额倒推") or undisclosed cell as tag="audited" MUST fail Gate A-16 (synthetic undisclosed + SpaceX FY23A BS)', () => {
+    // Case 2a: Launder backsolved ("差额倒推") segment cell as "audited" with is_backsolved=false on an unbenchmarked synthetic pack
     const packBacksolve = clonePack('spacex-spcx');
+    packBacksolve.meta.slug = 'synthetic-backsolve-fixture';
     const siRevNode = packBacksolve.allNodes.get('si_revenue');
     assert.ok(siRevNode && siRevNode.kind === 'series');
     siRevNode.historical_cells.FY25A = {
       ...siRevNode.historical_cells.FY25A!,
+      source_id: 'SRC-SPACEX-SEC-S1A-2026',
       tag: 'audited',
       is_backsolved: false,
       note: '由合并营收减去其余两分部差额倒推得出',
@@ -64,25 +66,23 @@ describe('Mandatory Negative Mutation Gates (N1–N7: Zero Rubber-Stamping Proof
     assert.equal(
       outBacksolve.passed,
       false,
-      'Gate A-16 MUST reject backsolved value laundered as audited',
+      'Gate A-16 MUST reject backsolved value laundered as audited even on unbenchmarked synthetic fixture',
     );
     assert.ok(
       outBacksolve.errors.some((e) => e.includes('si_revenue') && e.includes('FY25A')),
       `Expected si_revenue@FY25A provenance violation, got: ${outBacksolve.errors.join('; ')}`,
     );
 
-    // Case 2b: Fabricate an audited numeric figure on undisclosed FY23A Space external revenue
+    // Case 2b: Fabricate an audited numeric figure on genuinely undisclosed SpaceX FY23A Total Assets (Form 424B4 omits FY23 BS)
     const packUndisclosed = clonePack('spacex-spcx');
-    const spaceExtNode = packUndisclosed.allNodes.get('space_external_revenue');
-    assert.ok(spaceExtNode && spaceExtNode.kind === 'series');
-    spaceExtNode.historical_cells.FY23A = {
-      value: 3.15,
+    packUndisclosed.model.accounting.historical_periods.FY23A!.total_assets = {
+      value: 38.5,
       unit: 'currency',
       scale: 1e9,
       currency: 'USD',
-      measure_kind: 'flow',
+      measure_kind: 'stock',
       precision: 3,
-      source_id: 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY',
+      source_id: 'SRC-SPACEX-SEC-S1A-2026',
       tag: 'audited',
     };
     const cpUndisclosed = compileCompanyPack(packUndisclosed);
@@ -90,11 +90,27 @@ describe('Mandatory Negative Mutation Gates (N1–N7: Zero Rubber-Stamping Proof
     assert.equal(
       outUndisclosed.passed,
       false,
-      'Gate A-16 MUST reject fabricated audited number on undisclosed FY23A Space segment',
+      'Gate A-16 MUST reject fabricated audited number on genuinely undisclosed FY23A Balance Sheet line',
     );
     assert.ok(
-      outUndisclosed.errors.some((e) => e.includes('space_external_revenue')),
-      `Expected space_external_revenue benchmark rejection, got: ${outUndisclosed.errors.join('; ')}`,
+      outUndisclosed.errors.some((e) => e.includes('undisclosed_fabricated_as_official') && e.includes('FY23A.total_assets')),
+      `Expected FY23A.total_assets undisclosed rejection, got: ${outUndisclosed.errors.join('; ')}`,
+    );
+
+    // Case 2c: Laundering backsolved space_gross_segment_revenue@FY23A on SpaceX pack as audited MUST fail A-16
+    const packGrossBacksolve = clonePack('spacex-spcx');
+    const spaceGross = packGrossBacksolve.allNodes.get('space_gross_segment_revenue');
+    assert.ok(spaceGross && spaceGross.kind === 'series');
+    spaceGross.historical_cells.FY23A = {
+      ...spaceGross.historical_cells.FY23A!,
+      tag: 'audited',
+      source_id: 'SRC-SPACEX-SEC-S1A-2026',
+      is_backsolved: true,
+    };
+    assert.equal(
+      runGateA16([compileCompanyPack(packGrossBacksolve)]).passed,
+      false,
+      'Gate A-16 MUST reject is_backsolved=true cell laundered as audited',
     );
   });
 
@@ -729,12 +745,12 @@ Consolidated Capital Expenditures (in $ millions)
     pBR4.model.valuation.ev_to_equity_bridge.push(dupCash);
     assert.throws(() => compileCompanyPack(pBR4), /重复计入/, 'BR4 duplicate cash slot MUST throw');
 
-    // BR1 (distinct slot): Adding arbitrary +$500B unbenchmarked bridge item on distinct slot MUST fail A-16 closed-set check
+    // BR1 (distinct slot, within anchor BS ceiling): Adding even a +$5B unbenchmarked bridge item on distinct slot MUST fail A-16 closed-set check
     const pBR1 = clonePack('spacex-spcx');
     const extraItem = structuredClone(pBR1.model.valuation.ev_to_equity_bridge[0]!);
     extraItem.id = 'bridge_other_strategic_investments';
     extraItem.balance_sheet_slot = 'unconsolidated_investments';
-    extraItem.cell = { ...extraItem.cell, value: 500, tag: 'modeled' };
+    extraItem.cell = { ...extraItem.cell, value: 5.0, tag: 'modeled' };
     pBR1.model.valuation.ev_to_equity_bridge.push(extraItem);
     const a16BR1 = runGateA16([compileCompanyPack(pBR1)]);
     assert.equal(a16BR1.passed, false, 'BR1 unapproved extra bridge item MUST fail A-16');
@@ -1050,7 +1066,7 @@ Consolidated Capital Expenditures (in $ millions)
     }
   });
 
-  it('N22 (NB3 Unbenchmarked Provider Hygiene): MUST reject English "Equity Research" broker spoofing (T6) AND allow real HKEX "证券变动月报表" filing card', () => {
+  it('N22 (NB3 Unbenchmarked Provider Hygiene): MUST reject English "Equity Research" broker spoofing (T6) AND allow real unbenchmarked SpaceX & Mixue packs cleanly', () => {
     const pT6 = clonePack('spacex-spcx');
     pT6.meta.slug = 'spacex-spcx-unbench';
     const brokerSrc = pT6.meta.sources.find((s) => s.source_id === 'SRC-SPCX-ZHESHANG-2607')!;
@@ -1064,13 +1080,183 @@ Consolidated Capital Expenditures (in $ millions)
       'T6 English Equity Research broker spoofing MUST fail A-16 even on unbenchmarked pack',
     );
 
+    // Clean unbenchmarked SpaceX & Mixue packs MUST pass ALL S2-BL-03 / S2-BL-06 no-benchmark guards with 0 FP!
+    const pSpxUnbench = clonePack('spacex-spcx');
+    pSpxUnbench.meta.slug = 'spacex-spcx-unbench';
+    const a16SpxUnbench = runGateA16([compileCompanyPack(pSpxUnbench)]);
+    assert.equal(
+      a16SpxUnbench.passed,
+      true,
+      `Clean unbenchmarked SpaceX MUST pass A-16 with 0 FP: ${a16SpxUnbench.errors.join('; ')}`,
+    );
+
     const pMxUnbench = clonePack('mixue-02097');
     pMxUnbench.meta.slug = 'mixue-02097-unbench';
     const a16MxUnbench = runGateA16([compileCompanyPack(pMxUnbench)]);
     assert.equal(
-      a16MxUnbench.errors.some((e) => e.includes('SRC-MIXUE-HKEX-MONTHLY-202611')),
-      false,
-      `HKEX Monthly Return ("证券变动月报表") MUST NOT be falsely flagged on provider check: ${a16MxUnbench.errors.join('; ')}`,
+      a16MxUnbench.passed,
+      true,
+      `Clean unbenchmarked Mixue (incl. HKEX Monthly Return "证券变动月报表") MUST pass A-16 with 0 FP: ${a16MxUnbench.errors.join('; ')}`,
     );
+  });
+
+  it('N23 (S2-BL-06 Generalized Secondary Locator Guard): MUST reject ANY unbenchmarked regulatory_filing card pointing to secondary broker/FIN-API/blog/non-filing locators', () => {
+    const suspectLocators: Array<[string, string]> = [
+      ['secondary_broker_md', 'references/company3/goldman_broker_note.md'],
+      ['fin_api_dump', 'docs/primary_filings/company3_findb_summary.md'],
+      ['third_party_blog_url', 'https://seekingalpha.com/article/4891234-company3-deep-dive'],
+      ['wechat_article_url', 'https://mp.weixin.qq.com/s/fakePrimaryFiling123'],
+      ['non_primary_local_path', 'docs/notes/company3_annual_extract.md'],
+    ];
+
+    for (const [label, locator] of suspectLocators) {
+      const p = clonePack('spacex-spcx');
+      p.meta.slug = `company3-n23-${label}`;
+      const regSrc = p.meta.sources.find((s) => s.source_id === 'SRC-SPACEX-SEC-S1A-2026')!;
+      regSrc.url_or_locator = locator;
+      const a16 = runGateA16([compileCompanyPack(p)]);
+      assert.equal(
+        a16.passed,
+        false,
+        `N23 (${label}): regulatory_filing with locator "${locator}" MUST fail Gate A-16`,
+      );
+      assert.ok(
+        a16.errors.some((e) => e.includes('非一手监管原件定位') || e.includes('authority_tier_violation')),
+        `N23 (${label}) expected secondary locator rejection, got: ${a16.errors.join('; ')}`,
+      );
+    }
+  });
+
+  it('N24 (S2-BL-06 T8 Forecast Driver Anti-Laundering): MUST reject valve-bound & unbound forecast assumptions tagged audited/official on unbenchmarked packs', () => {
+    // 24a: Valve-bound run_rate_level driver tagged official on unbenchmarked pack
+    const pRunRate = clonePack('spacex-spcx');
+    pRunRate.meta.slug = 'company3-n24-runrate';
+    const utilDrv = pRunRate.allNodes.get('d_ai_utilization_pct');
+    assert.ok(utilDrv && utilDrv.kind === 'driver');
+    utilDrv.tag = 'official';
+    utilDrv.source_id = 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY';
+    const a16Run = runGateA16([compileCompanyPack(pRunRate)]);
+    assert.equal(a16Run.passed, false, 'N24a: run_rate_level slider driver tagged official MUST fail A-16');
+    assert.ok(a16Run.errors.some((e) => e.includes('forecast_driver_official')));
+
+    // 24b: Valve-bound ramp_target driver tagged audited on unbenchmarked pack
+    const pRamp = clonePack('mixue-02097');
+    pRamp.meta.slug = 'company3-n24-ramp';
+    const cupDrv = pRamp.allNodes.get('d_cup_price_yuan');
+    assert.ok(cupDrv && cupDrv.kind === 'driver');
+    cupDrv.tag = 'audited';
+    cupDrv.source_id = 'SRC-MIXUE-HKEX-2025AR';
+    const a16Ramp = runGateA16([compileCompanyPack(pRamp)]);
+    assert.equal(a16Ramp.passed, false, 'N24b: valve-bound driver tagged audited MUST fail A-16');
+    assert.ok(a16Ramp.errors.some((e) => e.includes('forecast_driver_official')));
+
+    // 24c: Unbound forecast assumption (effective tax rate / DSO) tagged official on unbenchmarked pack
+    const pUnbound = clonePack('spacex-spcx');
+    pUnbound.meta.slug = 'company3-n24-unbound';
+    const taxDrv = pUnbound.allNodes.get('d_effective_tax_rate_pct');
+    assert.ok(taxDrv && taxDrv.kind === 'driver');
+    taxDrv.tag = 'official';
+    taxDrv.source_id = 'SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY';
+    const a16Unbound = runGateA16([compileCompanyPack(pUnbound)]);
+    assert.equal(a16Unbound.passed, false, 'N24c: unbound forecast tax rate driver tagged official MUST fail A-16');
+    assert.ok(a16Unbound.errors.some((e) => e.includes('forecast_driver_official')));
+  });
+
+  it('N25 (S2-BL-06 BR9/BR12/BR13 No-Benchmark Equity Bridge Bounds & Zero-Debt Consistency): MUST catch open-slot inflation, omitted debt/NCI, and false zero-debt claims', () => {
+    // 25a (BR9): Adding +$500B unconsolidated_investments on unbenchmarked pack MUST be blocked by dcf.ts AND auditor!
+    const pBr9 = clonePack('spacex-spcx');
+    pBr9.meta.slug = 'company3-n25-br9';
+    const extraInv = structuredClone(pBr9.model.valuation.ev_to_equity_bridge[0]!);
+    extraInv.id = 'bridge_phantom_equity_investments';
+    extraInv.balance_sheet_slot = 'unconsolidated_investments';
+    extraInv.cell = { ...extraInv.cell, value: 500, tag: 'modeled' };
+    pBr9.model.valuation.ev_to_equity_bridge.push(extraInv);
+    assert.throws(
+      () => compileCompanyPack(pBr9),
+      /other_non_current_assets|上限/,
+      'N25a: unconsolidated_investments exceeding anchor BS other_non_current_assets MUST throw on unbenchmarked pack',
+    );
+    const br9Anoms = auditMagnitudeAndProvenance('', pBr9);
+    assert.ok(
+      br9Anoms.some((a) => a.message.includes('ev_bridge_cap_exceeded')),
+      `N25a auditor MUST emit ev_bridge_cap_exceeded, got: ${JSON.stringify(br9Anoms)}`,
+    );
+
+    // 25b (BR13): Zeroing out notes_and_bank_debt in EV bridge while anchor BS notes_and_bank_debt=$24.964B > 0 MUST fail A-16!
+    const pZeroDebt = clonePack('spacex-spcx');
+    pZeroDebt.meta.slug = 'company3-n25-zerodebt';
+    const debtItem = pZeroDebt.model.valuation.ev_to_equity_bridge.find(
+      (b) => b.balance_sheet_slot === 'notes_and_bank_debt',
+    )!;
+    debtItem.cell = { ...debtItem.cell, value: 0, tag: 'modeled' };
+    const a16ZeroDebt = runGateA16([compileCompanyPack(pZeroDebt)]);
+    assert.equal(a16ZeroDebt.passed, false, 'N25b: zeroed debt bridge when BS debt > 0 MUST fail A-16');
+    assert.ok(
+      a16ZeroDebt.errors.some((e) => e.includes('ev_bridge_unsubstantiated_zero_debt')),
+      `Expected ev_bridge_unsubstantiated_zero_debt, got: ${a16ZeroDebt.errors.join('; ')}`,
+    );
+
+    // 25c (BR13): False "zero debt" claim in meta.debt_status_statement while anchor BS debt > 0 MUST fail A-16!
+    const pFalseStmt = clonePack('spacex-spcx');
+    pFalseStmt.meta.slug = 'company3-n25-falsestmt';
+    pFalseStmt.meta.debt_status_statement = '截至 2026-09-30 零计息银行借款（debt-free）。';
+    const a16FalseStmt = runGateA16([compileCompanyPack(pFalseStmt)]);
+    assert.equal(a16FalseStmt.passed, false, 'N25c: false zero-debt narrative while BS debt > 0 MUST fail A-16');
+    assert.ok(a16FalseStmt.errors.some((e) => e.includes('ev_bridge_unsubstantiated_zero_debt')));
+
+    // 25d (BR13): Omitting non_controlling_interest bridge deduction on unbenchmarked Mixue when BS NCI=3.3234亿 MUST fail A-16!
+    const pOmitNci = clonePack('mixue-02097');
+    pOmitNci.meta.slug = 'company3-n25-omitnci';
+    pOmitNci.model.valuation.ev_to_equity_bridge = pOmitNci.model.valuation.ev_to_equity_bridge.filter(
+      (b) => b.balance_sheet_slot !== 'non_controlling_interest',
+    );
+    const a16OmitNci = runGateA16([compileCompanyPack(pOmitNci)]);
+    assert.equal(a16OmitNci.passed, false, 'N25d: omitted NCI deduction when BS NCI > 0 MUST fail A-16');
+    assert.ok(a16OmitNci.errors.some((e) => e.includes('ev_bridge_missing_nci_deduction')));
+  });
+
+  it('N26 (S2-BL-06 T9 Share-Scale Sanity & S2-BL-03 Extended Subject-Peer Cross-Check): MUST catch 10x/1000x diluted share scale errors & SpaceX/Mixue subject-peer price/payload tampering on unbenchmarked packs', () => {
+    // 26a (T9): SpaceX unbenchmarked 0.1x share scale (1e9 -> 1e8 -> 10x FV)
+    const pSpxLow = clonePack('spacex-spcx');
+    pSpxLow.meta.slug = 'company3-n26-spx-01x';
+    pSpxLow.meta.current_diluted_shares = { ...pSpxLow.meta.current_diluted_shares, scale: 1e8 };
+    const a16SpxLow = runGateA16([compileCompanyPack(pSpxLow)]);
+    assert.equal(a16SpxLow.passed, false, 'N26a: 0.1x share scale on unbenchmarked pack MUST fail A-16');
+    assert.ok(a16SpxLow.errors.some((e) => e.includes('diluted_share_scale_sanity')));
+
+    // 26b (T9): Mixue unbenchmarked 10x share scale (1e9 -> 1e10 -> 0.1x FV)
+    const pMxHigh = clonePack('mixue-02097');
+    pMxHigh.meta.slug = 'company3-n26-mx-10x';
+    pMxHigh.meta.current_diluted_shares = { ...pMxHigh.meta.current_diluted_shares, scale: 1e10 };
+    const a16MxHigh = runGateA16([compileCompanyPack(pMxHigh)]);
+    assert.equal(a16MxHigh.passed, false, 'N26b: 10x share scale on unbenchmarked Mixue MUST fail A-16');
+    assert.ok(a16MxHigh.errors.some((e) => e.includes('diluted_share_scale_sanity')));
+
+    // 26c (T9): Mixue unbenchmarked 1000x share scale error (1e9 -> 1e6)
+    const pMx1000 = clonePack('mixue-02097');
+    pMx1000.meta.slug = 'company3-n26-mx-1000x';
+    pMx1000.meta.current_diluted_shares = { ...pMx1000.meta.current_diluted_shares, scale: 1e6 };
+    const a16Mx1000 = runGateA16([compileCompanyPack(pMx1000)]);
+    assert.equal(a16Mx1000.passed, false, 'N26c: 1000x share scale mismatch MUST fail A-16');
+    assert.ok(a16Mx1000.errors.some((e) => e.includes('diluted_share_scale_sanity')));
+
+    // 26d (S2-BL-03 Full Extension): SpaceX unbenchmarked peer_falcon_9 10x payload tampering (22.8t -> 228t) MUST fail A-16!
+    const pPeerF9 = clonePack('spacex-spcx');
+    pPeerF9.meta.slug = 'company3-n26-peer-f9';
+    const f9Peer = pPeerF9.scene.s3_peer_arena.peers.find((p) => p.id === 'peer_falcon_9')!;
+    f9Peer.capacity_metric_value = { ...f9Peer.capacity_metric_value, value: 228, unit: 't' };
+    const a16PeerF9 = runGateA16([compileCompanyPack(pPeerF9)]);
+    assert.equal(a16PeerF9.passed, false, 'N26d: SpaceX unbenchmarked peer_falcon_9 10x payload tampering MUST fail A-16');
+    assert.ok(a16PeerF9.errors.some((e) => e.includes('subject_peer_metric_mismatch')));
+
+    // 26e (S2-BL-03 Full Extension): Mixue unbenchmarked peer_mixue unit price tampering (6.4 -> 64.0 CNY) + unit normalization ("家") MUST fail A-16!
+    const pPeerMx = clonePack('mixue-02097');
+    pPeerMx.meta.slug = 'company3-n26-peer-mx';
+    const mxPeer = pPeerMx.scene.s3_peer_arena.peers.find((p) => p.id === 'peer_mixue')!;
+    mxPeer.capacity_metric_value = { ...mxPeer.capacity_metric_value, unit: '家' };
+    mxPeer.unit_price_or_cost_value = { ...mxPeer.unit_price_or_cost_value, value: 64.0 };
+    const a16PeerMx = runGateA16([compileCompanyPack(pPeerMx)]);
+    assert.equal(a16PeerMx.passed, false, 'N26e: Mixue unbenchmarked peer_mixue 10x unit price tampering MUST fail A-16');
+    assert.ok(a16PeerMx.errors.some((e) => e.includes('subject_peer_metric_mismatch')));
   });
 });

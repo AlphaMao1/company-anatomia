@@ -169,36 +169,82 @@ describe('Built-In 3-Statement Kernel (US_GAAP vs IFRS_HKFRS16), NOL, Funding Ga
     }
   });
 
-  it('emits hatched undisclosed segment placeholders on SpaceX FY23A/FY24A, separate NCI link on Mixue, and adaptive 10x reScaled flag (B2.1 & I4)', () => {
+  it('reconciles SpaceX FY23A-FY25A Form 424B4 segments, emits hatched undisclosed placeholders on synthetic undisclosed pack, separates Mixue NCI, and supports adaptive 10x reScaled flag (B2.1, I4 & S2-BL-04)', () => {
     const spacex = compileCompanyPack(loadCompanyPack(join(repoRoot, 'packs', 'spacex-spcx')));
     const spxCore = spacex.evaluateCore();
-    const fy23Sankey = buildDeterministicBalancedSankey(spxCore.accounting.byPeriod.FY23A!, {
-      sessionLockedPxPerUnit: spacex.sessionLockedSankeyPxPerUnit,
+
+    // 1. After Stage 3 Form 424B4 alignment, SpaceX FY23A/FY24A/FY25A all render reconciled segment Sankey & EBIT waterfall (<= 0.5px error!)
+    for (const pid of ['FY23A', 'FY24A', 'FY25A'] as const) {
+      const spxHistSankey = buildDeterministicBalancedSankey(spxCore.accounting.byPeriod[pid]!, {
+        sessionLockedPxPerUnit: spacex.sessionLockedSankeyPxPerUnit,
+      });
+      assert.equal(spxHistSankey.undisclosedSegmentPlaceholders.length, 0, `${pid} should have 0 undisclosed placeholders`);
+      assert.equal(spxHistSankey.segmentProfitWaterfallStatus, 'reconciled', `${pid} EBIT waterfall must be reconciled`);
+      for (const hub of spxHistSankey.hubs) {
+        assert.ok(hub.balanceErrorPx <= 0.5, `SpaceX ${pid} hub ${hub.hubId} error ${hub.balanceErrorPx}px > 0.5px`);
+      }
+    }
+
+    // 2. Synthetic undisclosed pack fixture: verifies 45-deg hatched "未披露分部口径" placeholder & undisclosed waterfall with ZERO test weakening!
+    const syntheticUndisclosedPack = loadCompanyPack(join(repoRoot, 'packs', 'spacex-spcx'));
+    syntheticUndisclosedPack.meta.slug = 'synthetic-undisclosed-fixture';
+    const synSpaceGross = syntheticUndisclosedPack.allNodes.get('space_gross_segment_revenue');
+    const synSiRev = syntheticUndisclosedPack.allNodes.get('si_revenue');
+    assert.ok(synSpaceGross && synSpaceGross.kind === 'series');
+    assert.ok(synSiRev && synSiRev.kind === 'series');
+    synSpaceGross.historical_cells.FY23A = {
+      ...synSpaceGross.historical_cells.FY23A!,
+      value: null,
+      na_reason: 'undisclosed',
+      is_backsolved: undefined,
+      derivation_formula: undefined,
+    };
+    synSiRev.historical_cells.FY23A = {
+      ...synSiRev.historical_cells.FY23A!,
+      value: null,
+      na_reason: 'undisclosed',
+    };
+    syntheticUndisclosedPack.model.accounting.historical_segment_ebit_disclosed_periods = ['FY24A', 'FY25A'];
+    const synCompiled = compileCompanyPack(syntheticUndisclosedPack);
+    const synCore = synCompiled.evaluateCore();
+    const synFy23Sankey = buildDeterministicBalancedSankey(synCore.accounting.byPeriod.FY23A!, {
+      sessionLockedPxPerUnit: synCompiled.sessionLockedSankeyPxPerUnit,
     });
     assert.ok(
-      fy23Sankey.undisclosedSegmentPlaceholders.some((p) => p.includes('未披露分部口径')),
-      'FY23A Sankey must emit explicit undisclosed segment placeholder rather than fabricating Space external revenue',
+      synFy23Sankey.undisclosedSegmentPlaceholders.some((p) => p.includes('未披露分部口径')),
+      'Synthetic undisclosed FY23A Sankey must emit explicit undisclosed segment placeholder rather than fabricating segment revenue',
     );
-    assert.equal(fy23Sankey.segmentProfitWaterfallStatus, 'undisclosed');
+    assert.ok(
+      synFy23Sankey.links.some(
+        (l) => l.encoding === 'undisclosed_hatched_grey' && l.secondEncoding.hatched === true && l.amount > 0,
+      ),
+      'Synthetic undisclosed FY23A Sankey must render 45-deg hatched grey placeholder link',
+    );
+    assert.equal(synFy23Sankey.segmentProfitWaterfallStatus, 'undisclosed');
 
-    // Extreme 12x scale compression triggers adaptive reScaled=true without overflowing viewport
+    // 3. Extreme 12x scale compression triggers adaptive reScaled=true without overflowing viewport
     const tinyScaleSankey = buildDeterministicBalancedSankey(spxCore.accounting.byPeriod.FY30E!, {
       sessionLockedPxPerUnit: 50.0,
       targetMaxRibbonPx: 240,
     });
     assert.equal(tinyScaleSankey.scaleInfo.reScaled, true);
 
-    // Mixue separate minority interest (NCI) outflow link & dual FY26E cash flow closure (10.0599亿 special dividend in 2026H2E)
+    // 4. Mixue separate minority interest (NCI) outflow link across FY22A-FY26E & dual FY26E cash flow closure (10.0599亿 special dividend)
     const mixue = compileCompanyPack(loadCompanyPack(join(repoRoot, 'packs', 'mixue-02097')));
     const mxCore = mixue.evaluateCore();
+    for (const pid of ['FY22A', 'FY23A', 'FY24A', 'FY25A', 'FY26E'] as const) {
+      const mxSankey = buildDeterministicBalancedSankey(mxCore.accounting.byPeriod[pid]!, {
+        sessionLockedPxPerUnit: mixue.sessionLockedSankeyPxPerUnit,
+      });
+      assert.ok(
+        mxSankey.links.some((l) => l.id === 'out_minority_interest_nci' && l.amount > 0),
+        `Mixue ${pid} Sankey must separate minority interest (NCI) from parent net profit`,
+      );
+      for (const hub of mxSankey.hubs) {
+        assert.ok(hub.balanceErrorPx <= 0.5, `Mixue ${pid} hub ${hub.hubId} error ${hub.balanceErrorPx}px > 0.5px`);
+      }
+    }
     const mx26 = mxCore.accounting.byPeriod.FY26E!;
-    const mxSankey26 = buildDeterministicBalancedSankey(mx26, {
-      sessionLockedPxPerUnit: mixue.sessionLockedSankeyPxPerUnit,
-    });
-    assert.ok(
-      mxSankey26.links.some((l) => l.id === 'out_minority_interest_nci' && l.amount > 0),
-      'Mixue Sankey must separate minority interest (NCI) from parent net profit',
-    );
     assert.ok(
       Math.abs((cellNumericValue(mx26.cashFlow.dividendsPaid) ?? 0) - 10.0599) < 1e-4,
       'Mixue FY26E cash flow must reflect 2026-11-06 paid special dividend of 10.0599亿 RMB',

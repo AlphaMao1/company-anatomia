@@ -12,28 +12,26 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY23A": {
-          "value": null,
+          "value": 3.557,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited",
-          "na_reason": "undisclosed",
-          "note": "SEC S-1/A 未披露 FY2023 Space 分部外部营收"
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2023 Space external revenue $3,557M"
         },
         "FY24A": {
-          "value": null,
+          "value": 3.796,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited",
-          "na_reason": "undisclosed",
-          "note": "SEC S-1/A 未披露 FY2024 Space 分部外部营收"
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2024 Space external revenue $3,796M"
         },
         "FY25A": {
           "value": 4.086,
@@ -42,9 +40,9 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
           "tag": "audited",
-          "note": "SEC S-1/A FY2025 Space external revenue $4.086B"
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2025 Space external revenue $4,086M"
         }
       },
       "stub_realized_cell": {
@@ -74,26 +72,28 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY23A": {
-          "value": null,
+          "value": 4.607,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "source_id": "SRC-SPCX-SEC-26Q3",
           "tag": "modeled",
-          "na_reason": "undisclosed"
+          "is_backsolved": true,
+          "derivation_formula": "External 3.557 + Internal cost 1.050"
         },
         "FY24A": {
-          "value": null,
+          "value": 5.276,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+          "source_id": "SRC-SPCX-SEC-26Q3",
           "tag": "modeled",
-          "na_reason": "undisclosed"
+          "is_backsolved": true,
+          "derivation_formula": "External 3.796 + Internal cost 1.480"
         },
         "FY25A": {
           "value": 6.096,
@@ -322,7 +322,8 @@
           "measure_kind": "flow",
           "precision": 3,
           "source_id": "SRC-SPACEX-SEC-S1A-2026",
-          "tag": "audited"
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2023 Connectivity revenue $3,869M"
         },
         "FY24A": {
           "value": 7.599,
@@ -331,9 +332,9 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPCX-ZHESHANG-2607",
-          "tag": "industry",
-          "note": "券商研报/行业口径约数 (~$7.6-7.8B)，非 SEC 经审计精确披露"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2024 Connectivity revenue $7,599M"
         },
         "FY25A": {
           "value": 11.387,
@@ -342,8 +343,9 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-          "tag": "audited"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2025 Connectivity revenue $11,387M"
         }
       },
       "stub_realized_cell": {
@@ -400,28 +402,26 @@
       "measure_kind": "flow",
       "historical_cells": {
         "FY23A": {
-          "value": null,
+          "value": 2.961,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-          "tag": "modeled",
-          "na_reason": "undisclosed",
-          "note": "FY2023 未披露分部拆解"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2023 AI segment revenue $2,961M"
         },
         "FY24A": {
-          "value": null,
+          "value": 2.62,
           "unit": "currency",
           "scale": 1000000000,
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-          "tag": "modeled",
-          "na_reason": "undisclosed",
-          "note": "FY2024 未披露分部拆解"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2024 AI segment revenue $2,620M"
         },
         "FY25A": {
           "value": 3.201,
@@ -430,11 +430,9 @@
           "currency": "USD",
           "measure_kind": "flow",
           "precision": 3,
-          "source_id": "SRC-SPCX-VALUATION-MODEL",
-          "tag": "modeled",
-          "is_backsolved": true,
-          "derivation_formula": "Consolidated 18.674 - Space 4.086 - Connectivity 11.387 = 3.201",
-          "note": "差额倒推值（严禁标为 audited/official）"
+          "source_id": "SRC-SPACEX-SEC-S1A-2026",
+          "tag": "audited",
+          "note": "SEC Form 424B4 Note 3 & Note 20 FY2025 AI segment revenue $3,201M"
         }
       },
       "stub_realized_cell": {

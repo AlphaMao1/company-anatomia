@@ -750,14 +750,15 @@
         "na_reason": "undisclosed"
       },
       "total_equity": {
-        "value": 3.951,
+        "value": 11.943,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
         "source_id": "SRC-SPACEX-SEC-S1A-2026",
-        "tag": "audited"
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-8 2023-12-31 Shareholders' equity $3,951M + Mezzanine redeemable convertible preferred stock $7,992M = $11,943M (consistent with FY24A/FY25A pre-IPO conversion basis)"
       },
       "other_operating_income_net": {
         "value": -0.237,
@@ -942,6 +943,28 @@
         "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
+      "cash_and_equivalents": {
+        "value": 11.385,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Cash and cash equivalents $11,385M"
+      },
+      "short_term_investments": {
+        "value": 0.8,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Marketable securities $800M"
+      },
       "cash_and_investments": {
         "value": 12.185,
         "unit": "currency",
@@ -950,7 +973,30 @@
         "measure_kind": "stock",
         "precision": 3,
         "source_id": "SRC-SPACEX-SEC-S1A-2026",
-        "tag": "audited"
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Cash $11,385M + Marketable securities $800M = $12,185M"
+      },
+      "ppe_net": {
+        "value": 21.147,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Property, plant, and equipment, net $21,147M"
+      },
+      "deferred_revenue": {
+        "value": 10.179,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Deferred revenue: Current $5,498M + Non-current $4,681M = $10,179M"
       },
       "total_debt": {
         "value": 13.793,
@@ -960,39 +1006,41 @@
         "measure_kind": "stock",
         "precision": 3,
         "source_id": "SRC-SPACEX-SEC-S1A-2026",
-        "tag": "audited"
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Debt and finance leases: Current $372M + Non-current $13,421M = $13,793M"
       },
       "total_assets": {
-        "value": null,
-        "unit": "currency",
-        "scale": 1000000000,
-        "currency": "USD",
-        "measure_kind": "stock",
-        "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-        "tag": "audited",
-        "na_reason": "undisclosed"
-      },
-      "total_liabilities": {
-        "value": null,
-        "unit": "currency",
-        "scale": 1000000000,
-        "currency": "USD",
-        "measure_kind": "stock",
-        "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
-        "tag": "audited",
-        "na_reason": "undisclosed"
-      },
-      "total_equity": {
-        "value": 4.863,
+        "value": 57.062,
         "unit": "currency",
         "scale": 1000000000,
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
         "source_id": "SRC-SPACEX-SEC-S1A-2026",
-        "tag": "audited"
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Total assets $57,062M"
+      },
+      "total_liabilities": {
+        "value": 31.258,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2024-12-31 Total liabilities $31,258M (excl. $20,941M mezzanine redeemable preferred stock)"
+      },
+      "total_equity": {
+        "value": 25.804,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 & F-8 2024-12-31 Shareholders' equity $4,863M + Redeemable convertible preferred stock $20,941M = $25,804M (31.258 + 25.804 = 57.062 exact)"
       },
       "other_operating_income_net": {
         "value": -0.213,
@@ -1177,6 +1225,28 @@
         "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited"
       },
+      "cash_and_equivalents": {
+        "value": 24.747,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Cash and cash equivalents $24,747M"
+      },
+      "short_term_investments": {
+        "value": 0,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Marketable securities $0M"
+      },
       "cash_and_investments": {
         "value": 24.747,
         "unit": "currency",
@@ -1184,9 +1254,31 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
-        "note": "10-Q Comparative 2025-12-31 Cash & equivalents $24,747M"
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Cash & marketable securities $24,747M"
+      },
+      "ppe_net": {
+        "value": 42.602,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Property, plant, and equipment, net $42,602M"
+      },
+      "deferred_revenue": {
+        "value": 12.116,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "stock",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Deferred revenue: Current $6,111M + Non-current $6,005M = $12,116M"
       },
       "total_debt": {
         "value": 22.896,
@@ -1195,9 +1287,9 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
-        "note": "10-Q Note 9 Comparative 2025-12-31 Debt & finance leases $22,896M ($928M curr + $21,968M LT)"
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Debt & finance leases $22,896M ($928M curr + $21,968M LT)"
       },
       "total_assets": {
         "value": 92.079,
@@ -1206,9 +1298,9 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
-        "note": "10-Q Comparative 2025-12-31 Total Assets $92,079M"
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Total assets $92,079M"
       },
       "total_liabilities": {
         "value": 50.754,
@@ -1217,9 +1309,9 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
-        "note": "10-Q Comparative 2025-12-31 Total Liabilities $50,754M (excl. $38,752M mezzanine redeemable preferred stock)"
+        "note": "SEC Form 424B4 p. F-5 2025-12-31 Total liabilities $50,754M (excl. $38,752M mezzanine redeemable preferred stock)"
       },
       "total_equity": {
         "value": 41.325,
@@ -1228,9 +1320,9 @@
         "currency": "USD",
         "measure_kind": "stock",
         "precision": 3,
-        "source_id": "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY",
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
         "tag": "audited",
-        "note": "10-Q Comparative 2025-12-31 Shareholders' Equity $2,573M + Redeemable Convertible Preferred Mezzanine Equity $38,752M (converted at IPO) = $41,325M"
+        "note": "SEC Form 424B4 p. F-5 & F-8 2025-12-31 Shareholders' equity $2,573M + Redeemable convertible preferred mezzanine equity $38,752M (converted at IPO) = $41,325M"
       },
       "other_operating_income_net": {
         "value": -0.487,
@@ -2001,7 +2093,118 @@
     }
   },
   "profit_waterfall_mode": "segment_ebit",
-  "historical_segment_ebit_disclosed_periods": [],
+  "historical_segment_ebit_disclosed_periods": [
+    "FY23A",
+    "FY24A",
+    "FY25A"
+  ],
+  "historical_segment_operating_income": {
+    "FY23A": {
+      "space": {
+        "value": -0.001,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2023 Space operating loss $(1)M"
+      },
+      "connectivity": {
+        "value": 0.469,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2023 Connectivity operating income $469M"
+      },
+      "si": {
+        "value": -3.973,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2023 AI operating loss $(3,973)M (sum = -3.505 exact)"
+      }
+    },
+    "FY24A": {
+      "space": {
+        "value": 0.021,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2024 Space operating income $21M"
+      },
+      "connectivity": {
+        "value": 2.006,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2024 Connectivity operating income $2,006M"
+      },
+      "si": {
+        "value": -1.561,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2024 AI operating loss $(1,561)M (sum = +0.466 exact)"
+      }
+    },
+    "FY25A": {
+      "space": {
+        "value": -0.657,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2025 Space operating loss $(657)M"
+      },
+      "connectivity": {
+        "value": 4.423,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2025 Connectivity operating income $4,423M"
+      },
+      "si": {
+        "value": -6.355,
+        "unit": "currency",
+        "scale": 1000000000,
+        "currency": "USD",
+        "measure_kind": "flow",
+        "precision": 3,
+        "source_id": "SRC-SPACEX-SEC-S1A-2026",
+        "tag": "audited",
+        "note": "SEC Form 424B4 Note 20 p. F-58 FY2025 AI operating loss $(6,355)M (sum = -2.589 exact)"
+      }
+    }
+  },
   "sbc_expense_split": {
     "cogs": 0.083746,
     "rd": 0.560136,
