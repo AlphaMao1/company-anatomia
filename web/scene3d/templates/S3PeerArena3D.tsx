@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createRoot, Root } from 'react-dom/client';
 import * as THREE from 'three';
-import { ThreeEvent, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { z } from 'zod';
 import { S3PeerArenaSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
@@ -20,8 +21,6 @@ import {
 } from '../interactionContract.js';
 
 type S3SceneSpec = z.infer<typeof S3PeerArenaSceneSchema>;
-
-const S3_Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 export interface S3PeerArena3DProps {
   readonly spec: S3SceneSpec;
@@ -66,15 +65,47 @@ function buildPeerTelemetry(
   };
 }
 
+function useS3StageDomOverlay(
+  stageHostEl: HTMLElement | null,
+  testId: string,
+  zIndex: number,
+  content: React.ReactNode,
+): void {
+  const rootRef = useRef<Root | null>(null);
+
+  useLayoutEffect(() => {
+    if (!stageHostEl || typeof document === 'undefined') return undefined;
+    const hostDiv = document.createElement('div');
+    hostDiv.setAttribute('data-testid', testId);
+    hostDiv.style.position = 'absolute';
+    hostDiv.style.inset = '0';
+    hostDiv.style.pointerEvents = 'none';
+    hostDiv.style.zIndex = String(zIndex);
+    stageHostEl.appendChild(hostDiv);
+    const root = createRoot(hostDiv);
+    rootRef.current = root;
+    return () => {
+      rootRef.current = null;
+      queueMicrotask(() => {
+        try {
+          root.unmount();
+        } catch {}
+        hostDiv.remove();
+      });
+    };
+  }, [stageHostEl, testId, zIndex]);
+
+  useLayoutEffect(() => {
+    rootRef.current?.render(<>{content}</>);
+  });
+}
+
 /**
- * SCMP Infographics & Bartosz Ciechanowski 1:1 True Metric Scale Peer Arena (B-01, B-03):
- * - `metric_scale_lineup_1to1_3d`: 7 global launch vehicles rendered as authentic multi-part 1:1
- *   parametric CAD assemblies (true mathematical tangent-ogive fairings, 33-Raptor / 27-Merlin /
- *   7-BE-4 parabolic de Laval nozzle clusters, forward/aft aero flaps, open-cell waffle grid fins,
- *   hot-stage V-trusses, folded carbon A-frame landing legs, strap-on GEM-63XL SRBs, tapered Neutron
- *   carbon hull + 18m Electron scale companion) against an architectural 0m..130m Vernier Elevation
- *   Gantry + interactive 2.6x Bartosz Propulsion & Recovery Cutaway Loupe with razor-sharp native DOM labels.
- * - `store_format_chessboard_1to1_3d`: 5 HKEX tea brands rendered at 1:1 square-meter store floorplans.
+ * SCMP Infographics & Bartosz Ciechanowski 1:1 True Metric Scale Peer Arena (B-01, B-03, A-01):
+ * - `metric_scale_lineup_1to1_3d`: 100% Pack-driven 1:1 parametric CAD lineup with high-altitude
+ *   zero-crossing Detail-A loupe leader routing (`MIN-4`) and per-frame collision-free DOM pad cards
+ *   & elevation tags (`MAJ-8`).
+ * - `store_format_chessboard_1to1_3d`: 1:1 square-meter store floorplan cutaway chessboard.
  */
 export const S3PeerArena3D: React.FC<S3PeerArena3DProps> = (props) => {
   if (props.spec.template_id === 'metric_scale_lineup_1to1_3d') {
@@ -83,25 +114,38 @@ export const S3PeerArena3D: React.FC<S3PeerArena3DProps> = (props) => {
   return <MixueStoreChessboard3D {...props} />;
 };
 
-function shortVehicleHeader(peerId: string, fallbackName: string): string {
-  switch (peerId) {
-    case 'peer_starship_v3':
-      return 'STARSHIP V3';
-    case 'peer_new_glenn':
-      return 'NEW GLENN';
-    case 'peer_falcon_heavy':
-      return 'FALCON HEAVY';
-    case 'peer_falcon_9':
-      return 'FALCON 9 B5';
-    case 'peer_zhuque_3':
-      return '朱雀三号 ZQ-3';
-    case 'peer_vulcan':
-      return 'VULCAN VC4';
-    case 'peer_rocket_lab':
-      return 'NEUTRON+18m';
-    default:
-      return fallbackName.slice(0, 12);
+function shortVehicleHeader(peer: S3SceneSpec['peers'][number]): string {
+  if (peer.cad_profile?.short_header) {
+    return peer.cad_profile.short_header;
   }
+  const raw = peer.product_or_format_name.replace(/\s+/g, ' ').trim();
+  const latinHead = /^([A-Za-z0-9\-\s]{3,14})/.exec(raw)?.[1]?.trim();
+  if (latinHead && latinHead.length >= 4) {
+    return latinHead.toUpperCase().slice(0, 12);
+  }
+  return raw.slice(0, 11);
+}
+
+interface ProjectedRocketOverlayLayout {
+  readonly padCards: ReadonlyArray<{
+    readonly peerId: string;
+    readonly anchorX: number;
+    readonly anchorY: number;
+    readonly cardLeft: number;
+    readonly cardTop: number;
+    readonly cardW: number;
+  }>;
+  readonly topPills: ReadonlyArray<{
+    readonly peerId: string;
+    readonly left: number;
+    readonly top: number;
+    readonly w: number;
+  }>;
+  readonly loupeCard: {
+    readonly left: number;
+    readonly top: number;
+    readonly w: number;
+  };
 }
 
 const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
@@ -114,22 +158,36 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
   onDrilldown,
   shouldSuppressClick,
 }) => {
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
+  const rootGroupRef = useRef<THREE.Group | null>(null);
+  const lastLayoutHashRef = useRef<string>('');
   const [localHoveredPeerId, setHoveredPeerId] = useState<string | null>(null);
+  const [overlayLayout, setOverlayLayout] = useState<ProjectedRocketOverlayLayout | null>(null);
   const hoveredPeerId = localHoveredPeerId ?? externalHoveredPeerId;
 
+  const stageHostEl = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    return (
+      (gl.domElement.closest('[data-testid="persistent-3d-stage"]') as HTMLElement | null) ??
+      gl.domElement.parentElement
+    );
+  }, [gl]);
+
   // Strict 1:1 isotropic metric coordinate system:
-  // 0m launch mount datum at y = -5.54; 130m Vernier top at y = +3.88 (clears 2-line top KPI buoys by 44px!)
+  // 0m launch mount datum at y = -5.54; 130m Vernier top at y = +3.88 (clears 2-line top KPI buoys!)
   const METERS_PER_UNIT = 13.8;
   const MAX_GANTRY_METERS = 130;
   const DATUM_Y = -5.54;
 
   const peers = spec.peers;
   const xStart = -6.72;
-  const spacingX = 2.42;
+  const spacingX = peers.length > 1 ? 14.52 / (peers.length - 1) : 2.42;
   const xEnd = xStart + (peers.length - 1) * spacingX;
 
-  const activeInspectPeerId = hoveredPeerId ?? selectedPeerId ?? peers[0]?.id ?? 'peer_starship_v3';
+  const activeInspectPeerId = hoveredPeerId ?? selectedPeerId ?? peers[0]?.id ?? '';
   const activePeerIndex = Math.max(
     0,
     peers.findIndex((p) => p.id === activeInspectPeerId),
@@ -138,9 +196,10 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
 
   useEffect(() => {
     invalidate();
-    const raf = typeof requestAnimationFrame !== 'undefined'
-      ? requestAnimationFrame(() => invalidate())
-      : 0;
+    const raf =
+      typeof requestAnimationFrame !== 'undefined'
+        ? requestAnimationFrame(() => invalidate())
+        : 0;
     return () => {
       if (raf && typeof cancelAnimationFrame !== 'undefined') {
         cancelAnimationFrame(raf);
@@ -148,9 +207,9 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     };
   }, [hoveredPeerId, selectedPeerId, palette, invalidate]);
 
-  // Compile all 7 multi-part 1:1 CAD launch vehicle assemblies
+  // Compile all multi-part 1:1 CAD launch vehicle assemblies strictly from typed `cad_profile` (A-01!)
   const vehicleAssemblies = useMemo(
-    () => peers.map((peer) => buildLaunchVehicle1to1(peer, METERS_PER_UNIT)),
+    () => peers.map((peer, idx) => buildLaunchVehicle1to1(peer, METERS_PER_UNIT, idx)),
     [peers],
   );
 
@@ -160,10 +219,10 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     };
   }, [vehicleAssemblies]);
 
-  // Compile interactive 2.6x Bartosz Propulsion & Recovery Cutaway Loupe for active/hovered vehicle
+  // Compile interactive 2.6x Bartosz Propulsion & Recovery Cutaway Loupe strictly from active peer spec
   const loupeCad = useMemo(
-    () => buildPropulsionLoupeCad(activeInspectPeerId),
-    [activeInspectPeerId],
+    () => buildPropulsionLoupeCad(activePeer, activePeerIndex),
+    [activePeer, activePeerIndex],
   );
 
   useEffect(() => {
@@ -175,7 +234,7 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     [xStart, xEnd],
   );
 
-  // SCMP 1:1 Architectural Vernier Spine (`x = -8.65`), 2m minor ticks, 10m medium ticks & 20m full horizontal rules
+  // SCMP 1:1 Architectural Vernier Spine (`x = -8.65`) & Upper-Right Detail-A Loupe
   const vernierSpineX = -8.65;
   const loupeCenter: readonly [number, number, number] = [5.65, 7.22, 0.4];
   const loupeRadius = 1.54;
@@ -185,10 +244,8 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     const rightX = xEnd + 1.45;
     const topU = MAX_GANTRY_METERS / METERS_PER_UNIT;
 
-    // Vertical vernier ruler spine
     sc.addSegment(vernierSpineX, 0, -1.12, vernierSpineX, topU, -1.12);
 
-    // 2m vernier graduation ticks along left spine (`0m .. 130m`)
     for (let m = 0; m <= MAX_GANTRY_METERS; m += 2) {
       const y = m / METERS_PER_UNIT;
       const is20 = m % 20 === 0;
@@ -204,7 +261,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
       }
     }
 
-    // Vertical plumb centerlines behind each rocket pad up to its nosecone tip + T-bar elevation cap
     peers.forEach((peer, idx) => {
       const px = xStart + idx * spacingX;
       const topY = peer.physical_height_or_area_m / METERS_PER_UNIT;
@@ -212,23 +268,70 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
       sc.addSegment(px - 0.34, topY, -0.15, px + 0.34, topY, -0.15);
     });
     return sc.toFloat32Array(1);
-  }, [peers, xStart, xEnd]);
+  }, [peers, xStart, xEnd, spacingX]);
 
+  // MIN-4: Clean high-altitude dogleg leader line routing ABOVE intermediate rocket tips (0 crossings!)
   const accentDashedPositions = useMemo(() => {
     const sc = new SeamCollector();
-    const starshipY = 124.4 / METERS_PER_UNIT;
-    sc.addSegment(vernierSpineX, starshipY, -1.1, 2.55, starshipY, -1.1);
+    const tallestM = Math.max(40, ...peers.map((p) => p.physical_height_or_area_m));
+    const tallestY = tallestM / METERS_PER_UNIT;
+    sc.addSegment(vernierSpineX, tallestY, -1.1, 2.55, tallestY, -1.1);
 
-    // Leader line from active rocket propulsion skirt (`y = 0.32u`) up to the 2.6x Loupe reticle
     const targetRocketX = xStart + activePeerIndex * spacingX;
-    const dx = targetRocketX - loupeCenter[0];
-    const dy = 0.32 - loupeCenter[1];
-    const dist = Math.max(1e-3, Math.hypot(dx, dy));
-    const rimX = loupeCenter[0] + (dx / dist) * loupeRadius;
-    const rimY = loupeCenter[1] + (dy / dist) * loupeRadius;
-    sc.addSegment(targetRocketX, 0.32, 0.25, rimX, rimY, 0.25);
+    const activeTopY = (activePeer?.physical_height_or_area_m ?? 70) / METERS_PER_UNIT;
+    const loupeLeftX = loupeCenter[0] - loupeRadius;
+    const loupeTopY = loupeCenter[1] + loupeRadius;
+    const loupeBotY = loupeCenter[1] - loupeRadius;
+    const zPlane = -0.35;
+
+    if (targetRocketX >= loupeLeftX - 0.35) {
+      // Vehicles directly beneath/right of the loupe connect cleanly upward to the loupe's right/bottom rim
+      const startY = activeTopY + 0.52;
+      const entryX = targetRocketX > loupeCenter[0] ? loupeCenter[0] + loupeRadius : targetRocketX;
+      const entryY =
+        targetRocketX > loupeCenter[0]
+          ? loupeCenter[1]
+          : Math.min(loupeBotY, loupeCenter[1] - Math.sqrt(Math.max(0, loupeRadius * loupeRadius - (targetRocketX - loupeCenter[0]) ** 2)));
+      if (targetRocketX > loupeCenter[0]) {
+        sc.addSegment(targetRocketX, startY, zPlane, targetRocketX, entryY, zPlane);
+        sc.addSegment(targetRocketX, entryY, zPlane, entryX, entryY, zPlane);
+      } else {
+        const elbowX = loupeCenter[0] - loupeRadius * 0.72;
+        const elbowY = Math.min(loupeCenter[1] - loupeRadius * 0.72, Math.max(startY + 0.25, loupeBotY - 0.2));
+        sc.addSegment(targetRocketX, startY, zPlane, targetRocketX, elbowY, zPlane);
+        sc.addSegment(targetRocketX, elbowY, zPlane, elbowX, elbowY, zPlane);
+        sc.addSegment(elbowX, elbowY, zPlane, elbowX, loupeCenter[1] - loupeRadius * 0.7, zPlane);
+      }
+    } else {
+      // Find tallest sibling rocket strictly between the active rocket and the loupe's left rim
+      let maxObstructionY = activeTopY;
+      for (let i = activePeerIndex + 1; i < peers.length; i++) {
+        const px = xStart + i * spacingX;
+        if (px < loupeLeftX + 0.3) {
+          const py = peers[i]!.physical_height_or_area_m / METERS_PER_UNIT;
+          if (py > maxObstructionY) maxObstructionY = py;
+        }
+      }
+
+      const startX = targetRocketX + 0.42;
+      const startY = activeTopY + 0.16;
+      const railY = Math.min(9.38, Math.max(maxObstructionY + 0.56, loupeCenter[1] + 0.15));
+
+      if (railY > loupeTopY + 0.12) {
+        // High-altitude dogleg clearing ALL sibling rockets -> enters top of Detail-A loupe reticle!
+        sc.addSegment(startX, startY, zPlane, startX, railY, zPlane);
+        sc.addSegment(startX, railY, zPlane, loupeCenter[0], railY, zPlane);
+        sc.addSegment(loupeCenter[0], railY, zPlane, loupeCenter[0], loupeTopY, zPlane);
+      } else {
+        // Mid-high dogleg clearing all rockets to the right -> enters left rim of Detail-A loupe!
+        const dy = railY - loupeCenter[1];
+        const rx = Math.sqrt(Math.max(0.05, loupeRadius * loupeRadius - dy * dy));
+        sc.addSegment(startX, startY, zPlane, startX, railY, zPlane);
+        sc.addSegment(startX, railY, zPlane, loupeCenter[0] - rx, railY, zPlane);
+      }
+    }
     return sc.toFloat32Array(1);
-  }, [activePeerIndex, xStart]);
+  }, [peers, activePeerIndex, activePeer, xStart, spacingX]);
 
   const loupeReticlePositions = useMemo(() => {
     const sc = new SeamCollector();
@@ -236,8 +339,8 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     sc.addRing(0, loupeRadius * 1.06, 56);
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
-      const r0 = k % 2 === 0 ? loupeRadius * 0.90 : loupeRadius * 0.96;
-      const r1 = loupeRadius * 1.10;
+      const r0 = k % 2 === 0 ? loupeRadius * 0.9 : loupeRadius * 0.96;
+      const r1 = loupeRadius * 1.1;
       sc.addSegment(
         Math.cos(a) * r0,
         0,
@@ -261,6 +364,139 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     };
   }, [groundApronGeo, loupeBackdropGeo, spotlightDiscGeo]);
 
+  // MAJ-8: Per-frame projection & deterministic anti-collision solver for all 7 pad cards,
+  // top elevation pills, AND the Detail-A loupe dossier card (0 collisions even at 50° turntable rotation!)
+  useFrame(() => {
+    const grp = rootGroupRef.current;
+    if (!grp) return;
+    grp.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+
+    const W = Math.max(480, size.width);
+    const H = Math.max(360, size.height);
+    const count = Math.max(1, peers.length);
+    const minGap = 5;
+    const cardW = Math.min(98, Math.max(70, Math.floor((W - 22 - minGap * (count - 1)) / count)));
+    const cardH = 44;
+    const tmp = new THREE.Vector3();
+
+    // 1. Project & horizontally de-overlap all pad cards along bottom strip (clamped cleanly inside viewport!)
+    const rawPads = peers.map((peer, idx) => {
+      const x = xStart + idx * spacingX;
+      tmp.set(x, -0.42, 0.55);
+      tmp.applyMatrix4(grp.matrixWorld);
+      tmp.project(camera);
+      return {
+        peer,
+        ax: Math.round(((tmp.x + 1) * 0.5) * W),
+        ay: Math.round(((1 - tmp.y) * 0.5) * H),
+      };
+    });
+
+    const sortedPads = [...rawPads].sort((a, b) => a.ax - b.ax);
+    const padLefts = sortedPads.map((p) =>
+      Math.max(10, Math.min(W - cardW - 10, Math.round(p.ax - cardW * 0.5))),
+    );
+    for (let i = 1; i < padLefts.length; i++) {
+      if (padLefts[i]! < padLefts[i - 1]! + cardW + minGap) {
+        padLefts[i] = padLefts[i - 1]! + cardW + minGap;
+      }
+    }
+    if (padLefts[padLefts.length - 1]! > W - cardW - 10) {
+      padLefts[padLefts.length - 1] = W - cardW - 10;
+      for (let i = padLefts.length - 2; i >= 0; i--) {
+        if (padLefts[i]! > padLefts[i + 1]! - cardW - minGap) {
+          padLefts[i] = Math.max(10, padLefts[i + 1]! - cardW - minGap);
+        }
+      }
+    }
+    const padRowTop = H - cardH - 8;
+    const padCards = sortedPads.map((p, i) => ({
+      peerId: p.peer.id,
+      anchorX: p.ax,
+      anchorY: Math.min(padRowTop - 4, p.ay),
+      cardLeft: padLefts[i]!,
+      cardTop: padRowTop,
+      cardW,
+    }));
+
+    // 2. Project & clamp Detail-A loupe dossier card above the pad row
+    const loupeCardW = Math.min(278, Math.max(210, Math.floor(W * 0.31)));
+    const loupeCardH = 54;
+    tmp.set(loupeCenter[0], loupeCenter[1] - 2.02, loupeCenter[2] + 0.5);
+    tmp.applyMatrix4(grp.matrixWorld);
+    tmp.project(camera);
+    const lcx = Math.round(((tmp.x + 1) * 0.5) * W);
+    const lcy = Math.round(((1 - tmp.y) * 0.5) * H);
+    const loupeCard = {
+      left: Math.max(12, Math.min(W - loupeCardW - 12, Math.round(lcx - loupeCardW * 0.5))),
+      top: Math.max(92, Math.min(padRowTop - loupeCardH - 10, Math.round(lcy - loupeCardH * 0.5))),
+      w: loupeCardW,
+    };
+
+    // 3. Project & de-overlap top elevation pills (`124.4m`, `98m`, ...) against each other AND the loupe card
+    const pillH = 19;
+    const rawPills = peers.map((peer, idx) => {
+      const x = xStart + idx * spacingX;
+      const topY = peer.physical_height_or_area_m / METERS_PER_UNIT;
+      tmp.set(x, topY + 0.28, 0.2);
+      tmp.applyMatrix4(grp.matrixWorld);
+      tmp.project(camera);
+      const label = `${peer.physical_height_or_area_m}m`;
+      const pw = Math.max(36, label.length * 7 + 12);
+      return {
+        peerId: peer.id,
+        w: pw,
+        left: Math.max(10, Math.min(W - pw - 10, Math.round(((tmp.x + 1) * 0.5) * W - pw * 0.5))),
+        top: Math.max(88, Math.min(padRowTop - pillH - 8, Math.round(((1 - tmp.y) * 0.5) * H - pillH * 0.5))),
+      };
+    });
+
+    for (let iter = 0; iter < 10; iter++) {
+      let moved = false;
+      // Avoid collisions with Detail-A loupe dossier card
+      for (const pill of rawPills) {
+        const ox = Math.min(pill.left + pill.w, loupeCard.left + loupeCard.w) - Math.max(pill.left, loupeCard.left) + 6;
+        const oy = Math.min(pill.top + pillH, loupeCard.top + loupeCardH) - Math.max(pill.top, loupeCard.top) + 6;
+        if (ox > 0 && oy > 0) {
+          pill.top = Math.min(padRowTop - pillH - 6, loupeCard.top + loupeCardH + 6);
+          moved = true;
+        }
+      }
+      // Pairwise push-apart among elevation pills
+      for (let i = 0; i < rawPills.length; i++) {
+        for (let j = i + 1; j < rawPills.length; j++) {
+          const a = rawPills[i]!;
+          const b = rawPills[j]!;
+          const ox = Math.min(a.left + a.w, b.left + b.w) - Math.max(a.left, b.left) + 4;
+          const oy = Math.min(a.top + pillH, b.top + pillH) - Math.max(a.top, b.top) + 3;
+          if (ox > 0 && oy > 0) {
+            if (a.top <= b.top) {
+              a.top = Math.max(88, a.top - Math.ceil(oy * 0.55));
+              b.top = Math.min(padRowTop - pillH - 6, b.top + Math.ceil(oy * 0.55));
+            } else {
+              b.top = Math.max(88, b.top - Math.ceil(oy * 0.55));
+              a.top = Math.min(padRowTop - pillH - 6, a.top + Math.ceil(oy * 0.55));
+            }
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+
+    const hash = [
+      ...padCards.map((c) => `${c.peerId}:${c.cardLeft},${c.anchorX},${c.anchorY}`),
+      ...rawPills.map((p) => `${p.peerId}:${p.left},${p.top}`),
+      `L:${loupeCard.left},${loupeCard.top},${loupeCard.w}`,
+    ].join('|');
+
+    if (hash !== lastLayoutHashRef.current) {
+      lastLayoutHashRef.current = hash;
+      setOverlayLayout({ padCards, topPills: rawPills, loupeCard });
+    }
+  });
+
   const steelTint = palette.id === 'studio' ? '#BCCAD8' : '#C9C0AE';
   const darkTpsTint = palette.id === 'studio' ? '#273449' : '#332C24';
   const nozzleTint = palette.id === 'studio' ? '#64748B' : '#6A5F50';
@@ -274,8 +510,275 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
       ? palette.primary
       : palette.profit;
 
+  const peerActionsById = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        readonly emitHover: () => void;
+        readonly clearHover: () => void;
+        readonly fireDrill: () => void;
+        readonly accentColor: string;
+      }
+    >();
+    peers.forEach((peer, idx) => {
+      const x = xStart + idx * spacingX;
+      const topY = peer.physical_height_or_area_m / METERS_PER_UNIT;
+      const isExp = peer.reusable_or_self_owned_ratio === 0;
+      const accentColor = isExp
+        ? palette.danger
+        : peer.is_subject_company
+          ? palette.primary
+          : palette.profit;
+      const rocketWorldFocus: readonly [number, number, number] = [
+        Number(x.toFixed(3)),
+        Number((DATUM_Y + topY * 0.46).toFixed(3)),
+        0,
+      ];
+      map.set(peer.id, {
+        accentColor,
+        emitHover: () => {
+          setHoveredPeerId(peer.id);
+          onHoverTelemetry?.(buildPeerTelemetry(peer, spec.metric_ruler_unit, rocketWorldFocus));
+          if (typeof document !== 'undefined') document.body.style.cursor = 'pointer';
+        },
+        clearHover: () => {
+          setHoveredPeerId((prev) => (prev === peer.id ? null : prev));
+          onHoverTelemetry?.(null);
+          if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
+        },
+        fireDrill: () => {
+          if (shouldSuppressClick?.()) return;
+          if (onDrilldown) {
+            onDrilldown({
+              sourceLayer: 'S3',
+              targetLayer: 'S4',
+              worldFocusPoint: rocketWorldFocus,
+              entityId: peer.id,
+            });
+          }
+          onSelectPeer(peer.id);
+        },
+      });
+    });
+    return map;
+  }, [
+    peers,
+    xStart,
+    spacingX,
+    palette,
+    spec.metric_ruler_unit,
+    onHoverTelemetry,
+    shouldSuppressClick,
+    onDrilldown,
+    onSelectPeer,
+  ]);
+
+  const s3RocketOverlayNode = overlayLayout ? (
+    <>
+      {/* 1px Elbow Connector Ticks connecting shifted pad cards to exact 3D launch pads during turntable rotation */}
+      <svg
+        width={size.width}
+        height={size.height}
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+      >
+        {overlayLayout.padCards.map((pc) => {
+          const act = peerActionsById.get(pc.peerId);
+          if (!act) return null;
+          const midX = pc.cardLeft + pc.cardW * 0.5;
+          const elbowY = Math.round((pc.anchorY + pc.cardTop) * 0.5);
+          return (
+            <g key={pc.peerId}>
+              <polyline
+                points={`${midX},${pc.cardTop} ${midX},${elbowY} ${pc.anchorX},${elbowY} ${pc.anchorX},${pc.anchorY}`}
+                fill="none"
+                stroke={act.accentColor}
+                strokeWidth={1.0}
+                opacity={0.78}
+              />
+              <circle cx={pc.anchorX} cy={pc.anchorY} r={2.2} fill={act.accentColor} />
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Collision-Free Top Elevation Dimension Pills */}
+      {overlayLayout.topPills.map((tp) => {
+        const peer = peers.find((p) => p.id === tp.peerId);
+        const act = peerActionsById.get(tp.peerId);
+        if (!peer || !act) return null;
+        return (
+          <div
+            key={tp.peerId}
+            className="tabular-nums-mono"
+            style={{
+              position: 'absolute',
+              left: tp.left,
+              top: tp.top,
+              padding: '1px 5px',
+              fontSize: 10,
+              fontWeight: 700,
+              color: act.accentColor,
+              backgroundColor: palette.surfaceBg,
+              border: `1px solid ${act.accentColor}`,
+              borderRadius: palette.cardRadiusPx > 0 ? 3 : 0,
+              lineHeight: 1.35,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {peer.physical_height_or_area_m}m
+          </div>
+        );
+      })}
+
+      {/* Collision-Free Detail-A 2.6x Loupe Engineering Dossier Card */}
+      <div
+        data-testid="s3-loupe-dossier-card"
+        style={{
+          position: 'absolute',
+          left: overlayLayout.loupeCard.left,
+          top: overlayLayout.loupeCard.top,
+          width: overlayLayout.loupeCard.w,
+          padding: '5px 8px',
+          boxSizing: 'border-box',
+          backgroundColor: palette.surfaceBg,
+          border: `1px solid ${loupeAccent}`,
+          borderTop: `2.5px solid ${loupeAccent}`,
+          borderRadius: palette.cardRadiusPx > 0 ? 4 : 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+        }}
+      >
+        <div
+          className="tabular-nums-mono"
+          style={{
+            fontSize: 10,
+            fontWeight: 700,
+            color: palette.ink,
+            lineHeight: 1.2,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {loupeCad.title}
+        </div>
+        <div
+          className="tabular-nums-mono"
+          style={{
+            fontSize: 9.2,
+            fontWeight: 700,
+            color: loupeAccent,
+            lineHeight: 1.2,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {loupeCad.specLine}
+        </div>
+        <div
+          style={{
+            fontSize: 9.2,
+            color: palette.inkMuted,
+            lineHeight: 1.2,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {activePeer?.company_name ?? ''} · 悬停切换 2.6x 动力舱 · 点击钻取 04 公司财务
+        </div>
+      </div>
+
+      {/* Collision-Free Interactive Launch Pad Vehicle Nameplate Cards (MAJ-8!) */}
+      {overlayLayout.padCards.map((pc) => {
+        const peer = peers.find((p) => p.id === pc.peerId);
+        const act = peerActionsById.get(pc.peerId);
+        if (!peer || !act) return null;
+        const isHighlighted = selectedPeerId === peer.id || hoveredPeerId === peer.id;
+        const isExp = peer.reusable_or_self_owned_ratio === 0;
+        const capVal = peer.capacity_metric_value.value ?? 0;
+        const costVal = peer.unit_price_or_cost_value.value ?? 0;
+
+        return (
+          <button
+            key={peer.id}
+            type="button"
+            data-testid={`s3-pad-card-${peer.id}`}
+            data-overlay-interactive="true"
+            onMouseEnter={act.emitHover}
+            onMouseLeave={act.clearHover}
+            onClick={act.fireDrill}
+            style={{
+              position: 'absolute',
+              left: pc.cardLeft,
+              top: pc.cardTop,
+              width: pc.cardW,
+              padding: '3px 2px',
+              boxSizing: 'border-box',
+              pointerEvents: 'auto',
+              backgroundColor: isHighlighted ? palette.primarySoft : palette.surfaceBg,
+              border: `1px solid ${isHighlighted ? act.accentColor : palette.borderStrong}`,
+              borderTop: `2.5px solid ${act.accentColor}`,
+              borderRadius: palette.cardRadiusPx > 0 ? 3 : 0,
+              cursor: 'pointer',
+              textAlign: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1,
+              boxShadow: isHighlighted ? '0 1px 4px rgba(15,23,42,0.10)' : 'none',
+            }}
+          >
+            <div
+              style={{
+                fontSize: 8.8,
+                fontWeight: 700,
+                color: palette.ink,
+                lineHeight: 1.15,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {shortVehicleHeader(peer)}
+            </div>
+            <div
+              className="tabular-nums-mono"
+              style={{
+                fontSize: 8.8,
+                fontWeight: 700,
+                color: act.accentColor,
+                lineHeight: 1.15,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {capVal}t · ${Math.round(costVal)}
+            </div>
+            <div
+              className="tabular-nums-mono"
+              style={{
+                fontSize: 8.3,
+                fontWeight: 600,
+                color: isExp ? palette.danger : palette.inkSecondary,
+                lineHeight: 1.1,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {isExp
+                ? '0% 一次性'
+                : `${Math.round(peer.reusable_or_self_owned_ratio * 100)}% 可复用`}
+            </div>
+          </button>
+        );
+      })}
+    </>
+  ) : null;
+
+  useS3StageDomOverlay(stageHostEl, 's3-rocket-dom-overlay', 7, s3RocketOverlayNode);
+
   return (
-    <group position={[0, DATUM_Y, 0]}>
+    <group ref={rootGroupRef} position={[0, DATUM_Y, 0]}>
       {/* Launch Complex Concrete Datum Apron */}
       <DraftingMesh
         geometry={groundApronGeo}
@@ -321,10 +824,7 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
         </span>
       </SceneHtmlAnchor>
       {vernierMajorLabels.map((m) => (
-        <SceneHtmlAnchor
-          key={m}
-          position={[vernierSpineX - 0.72, m / METERS_PER_UNIT, 0]}
-        >
+        <SceneHtmlAnchor key={m} position={[vernierSpineX - 0.72, m / METERS_PER_UNIT, 0]}>
           <span
             className="tabular-nums-mono"
             style={{
@@ -339,22 +839,15 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
         </SceneHtmlAnchor>
       ))}
 
-      {/* 7 Global Launch Vehicles at Strict 1:1 Meter Scale */}
+      {/* Launch Vehicles at Strict 1:1 Meter Scale */}
       {peers.map((peer, idx) => {
         const cad = vehicleAssemblies[idx]!;
         const x = xStart + idx * spacingX;
-        const topY = peer.physical_height_or_area_m / METERS_PER_UNIT;
         const isSelected = selectedPeerId === peer.id;
         const isHovered = hoveredPeerId === peer.id;
         const isHighlighted = isSelected || isHovered;
-        const isExp = peer.reusable_or_self_owned_ratio === 0;
         const outlinePx = isHighlighted ? 1.85 : 1.25;
-
-        const accentColor = isExp
-          ? palette.danger
-          : peer.is_subject_company
-            ? palette.primary
-            : palette.profit;
+        const act = peerActionsById.get(peer.id)!;
 
         const reusableFill =
           cad.primaryFinish === 'machined_steel'
@@ -367,59 +860,25 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
               ? palette.primary
               : palette.profit;
 
-        const capVal = peer.capacity_metric_value.value ?? 0;
-        const costVal = peer.unit_price_or_cost_value.value ?? 0;
-        const rocketWorldFocus: readonly [number, number, number] = [
-          Number(x.toFixed(3)),
-          Number((DATUM_Y + topY * 0.46).toFixed(3)),
-          0,
-        ];
-
-        const emitRocketHover = () => {
-          setHoveredPeerId(peer.id);
-          onHoverTelemetry?.(buildPeerTelemetry(peer, spec.metric_ruler_unit, rocketWorldFocus));
-          if (typeof document !== 'undefined') {
-            document.body.style.cursor = 'pointer';
-          }
-        };
-
-        const clearRocketHover = () => {
-          setHoveredPeerId((prev) => (prev === peer.id ? null : prev));
-          onHoverTelemetry?.(null);
-          if (typeof document !== 'undefined') {
-            document.body.style.cursor = 'auto';
-          }
-        };
-
-        const fireRocketDrilldown = () => {
-          if (shouldSuppressClick?.()) return;
-          if (onDrilldown) {
-            onDrilldown({
-              sourceLayer: 'S3',
-              targetLayer: 'S4',
-              worldFocusPoint: rocketWorldFocus,
-              entityId: peer.id,
-            });
-          }
-          onSelectPeer(peer.id);
-        };
-
         const handleOver = (e: { stopPropagation: () => void }) => {
           e.stopPropagation();
-          emitRocketHover();
+          act.emitHover();
         };
         const handleOut = (e?: { stopPropagation?: () => void }) => {
           e?.stopPropagation?.();
-          clearRocketHover();
+          act.clearHover();
         };
         const handleClick = (e: { stopPropagation: () => void }) => {
           e.stopPropagation();
-          fireRocketDrilldown();
+          act.fireDrill();
         };
 
         return (
-          <group key={peer.id} position={[x, 0, 0]}>
-            {/* Active Selection / Hover Pad Spotlight Ring */}
+          <group
+            key={peer.id}
+            position={[x, 0, 0]}
+            userData={{ peerId: peer.id, drillTarget: 'S4' }}
+          >
             {(isHighlighted || peer.id === activeInspectPeerId) && (
               <mesh
                 geometry={spotlightDiscGeo}
@@ -427,7 +886,7 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 rotation={[-Math.PI / 2, 0, 0]}
               >
                 <meshBasicMaterial
-                  color={accentColor}
+                  color={act.accentColor}
                   transparent
                   opacity={isHighlighted ? 0.88 : 0.38}
                   toneMapped={false}
@@ -435,9 +894,7 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
               </mesh>
             )}
 
-            {/* 3/4 Architectural Turntable Presentation (-20 deg yaw reveals flaps, SRBs, TPS split & 3-core depth) */}
             <group rotation={[0, -0.35, 0]}>
-              {/* Launch Pad Flame-Trench Plinth & Hold-Down Mount */}
               {cad.launchPadPlinthGeo && (
                 <DraftingMesh
                   geometry={cad.launchPadPlinthGeo}
@@ -451,7 +908,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
 
-              {/* Primary Reusable Booster / Stainless Hull */}
               {cad.primaryReusableGeo && (
                 <DraftingMesh
                   geometry={cad.primaryReusableGeo}
@@ -466,7 +922,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
 
-              {/* Expendable Upper Stages / Vulcan Core & Centaur (45-deg Engraved Red Hatching per B-03/A-23) */}
               {cad.expendableHatchedGeo && (
                 <DraftingMesh
                   geometry={cad.expendableHatchedGeo}
@@ -483,7 +938,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
 
-              {/* Composite Payload Fairings & Side-Booster Nosecones */}
               {cad.fairingCompositeGeo && (
                 <DraftingMesh
                   geometry={cad.fairingCompositeGeo}
@@ -498,7 +952,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
 
-              {/* Dark Carbon-Fiber Interstages, Folded A-Frame Legs & Starship Windward Hexagonal TPS Tiles */}
               {cad.darkCompositeTpsGeo && (
                 <DraftingMesh
                   geometry={cad.darkCompositeTpsGeo}
@@ -513,7 +966,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
 
-              {/* Parabolic de Laval Rocket Engine Bell Clusters & Waffle Grid Fin Frames */}
               {cad.propulsionMetallicGeo && (
                 <DraftingMesh
                   geometry={cad.propulsionMetallicGeo}
@@ -528,7 +980,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
 
-              {/* Fine Vented Hot-Stage V-Trusses, Waffle Vanes, Cross-Struts & Mechazilla Gantry (outline:false per A-12) */}
               {cad.fineTrussGeo && (
                 <DraftingMesh
                   geometry={cad.fineTrussGeo}
@@ -541,7 +992,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
 
-              {/* Explicit Constant-Pixel CAD Tank Weld Rings, Stringers, Raceways & Clamshell Seams */}
               {cad.seamPositions.length >= 6 && (
                 <TechnicalSeamLines
                   positions={cad.seamPositions}
@@ -551,89 +1001,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 />
               )}
             </group>
-
-            {/* Razor-Sharp Native DOM Top Elevation Dimension Pill (`124.4m`, `98m`, ...) */}
-            <SceneHtmlAnchor position={[0, topY + 0.28, 0.3]}>
-              <div
-                className="tabular-nums-mono"
-                style={{
-                  padding: '1px 5px',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: accentColor,
-                  backgroundColor: palette.surfaceBg,
-                  border: `1px solid ${accentColor}`,
-                  borderRadius: palette.cardRadiusPx > 0 ? 3 : 0,
-                  lineHeight: 1.35,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {peer.physical_height_or_area_m}m
-              </div>
-            </SceneHtmlAnchor>
-
-            {/* Razor-Sharp Native DOM Launch Pad Vehicle Nameplate & Unit Cost Card */}
-            <SceneHtmlAnchor position={[0, -1.04, 0.6]} interactive={true}>
-              <button
-                type="button"
-                data-testid={`s3-pad-card-${peer.id}`}
-                onMouseEnter={emitRocketHover}
-                onMouseLeave={clearRocketHover}
-                onClick={fireRocketDrilldown}
-                style={{
-                  width: 81,
-                  padding: '3px 2px 3px',
-                  backgroundColor: isHighlighted ? palette.primarySoft : palette.surfaceBg,
-                  border: `1px solid ${isHighlighted ? accentColor : palette.borderStrong}`,
-                  borderTop: `2.5px solid ${accentColor}`,
-                  borderRadius: palette.cardRadiusPx > 0 ? 3 : 0,
-                  cursor: 'pointer',
-                  textAlign: 'center',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 1,
-                  boxShadow: isHighlighted ? '0 1px 4px rgba(15,23,42,0.10)' : 'none',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    color: palette.ink,
-                    lineHeight: 1.15,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {shortVehicleHeader(peer.id, peer.product_or_format_name)}
-                </div>
-                <div
-                  className="tabular-nums-mono"
-                  style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    color: accentColor,
-                    lineHeight: 1.15,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {capVal}t · ${Math.round(costVal)}
-                </div>
-                <div
-                  className="tabular-nums-mono"
-                  style={{
-                    fontSize: 8.5,
-                    fontWeight: 600,
-                    color: isExp ? palette.danger : palette.inkSecondary,
-                    lineHeight: 1.1,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {isExp
-                    ? '0% 一次性报废'
-                    : `${Math.round(peer.reusable_or_self_owned_ratio * 100)}% 可复用`}
-                </div>
-              </button>
-            </SceneHtmlAnchor>
           </group>
         );
       })}
@@ -658,7 +1025,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
           rotation={[Math.PI / 2, 0, 0]}
         />
 
-        {/* Deep Upward Isometric Cutaway Angle (-38 deg pitch) Exposing Full Multi-Engine Bell Cluster! */}
         <group scale={0.92} rotation={[-0.66, 0.42, 0.14]} position={[0, 0.08, 0]}>
           {loupeCad.bodyGeo && (
             <DraftingMesh
@@ -718,62 +1084,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
             />
           )}
         </group>
-
-        {/* Razor-Sharp Native DOM Loupe Engineering Dossier Card */}
-        <SceneHtmlAnchor position={[0, -2.02, 0.5]}>
-          <div
-            style={{
-              width: 288,
-              padding: '5px 8px',
-              backgroundColor: palette.surfaceBg,
-              border: `1px solid ${loupeAccent}`,
-              borderTop: `2.5px solid ${loupeAccent}`,
-              borderRadius: palette.cardRadiusPx > 0 ? 4 : 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-            }}
-          >
-            <div
-              className="tabular-nums-mono"
-              style={{
-                fontSize: 10.5,
-                fontWeight: 700,
-                color: palette.ink,
-                lineHeight: 1.2,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {loupeCad.title}
-            </div>
-            <div
-              className="tabular-nums-mono"
-              style={{
-                fontSize: 9.5,
-                fontWeight: 700,
-                color: loupeAccent,
-                lineHeight: 1.2,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {loupeCad.specLine}
-            </div>
-            <div
-              style={{
-                fontSize: 9.5,
-                color: palette.inkMuted,
-                lineHeight: 1.2,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {activePeer?.company_name ?? 'SpaceX'} · 悬停切换 2.6x 动力舱 · 点击钻取 04 公司财务
-            </div>
-          </div>
-        </SceneHtmlAnchor>
       </group>
     </group>
   );

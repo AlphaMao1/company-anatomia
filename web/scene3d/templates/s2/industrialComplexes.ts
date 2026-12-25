@@ -783,8 +783,8 @@ function pushSphereDome(
   z: number,
 ): void {
   const dome = new THREE.SphereGeometry(radius, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  // Center dome base cleanly on baseY
-  const nonIndexed = dome.toNonIndexed();
+  // Center dome base cleanly on baseY (guard .toNonIndexed() for MIN-6)
+  const nonIndexed = dome.index ? dome.toNonIndexed() : dome.clone();
   dome.dispose();
   nonIndexed.translate(x, baseY, z);
   for (const attrName of Object.keys(nonIndexed.attributes)) {
@@ -804,7 +804,8 @@ function pushGeodesicRadome(
   z: number,
 ): void {
   const geo = new THREE.IcosahedronGeometry(radius, 1);
-  const nonIndexed = geo.toNonIndexed();
+  // IcosahedronGeometry is already non-indexed in Three.js; guard prevents console warning spam (MIN-6)
+  const nonIndexed = geo.index ? geo.toNonIndexed() : geo.clone();
   geo.dispose();
   nonIndexed.translate(x, centerY, z);
   for (const attrName of Object.keys(nonIndexed.attributes)) {

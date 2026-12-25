@@ -734,10 +734,7 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
       const scale = pack.model.accounting.monetary_scale;
 
       for (const cap of pack.scene.s6_unit_economics.capsules) {
-        const suffix = resolveS6CapsuleUnitSuffix(
-          cap.summary_metrics[0]?.unit_display,
-          pack.meta.reporting_currency,
-        );
+        const suffix = resolveS6CapsuleUnitSuffix(cap, pack.meta.reporting_currency);
         for (const part of cap.parts) {
           const val =
             evaluateSceneDslExpression(
@@ -755,6 +752,282 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
           );
         }
       }
+    }
+  });
+
+  it('prefers explicit S6 capsule/part cost_display_unit metadata across USD/HKD/EUR/GBP/CNY (MIN-5)', () => {
+    assert.equal(
+      resolveS6CapsuleUnitSuffix(
+        {
+          cost_display_unit: 'HK$M',
+          summary_metrics: [{ unit_display: '个月 (回本周期)' }],
+        },
+        'HKD',
+      ),
+      'HK$M',
+    );
+    assert.equal(
+      resolveS6CapsuleUnitSuffix(
+        {
+          cost_display_unit: '€B',
+          summary_metrics: [{ unit_display: '% (毛利率)' }],
+        },
+        'EUR',
+      ),
+      '€B',
+    );
+    assert.equal(
+      resolveS6CapsuleUnitSuffix(
+        {
+          cost_display_unit: '$M',
+          summary_metrics: [{ unit_display: '个月' }],
+        },
+        'USD',
+        '£M',
+      ),
+      '£M',
+    );
+    assert.equal(
+      resolveS6CapsuleUnitSuffix(
+        {
+          parts: [{ cost_unit_display: '€M' }],
+          summary_metrics: [{ unit_display: '个月' }],
+        },
+        'USD',
+      ),
+      '€M',
+    );
+    assert.equal(formatS6PartCostLabel(12.5, 'HK$M'), 'HK$12.50M');
+    assert.equal(formatS6PartCostLabel(4.2, '€B'), '€4.20B');
+    assert.equal(formatS6PartCostLabel(0.85, '£M'), '£0.85M');
+    assert.equal(formatS6PartCostLabel(3.4, '亿元'), '3.40 亿元');
+  });
+
+  it('Company #3 full ID-rename generalization proof (BLK-1): renaming all peer/entity/part/capsule IDs preserves 100% typed CAD/cutaway/S5 alignment & Mixue S1 ceiling override', () => {
+    const renameBundle = (slug: 'spacex-spcx' | 'mixue-02097') => {
+      const raw = loadRawBundleFromDisk(join(repoRoot, 'packs', slug));
+      const scene = structuredClone(raw.scene) as {
+        s2_value_chain: {
+          stage_band_labels?: { upstream: string; midstream: string; downstream: string };
+          entities: Array<{ id: string; facility_archetype?: string }>;
+          edges: Array<{ from_entity_id: string; to_entity_id: string }>;
+        };
+        s3_peer_arena: {
+          peers: Array<{ id: string; cad_profile?: Record<string, unknown> }>;
+        };
+        s5_scaling_bridge: {
+          drilldown_hotspots: Array<{
+            hotspot_id: string;
+            anchor_part_id: string;
+            target_s6_capsule_id: string;
+            station_archetype?: string;
+            pill_offset_uv?: [number, number];
+          }>;
+        };
+        s6_unit_economics: {
+          capsules: Array<{
+            capsule_id: string;
+            cost_display_unit?: string;
+            parts: Array<{
+              part_id: string;
+              illustration_kind?: string;
+              supplier_entity_ids: string[];
+            }>;
+          }>;
+        };
+      };
+
+      const entityMap = new Map<string, string>();
+      scene.s2_value_chain.entities.forEach((e, i) => {
+        const nextId = `c3_${slug.slice(0, 3)}_ent_${i}`;
+        entityMap.set(e.id, nextId);
+        e.id = nextId;
+      });
+      for (const edge of scene.s2_value_chain.edges) {
+        edge.from_entity_id = entityMap.get(edge.from_entity_id) ?? edge.from_entity_id;
+        edge.to_entity_id = entityMap.get(edge.to_entity_id) ?? edge.to_entity_id;
+      }
+
+      scene.s3_peer_arena.peers.forEach((p, i) => {
+        p.id = `peer_c3_${slug.slice(0, 3)}_${i}`;
+      });
+
+      const partMap = new Map<string, string>();
+      const capMap = new Map<string, string>();
+      scene.s6_unit_economics.capsules.forEach((cap, ci) => {
+        const nextCap = `cap_c3_${slug.slice(0, 3)}_${ci}`;
+        capMap.set(cap.capsule_id, nextCap);
+        cap.capsule_id = nextCap;
+        cap.parts.forEach((pt, pi) => {
+          const nextPt = `part_c3_${slug.slice(0, 3)}_${ci}_${pi}`;
+          partMap.set(pt.part_id, nextPt);
+          pt.part_id = nextPt;
+          pt.supplier_entity_ids = pt.supplier_entity_ids.map((sid) => entityMap.get(sid) ?? sid);
+        });
+      });
+
+      scene.s5_scaling_bridge.drilldown_hotspots.forEach((hs, hi) => {
+        hs.hotspot_id = `hs_c3_${slug.slice(0, 3)}_${hi}`;
+        hs.anchor_part_id = partMap.get(hs.anchor_part_id) ?? hs.anchor_part_id;
+        hs.target_s6_capsule_id = capMap.get(hs.target_s6_capsule_id) ?? hs.target_s6_capsule_id;
+      });
+
+      return loadCompanyPackFromBundle({ ...raw, scene });
+    };
+
+    const c3Spacex = renameBundle('spacex-spcx');
+    const c3Mixue = renameBundle('mixue-02097');
+
+    // 1. Both renamed Company #3 bundles compile with bit-exact valuation parity
+    const evSp = compileCompanyPack(c3Spacex).evaluateFull();
+    const evMx = compileCompanyPack(c3Mixue).evaluateFull();
+    assert.equal(Number(evSp.sotpValuation.fairValuePerShareTrading.toFixed(2)), 129.73);
+    assert.equal(Number(evMx.sotpValuation.fairValuePerShareTrading.toFixed(2)), 415.31);
+
+    // 2. S2 typed facility_archetypes & non-aerospace Mixue band labels (MIN-7)
+    assert.ok(c3Spacex.scene.s2_value_chain.stage_band_labels?.upstream);
+    assert.ok(c3Mixue.scene.s2_value_chain.stage_band_labels?.upstream);
+    assert.notEqual(
+      c3Mixue.scene.s2_value_chain.stage_band_labels?.upstream,
+      '上游原材料与元器件',
+      'Mixue S2 upstream band must use agricultural/beverage copy, not aerospace copy',
+    );
+    for (const pack of [c3Spacex, c3Mixue]) {
+      for (const ent of pack.scene.s2_value_chain.entities) {
+        assert.ok(ent.facility_archetype, `Missing facility_archetype on ${ent.id}`);
+      }
+    }
+
+    // 3. S3 SpaceX renamed peers retain 7 distinct typed CAD profiles (per-peer silhouette variance > 0)
+    const cadSignatures = new Set(
+      c3Spacex.scene.s3_peer_arena.peers.map((p) => {
+        assert.ok(p.cad_profile, `Missing cad_profile on renamed peer ${p.id}`);
+        assert.ok(p.cad_profile.loupe_title, `Missing loupe_title on renamed peer ${p.id}`);
+        return JSON.stringify([
+          p.cad_profile.fairing_profile,
+          p.cad_profile.core_diameter_m,
+          p.cad_profile.core_count,
+          p.cad_profile.strap_on_boosters,
+          p.cad_profile.aero_surface,
+          p.cad_profile.hull_finish,
+          p.cad_profile.landing_gear,
+        ]);
+      }),
+    );
+    assert.equal(cadSignatures.size, 7, 'All 7 renamed launch vehicles must have distinct CAD profiles');
+
+    // 4. S5 renamed hotspots retain typed station_archetype & exact anchor->hotspot self-alignment
+    for (const pack of [c3Spacex, c3Mixue]) {
+      const hss = pack.scene.s5_scaling_bridge.drilldown_hotspots;
+      hss.forEach((hs, idx) => {
+        assert.ok(hs.station_archetype, `Missing station_archetype on ${hs.hotspot_id}`);
+        const wAnchor = getS5HotspotWorldAnchor(hs.anchor_part_id, idx, hss.length);
+        const matched = resolveNearestS5Hotspot(wAnchor, hss);
+        assert.equal(matched?.hotspot_id, hs.hotspot_id);
+        assert.equal(matched?.target_s6_capsule_id, hs.target_s6_capsule_id);
+      });
+    }
+
+    // 5. S6 renamed capsules & parts retain typed illustration_kind, explicit cost_display_unit & A-20 Match-Cut
+    const c3Layout = {
+      canvasLeftPx: LEFT_RAIL_EXPANDED_PX,
+      canvasTopPx: WORKBENCH_TOP_BAR_PX,
+      canvasWidthPx: 857,
+      canvasHeightPx: 520,
+    };
+    const c3TargetRect = computeS6TargetRectIn3DCanvas(c3Layout);
+    for (const pack of [c3Spacex, c3Mixue]) {
+      for (const cap of pack.scene.s6_unit_economics.capsules) {
+        assert.ok(cap.cost_display_unit, `Missing explicit cost_display_unit on ${cap.capsule_id}`);
+        for (const pt of cap.parts) {
+          assert.ok(pt.illustration_kind, `Missing typed illustration_kind on renamed part ${pt.part_id}`);
+        }
+        const pose = solveMatchCutOrthographicPose(cap, 857 / 520, 4.0, {
+          viewportHeightPx: 520,
+          targetViewportRect: c3TargetRect,
+        });
+        const m = evaluateMatchCutRegistration(pose, cap);
+        assert.equal(
+          m.passedA20,
+          true,
+          `Renamed capsule ${cap.capsule_id} must still pass A-20 Match-Cut: ${JSON.stringify(m)}`,
+        );
+      }
+    }
+
+    // 6. Mixue S1 ceiling override binds live driver d_ceiling_stores_tier12 = 20000 -> 20,000 / 20,000 (BLK-1)
+    assert.equal(c3Mixue.scene.s1_market_space.terrain_zones?.length, 3);
+    const mxCompiled = compileCompanyPack(c3Mixue);
+    const mxOv = mxCompiled.evaluateCore(
+      {},
+      {
+        d_ceiling_stores_tier12: {
+          FY26E: 20000,
+          FY27E: 20000,
+          FY28E: 20000,
+          FY29E: 20000,
+          FY30E: 20000,
+        },
+      },
+    );
+    const getS1Binding = (prop: string) => {
+      const b = c3Mixue.scene.s1_market_space.visual_bindings.find((v) => v.visual_prop === prop);
+      assert.ok(b, `Missing Mixue S1 visual_binding for ${prop}`);
+      const res = evaluateSceneDslExpression(
+        b.dsl_expression,
+        mxOv.modelEval,
+        c3Mixue.meta.calendar,
+        'FY26E',
+        { unitDisplay: b.unit_display, packMonetaryScale: c3Mixue.model.accounting.monetary_scale },
+      );
+      return res.value;
+    };
+    assert.equal(getS1Binding('tier12_ceiling_stores'), 20000);
+    assert.equal(getS1Binding('tier12_store_pillars'), 20000);
+    assert.equal(getS1Binding('tier3_ceiling_stores'), 55000);
+    assert.equal(getS1Binding('overseas_ceiling_stores'), 16000);
+  });
+
+  it('enforces A-01 zero hardcoded SpaceX/Mixue IDs in engine templates and MIN-6 guarded toNonIndexed()', () => {
+    const engineFiles = [
+      join(repoRoot, 'web', 'scene25d', 'proceduralCutawaySheet.ts'),
+      join(repoRoot, 'web', 'scene3d', 'cad', 'aerospaceCad.ts'),
+      join(repoRoot, 'web', 'scene3d', 'templates', 'S3PeerArena3D.tsx'),
+      join(repoRoot, 'web', 'scene3d', 'templates', 'S5ScalingPool3D.tsx'),
+      join(repoRoot, 'web', 'scene3d', 'templates', 'mixueUrbanAndRetail3D.tsx'),
+      join(repoRoot, 'web', 'scene3d', 'templates', 's2', 'archetypeTaxonomy.ts'),
+    ];
+    const forbiddenIdRe =
+      /\b(peer_starship_v3|peer_new_glenn|peer_falcon_heavy|peer_falcon_9|peer_zhuque_3|peer_vulcan|peer_rocket_lab|stage1_merlin_octaweb|interstage_grid_fins|stage2_mvac_expendable|fairing_half_shells|sat_phased_array|raptor_ffsc_chamber|raptor_turbopumps|raptor_nozzle_gimbal|ai_gb300_liquid_rack|store_front_ice_bar|cup_fresh_fruit_syrup)\b/;
+
+    for (const file of engineFiles) {
+      const code = stripComments(readFileSync(file, 'utf8'));
+      const m = code.match(forbiddenIdRe);
+      assert.equal(
+        m,
+        null,
+        `A-01 violation: hardcoded benchmark ID "${m?.[0]}" found in ${file}`,
+      );
+    }
+
+    const mixueS1Code = stripComments(
+      readFileSync(join(repoRoot, 'web', 'scene3d', 'templates', 'mixueUrbanAndRetail3D.tsx'), 'utf8'),
+    );
+    assert.equal(/\b(33000|55000|16000)\b/.test(mixueS1Code), false, 'Hardcoded Mixue ceiling constant in mixueUrbanAndRetail3D.tsx');
+    assert.equal(/一二线高密商圈/.test(mixueS1Code), false, 'Hardcoded Mixue zone label in mixueUrbanAndRetail3D.tsx');
+
+    // MIN-6: Every .toNonIndexed() call in web/scene3d/ must be guarded with .index ?
+    const scene3dFiles = collectFiles(join(repoRoot, 'web', 'scene3d'), ['.ts', '.tsx']);
+    for (const file of scene3dFiles) {
+      const lines = stripComments(readFileSync(file, 'utf8')).split(/\r?\n/);
+      lines.forEach((line, i) => {
+        if (line.includes('.toNonIndexed(')) {
+          assert.ok(
+            /\.index\s*\?/.test(line),
+            `MIN-6 violation: unguarded .toNonIndexed() at ${file}:${i + 1}: ${line.trim()}`,
+          );
+        }
+      });
     }
   });
 });

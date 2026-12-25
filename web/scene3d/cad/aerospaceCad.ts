@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { PeerPhysicalArenaEntry, S3CadProfile } from '../../../src/schema/scene.js';
 
 /**
  * Bartosz Ciechanowski & SCMP 1:1 Precision Parametric Aerospace CAD Builders (B-01, B-03, A-12, A-19):
@@ -702,23 +703,217 @@ function buildStandardPadPlinth(
   return merged;
 }
 
+export type LaunchVehiclePeerInput = Pick<
+  PeerPhysicalArenaEntry,
+  | 'id'
+  | 'company_name'
+  | 'product_or_format_name'
+  | 'physical_height_or_area_m'
+  | 'physical_width_or_diameter_m'
+  | 'reusable_or_self_owned_ratio'
+  | 'cad_profile'
+>;
+
 /**
- * Master 1:1 Launch Vehicle CAD Compiler: dispatches bespoke multi-part engineering assemblies
- * for all 7 SpaceX S3 peer vehicles (and rich multi-stage fallback for any future Pack vehicle),
- * scaled uniformly by `1 / metersPerUnit`.
+ * Resolves a vehicle's typed `S3CadProfile` with ZERO hardcoded company/peer IDs (A-01):
+ * 1. If `peer.cad_profile` is present in `scene.json`, returns it directly;
+ * 2. Otherwise deterministically synthesizes varied multi-stage aerospace CAD parameters
+ *    from `physical_height_or_area_m`, `physical_width_or_diameter_m`, `reusable_or_self_owned_ratio`,
+ *    and `peerIndex` so Company #3 packs with zero `cad_profile` still show rich silhouette variance!
+ */
+export function resolvePeerCadProfile(
+  peer: LaunchVehiclePeerInput,
+  peerIndex: number = 0,
+): S3CadProfile {
+  if (peer.cad_profile) {
+    return peer.cad_profile;
+  }
+
+  const H = Math.max(12, peer.physical_height_or_area_m);
+  const W = Math.max(1.2, peer.physical_width_or_diameter_m);
+  const reuse = Math.max(0, Math.min(1, peer.reusable_or_self_owned_ratio));
+  const aspectW = W / H;
+
+  const isTripleCore = aspectW > 0.145 && H >= 55 && reuse > 0;
+  const coreCount: 1 | 3 = isTripleCore ? 3 : 1;
+  const coreDiamM = isTripleCore
+    ? Number(Math.max(2.4, W / 3.3).toFixed(2))
+    : Number(Math.max(2.2, Math.min(9.5, W)).toFixed(2));
+
+  let fairingProfile: S3CadProfile['fairing_profile'];
+  if (reuse >= 0.95) {
+    fairingProfile = 'integrated_ogive';
+  } else if (reuse === 0) {
+    fairingProfile = 'biconic_ogive';
+  } else if (aspectW > 0.135 && H < 56) {
+    fairingProfile = 'tapered_clamshell';
+  } else if (peerIndex % 2 === 1) {
+    fairingProfile = 'bulbous_ogive';
+  } else {
+    fairingProfile = 'hammerhead_ogive';
+  }
+
+  const fairingDiamM =
+    fairingProfile === 'integrated_ogive'
+      ? coreDiamM
+      : fairingProfile === 'tapered_clamshell'
+        ? Number((coreDiamM * 0.68).toFixed(2))
+        : fairingProfile === 'hammerhead_ogive'
+          ? Number((coreDiamM * 1.38).toFixed(2))
+          : fairingProfile === 'bulbous_ogive'
+            ? Number((coreDiamM * 1.12).toFixed(2))
+            : Number((coreDiamM * 1.04).toFixed(2));
+
+  const strapOnBoosters: 0 | 2 | 4 =
+    reuse === 0 ? (peerIndex % 2 === 0 ? 4 : 2) : 0;
+
+  const aeroSurface: S3CadProfile['aero_surface'] =
+    reuse >= 0.95
+      ? 'delta_flaps'
+      : fairingProfile === 'bulbous_ogive'
+        ? 'swept_strakes'
+        : peerIndex % 3 === 1 && reuse > 0
+          ? 'chines'
+          : 'none';
+
+  const gridFins: 0 | 4 =
+    reuse > 0 &&
+    fairingProfile !== 'tapered_clamshell' &&
+    aeroSurface !== 'swept_strakes'
+      ? 4
+      : 0;
+
+  const landingGear: S3CadProfile['landing_gear'] =
+    reuse === 0
+      ? 'none'
+      : reuse >= 0.95
+        ? 'tower_catch'
+        : fairingProfile === 'tapered_clamshell'
+          ? 'delta_legs'
+          : aeroSurface === 'swept_strakes'
+            ? 'stowed_pods'
+            : 'folded_aframe';
+
+  const engineBellCount =
+    coreDiamM >= 8.0
+      ? 33
+      : coreCount === 3
+        ? 27
+        : reuse === 0
+          ? 2
+          : coreDiamM >= 6.4
+            ? 7
+            : 9;
+
+  const hullFinish: S3CadProfile['hull_finish'] =
+    reuse >= 0.95 || peerIndex % 4 === 0 ? 'machined_steel' : 'anodized';
+
+  const cleanProd = peer.product_or_format_name.replace(/\s+/g, ' ').trim();
+  const shortTitle = cleanProd.length > 18 ? cleanProd.slice(0, 18) : cleanProd;
+
+  return {
+    fairing_profile: fairingProfile,
+    core_diameter_m: coreDiamM,
+    fairing_diameter_m: fairingDiamM,
+    core_count: coreCount,
+    strap_on_boosters: strapOnBoosters,
+    aero_surface: aeroSurface,
+    grid_fins: gridFins,
+    landing_gear: landingGear,
+    engine_bell_count: engineBellCount,
+    hull_finish: hullFinish,
+    tps_half_shell: reuse >= 0.95,
+    hot_stage_truss: reuse >= 0.95,
+    launch_tower: reuse >= 0.95 && H >= 100,
+    loupe_title: `DETAIL · ${shortTitle.toUpperCase()} (${engineBellCount}x BELL)`,
+    loupe_subtitle: `${coreDiamM.toFixed(1)}m CORE · ${Math.round(reuse * 100)}% REUSE · ${
+      strapOnBoosters > 0
+        ? `${strapOnBoosters}x SRB BOOSTERS`
+        : landingGear.replace(/_/g, ' ').toUpperCase()
+    }`,
+  };
+}
+
+function addParametricNozzleCluster(
+  target: THREE.BufferGeometry[],
+  bellCount: number,
+  coreR: number,
+  nozzleH: number,
+  yExit: number,
+  cx: number = 0,
+  cz: number = 0,
+): void {
+  if (bellCount <= 2) {
+    const dx = coreR * 0.45;
+    const exitR = Math.min(coreR * 0.38, 0.98);
+    if (bellCount === 1) {
+      target.push(placePart(buildDeLavalNozzleBell(exitR, nozzleH, 18), { pos: [cx, yExit, cz] }));
+    } else {
+      for (const sgn of [-1, 1]) {
+        target.push(
+          placePart(buildDeLavalNozzleBell(exitR, nozzleH, 18), { pos: [cx + sgn * dx, yExit, cz] }),
+        );
+      }
+    }
+    return;
+  }
+  if (bellCount <= 7) {
+    const outer = Math.max(4, bellCount - 1);
+    addNozzleCluster(
+      target,
+      [
+        { count: 1, ringR: 0, exitR: coreR * 0.25, bellH: nozzleH },
+        { count: outer, ringR: coreR * 0.61, exitR: coreR * 0.24, bellH: nozzleH },
+      ],
+      yExit,
+      cx,
+      cz,
+    );
+    return;
+  }
+  if (bellCount <= 12) {
+    const outer = Math.max(6, bellCount - 1);
+    addNozzleCluster(
+      target,
+      [
+        { count: 1, ringR: 0, exitR: Math.min(coreR * 0.25, 0.56), bellH: nozzleH },
+        { count: outer, ringR: coreR * 0.62, exitR: Math.min(coreR * 0.23, 0.52), bellH: nozzleH },
+      ],
+      yExit,
+      cx,
+      cz,
+    );
+    return;
+  }
+  addNozzleCluster(
+    target,
+    [
+      { count: 1, ringR: 0, exitR: coreR * 0.15, bellH: nozzleH },
+      { count: 10, ringR: coreR * 0.37, exitR: coreR * 0.145, bellH: nozzleH },
+      { count: 20, ringR: coreR * 0.79, exitR: coreR * 0.142, bellH: nozzleH },
+    ],
+    yExit,
+    cx,
+    cz,
+  );
+}
+
+/**
+ * Master 1:1 Parametric Launch Vehicle CAD Compiler (A-01 zero peer.id hardcoding!):
+ * Compiles any launch vehicle strictly from its typed `S3CadProfile` (or deterministic fallback
+ * profile synthesized from physical dimensions + reuse ratio), scaled uniformly by `1 / metersPerUnit`.
  */
 export function buildLaunchVehicle1to1(
-  peer: {
-    readonly id: string;
-    readonly physical_height_or_area_m: number;
-    readonly physical_width_or_diameter_m: number;
-    readonly reusable_or_self_owned_ratio: number;
-  },
+  peer: LaunchVehiclePeerInput,
   metersPerUnit: number,
+  peerIndex: number = 0,
 ): VehicleCadAssembly {
   const H = peer.physical_height_or_area_m;
   const scale = 1 / metersPerUnit;
   const padDepthM = 5.4;
+
+  const profile = resolvePeerCadProfile(peer, peerIndex);
+  const reuse = Math.max(0, Math.min(1, peer.reusable_or_self_owned_ratio));
 
   const reusableParts: THREE.BufferGeometry[] = [];
   const fairingParts: THREE.BufferGeometry[] = [];
@@ -728,446 +923,531 @@ export function buildLaunchVehicle1to1(
   const fineTrussParts: THREE.BufferGeometry[] = [];
   const seams = new SeamCollector();
 
-  let primaryFinish: 'machined_steel' | 'anodized' = 'anodized';
-  let padSpanM = peer.physical_width_or_diameter_m;
+  const primaryFinish: 'machined_steel' | 'anodized' =
+    profile.hull_finish === 'machined_steel' ? 'machined_steel' : 'anodized';
 
-  if (peer.id === 'peer_starship_v3') {
-    // =========================================================================
-    // 1. SPACEX STARSHIP V3 (124.4m tall, 9.0m diameter, 100% 304L Stainless)
-    // =========================================================================
-    primaryFinish = 'machined_steel';
-    const R = 4.5; // 9.0m diameter
-    padSpanM = 14.5;
-    const nozzleH = 2.5;
-    const boosterTop = 71.2;
-    const hotStageTop = 74.0;
-    const shipCylTop = 105.6;
+  const coreR = profile.core_diameter_m / 2;
+  const fairingR = profile.fairing_diameter_m / 2;
+  const isFullReuse = reuse >= 0.95 && profile.fairing_profile === 'integrated_ogive';
+  const isExpendable = reuse <= 0.01;
+  const isTapered = profile.fairing_profile === 'tapered_clamshell';
+  const isTripleCore = profile.core_count === 3;
+  const srbCount = profile.strap_on_boosters;
 
-    // 33/39 Raptor 3 Engine Bell Cluster protruding at aft skirt (0m .. 2.5m)
-    addNozzleCluster(
-      propulsionParts,
-      [
-        { count: 1, ringR: 0, exitR: 0.68, bellH: nozzleH },
-        { count: 10, ringR: 1.65, exitR: 0.65, bellH: nozzleH },
-        { count: 20, ringR: 3.55, exitR: 0.64, bellH: nozzleH },
-      ],
-      0,
-    );
+  let padSpanM = Math.max(peer.physical_width_or_diameter_m, coreR * 2.4);
+  if (isTripleCore) padSpanM = Math.max(padSpanM, coreR * 7.6);
+  if (srbCount > 0) padSpanM = Math.max(padSpanM, coreR * 4.2);
+  if (profile.launch_tower) padSpanM = Math.max(padSpanM, coreR * 3.2);
 
-    // Super Heavy Booster 304L Stainless Fuselage (2.1m .. 71.2m)
+  if (isFullReuse) {
+    const nozzleH = Math.max(1.8, Math.min(3.0, coreR * 0.56));
+    const boosterTop = H * 0.572;
+    const hotStageH = profile.hot_stage_truss ? Math.max(2.2, H * 0.0225) : 0;
+    const hotStageTop = boosterTop + hotStageH;
+    const shipCylTop = H * 0.849;
+
+    addParametricNozzleCluster(propulsionParts, profile.engine_bell_count, coreR, nozzleH, 0);
+
     reusableParts.push(
       buildWatertightLathe(
         [
-          [R * 1.03, 2.0],
-          [R * 1.03, 5.0],
-          [R, 5.6],
-          [R, boosterTop],
+          [coreR * 1.03, nozzleH * 0.8],
+          [coreR * 1.03, nozzleH * 2.0],
+          [coreR, nozzleH * 2.25],
+          [coreR, boosterTop],
         ],
         36,
       ),
     );
 
-    // 4 Lower Booster Aerodynamic COPV Chine Fairings (3.0m .. 27.0m)
-    for (let c = 0; c < 4; c++) {
-      const a = (c / 4) * Math.PI * 2 + Math.PI / 5;
-      reusableParts.push(
-        placePart(
-          buildWatertightLathe(
-            [
-              [0.12, 0],
-              [0.52, 2.2],
-              [0.52, 21.0],
-              [0.08, 24.0],
-            ],
-            10,
-          ),
-          { pos: [Math.cos(a) * (R * 0.96), 2.8, Math.sin(a) * (R * 0.96)] },
-        ),
-      );
-    }
-
-    // 4 Actuated Booster Waffle Grid Fins at 68.4m (angled at +/-38 deg & +/-142 deg so all 4 read cleanly!)
-    for (const deg of [28, 152, -28, -152]) {
-      const rad = (deg * Math.PI) / 180;
-      const { frame, lattice } = buildWaffleGridFinParts(3.5, 2.3, 0.42);
-      propulsionParts.push(
-        placePart(frame, {
-          pos: [Math.cos(rad) * (R + 0.08), 68.4, Math.sin(rad) * (R + 0.08)],
-          rot: [0, -rad, 0],
-        }),
-      );
-      fineTrussParts.push(
-        placePart(lattice, {
-          pos: [Math.cos(rad) * (R + 0.08), 68.4, Math.sin(rad) * (R + 0.08)],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-
-    // Hot-Stage Vented Blast Shield Collar & 20 Open V-Truss Struts (71.2m .. 74.0m)
-    darkTpsParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.02, boosterTop - 0.3],
-          [R * 1.02, boosterTop + 0.55],
-          [R * 0.88, boosterTop + 0.85],
-        ],
-        32,
-      ),
-    );
-    darkTpsParts.push(
-      buildWatertightLathe(
-        [
-          [R * 0.94, hotStageTop - 0.45],
-          [R * 1.01, hotStageTop],
-          [R * 1.01, hotStageTop + 0.35],
-        ],
-        32,
-      ),
-    );
-    const hotBays = 16;
-    for (let b = 0; b < hotBays; b++) {
-      const a0 = (b / hotBays) * Math.PI * 2;
-      const aMid = ((b + 0.5) / hotBays) * Math.PI * 2;
-      const a1 = ((b + 1) / hotBays) * Math.PI * 2;
-      const rTruss = R * 0.97;
-      fineTrussParts.push(
-        buildStrutBetween(
-          [Math.cos(a0) * rTruss, boosterTop + 0.5, Math.sin(a0) * rTruss],
-          [Math.cos(aMid) * rTruss, hotStageTop - 0.3, Math.sin(aMid) * rTruss],
-          0.14,
-        ),
-      );
-      fineTrussParts.push(
-        buildStrutBetween(
-          [Math.cos(aMid) * rTruss, hotStageTop - 0.3, Math.sin(aMid) * rTruss],
-          [Math.cos(a1) * rTruss, boosterTop + 0.5, Math.sin(a1) * rTruss],
-          0.14,
-        ),
-      );
-    }
-
-    // Upper Starship V3 Ship Body + Exact Tangent-Ogive Nosecone (74.0m .. 124.4m)
-    reusableParts.push(
-      buildTangentOgiveFairing({
-        yStart: hotStageTop,
-        coreRadius: R,
-        fairingRadius: R,
-        boatTailH: 0,
-        cylinderH: shipCylTop - hotStageTop,
-        ogiveH: H - shipCylTop,
-        radialSegs: 36,
-        bluntTipR: 0.38,
-      }),
-    );
-
-    // Windward Black Hexagonal TPS Heat-Shield Half-Shell (wrapping right-front 162 deg so leeward steel vs windward black TPS split is dramatic!)
-    const tpsProfile: Array<[number, number]> = [
-      [R, hotStageTop + 0.4],
-      [R, shipCylTop],
-    ];
-    const ogL = H - shipCylTop - 0.38;
-    const ogR = R - 0.38;
-    const rho = (ogR * ogR + ogL * ogL) / (2 * ogR);
-    for (let i = 1; i <= 10; i++) {
-      const u = (i / 10) * ogL;
-      const r = Math.sqrt(Math.max(0, rho * rho - u * u)) + ogR - rho + 0.38;
-      tpsProfile.push([r, shipCylTop + u]);
-    }
-    darkTpsParts.push(buildWindwardTpsShell(tpsProfile, 0.32, Math.PI * 0.88, 0.14, 16));
-
-    // 2 Aft Swept Delta Flaps (74.6m .. 90.2m) + Hinge Aerodynamic Pods
-    for (const side of [-1, 1]) {
-      const flap = buildSweptAeroFlap({
-        span: 4.35,
-        rootChord: 15.2,
-        tipChord: 5.4,
-        tipDrop: -1.2,
-        thickness: 0.44,
-      });
-      if (side === 1) {
-        darkTpsParts.push(
-          placePart(flap, { pos: [R * 0.92, 75.0, 0], rot: [0, -0.15, 0] }),
-        );
-      } else {
+    if (profile.landing_gear === 'tower_catch') {
+      for (let c = 0; c < 4; c++) {
+        const a = (c / 4) * Math.PI * 2 + Math.PI / 5;
         reusableParts.push(
-          placePart(flap, { pos: [-R * 0.92, 75.0, 0], rot: [0, Math.PI + 0.15, 0] }),
+          placePart(
+            buildWatertightLathe(
+              [
+                [0.12, 0],
+                [coreR * 0.115, 2.2],
+                [coreR * 0.115, boosterTop * 0.3],
+                [0.08, boosterTop * 0.34],
+              ],
+              10,
+            ),
+            { pos: [Math.cos(a) * (coreR * 0.96), 2.8, Math.sin(a) * (coreR * 0.96)] },
+          ),
         );
       }
-      darkTpsParts.push(
-        placePart(new THREE.CylinderGeometry(0.42, 0.46, 15.8, 12), {
-          pos: [side * (R + 0.12), 82.6, 0.15],
-        }),
-      );
-    }
-
-    // 2 Forward Canard Aero Flaps contoured along Tangent-Ogive Nosecone (111.0m .. 120.8m)
-    const uFwd = 112.0 - shipCylTop;
-    const rFwdOgive =
-      Math.sqrt(Math.max(0, rho * rho - uFwd * uFwd)) + ogR - rho + 0.38;
-    for (const side of [-1, 1]) {
-      const fwdFlap = buildSweptAeroFlap({
-        span: 2.55,
-        rootChord: 8.8,
-        tipChord: 2.4,
-        tipDrop: 1.6,
-        thickness: 0.30,
-      });
-      const rMount = Math.max(1.4, rFwdOgive * 0.86);
-      if (side === 1) {
-        darkTpsParts.push(
-          placePart(fwdFlap, { pos: [rMount, 111.2, 0], rot: [0, -0.12, 0.24] }),
-        );
-      } else {
-        reusableParts.push(
-          placePart(fwdFlap, { pos: [-rMount, 111.2, 0], rot: [0, Math.PI + 0.12, -0.24] }),
-        );
-      }
-    }
-
-    // Stainless Barrel Weld Rings (every 3.6m) + Pez Starlink V3 Dispenser Slot + Raceway Spine
-    for (let y = 6; y <= 68; y += 3.6) {
-      seams.addRing(y, R + 0.05, 28);
-    }
-    for (let y = 78; y <= 104; y += 3.6) {
-      seams.addRing(y, R + 0.18, 28);
-    }
-    // Pez payload dispenser slot on leeward upper bay (y = 101.5m)
-    seams.addRing(101.2, R + 0.07, 14, 0, 0, Math.PI * 0.65, Math.PI * 0.85);
-    seams.addRing(102.3, R + 0.07, 14, 0, 0, Math.PI * 0.65, Math.PI * 0.85);
-    // Booster LOX external raceway
-    seams.addSegment(-1.1, 4.0, R + 0.08, -1.1, 69.5, R + 0.08);
-    seams.addStringerBand(5.2, 8.8, R + 0.05, R + 0.05, 18);
-  } else if (peer.id === 'peer_new_glenn') {
-    // =========================================================================
-    // 2. BLUE ORIGIN NEW GLENN (98.0m tall, 7.0m diameter, 72% reusable)
-    // =========================================================================
-    primaryFinish = 'anodized';
-    const R = 3.5; // 7.0m diameter
-    padSpanM = 13.0;
-    const gs1Top = 55.8;
-    const gs2Top = 73.6;
-
-    // 7x BE-4 Methalox Engine Cluster (0m .. 2.7m)
-    addNozzleCluster(
-      propulsionParts,
-      [
-        { count: 1, ringR: 0, exitR: 0.88, bellH: 2.7 },
-        { count: 6, ringR: 2.15, exitR: 0.84, bellH: 2.7 },
-      ],
-      0,
-    );
-
-    // GS1 Flared Aft Thermal Skirt + 7.0m Orthogrid First Stage (2.3m .. 55.8m)
-    reusableParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.16, 2.2],
-          [R * 1.12, 6.2],
-          [R, 9.8],
-          [R, gs1Top],
-        ],
-        32,
-      ),
-    );
-
-    // Signature New Glenn Aft Swept Wing Strakes (Chines) from 5.5m .. 31.0m!
-    for (const side of [-1, 1]) {
-      const strake = buildSweptAeroFlap({
-        span: 2.65,
-        rootChord: 25.0,
-        tipChord: 4.5,
-        tipDrop: 1.5,
-        thickness: 0.36,
-      });
-      reusableParts.push(
-        placePart(strake, {
-          pos: [side * (R * 0.95), 5.5, 0],
-          rot: [0, side === 1 ? 0 : Math.PI, 0],
-        }),
-      );
-    }
-
-    // 6 Stowed Hydraulic Landing Leg Pods around aft skirt
-    for (let l = 0; l < 6; l++) {
-      const a = (l / 6) * Math.PI * 2 + Math.PI / 6;
-      darkTpsParts.push(
-        placePart(
-          buildWatertightLathe(
-            [
-              [0.25, 0],
-              [0.56, 1.2],
-              [0.52, 7.6],
-              [0.12, 9.2],
-            ],
-            10,
-          ),
-          { pos: [Math.cos(a) * (R * 1.04), 2.3, Math.sin(a) * (R * 1.04)] },
-        ),
-      );
-    }
-
-    // 4 Forward Actuated Aerodynamic Fins at 51.5m (New Glenn planar fins!)
-    for (const deg of [32, 148, -32, -148]) {
-      const rad = (deg * Math.PI) / 180;
-      const fin = buildSweptAeroFlap({
-        span: 2.4,
-        rootChord: 4.2,
-        tipChord: 2.1,
-        tipDrop: -0.6,
-        thickness: 0.24,
-      });
-      darkTpsParts.push(
-        placePart(fin, {
-          pos: [Math.cos(rad) * (R * 0.96), 50.2, Math.sin(rad) * (R * 0.96)],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-
-    // Dark Carbon Composite Interstage Collar (55.8m .. 58.6m)
-    darkTpsParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.01, gs1Top],
-          [R * 1.01, gs1Top + 2.8],
-        ],
-        32,
-      ),
-    );
-
-    // GS2 Expendable Second Stage (`45-deg crimson hatch` per B-03: 58.6m .. 73.6m)
-    expendableParts.push(
-      buildWatertightLathe(
-        [
-          [R * 0.99, gs1Top + 2.8],
-          [R * 0.99, gs2Top],
-        ],
-        32,
-      ),
-    );
-
-    // Iconic Tall Bulbous 7m+ Composite Payload Fairing (73.6m .. 98.0m = 24.4m tall!)
-    fairingParts.push(
-      buildTangentOgiveFairing({
-        yStart: gs2Top,
-        coreRadius: R * 0.99,
-        fairingRadius: R * 1.07, // slightly bulbous 7.5m outer mold line
-        boatTailH: 2.1,
-        cylinderH: 8.8,
-        ogiveH: H - (gs2Top + 10.9),
-        radialSegs: 32,
-        bluntTipR: 0.28,
-      }),
-    );
-
-    for (let y = 11; y <= 54; y += 5.5) seams.addRing(y, R + 0.04, 24);
-    seams.addRing(65.5, R + 0.04, 24);
-    seams.addRing(75.8, R * 1.08, 24);
-    seams.addRing(84.5, R * 1.08, 24);
-    seams.addSegment(0, 75.8, R * 1.08, 0, H - 1.5, 0.45);
-    seams.addStringerBand(55.9, 58.5, R * 1.02, R * 1.02, 16);
-  } else if (peer.id === 'peer_falcon_heavy' || peer.id === 'peer_falcon_9') {
-    // =========================================================================
-    // 3 & 4. SPACEX FALCON HEAVY (3-Core 70.0m x 12.2m) & FALCON 9 B5 (70.0m)
-    // =========================================================================
-    primaryFinish = 'anodized';
-    const isHeavy = peer.id === 'peer_falcon_heavy';
-    const coreR = 1.83; // True 3.66m core diameter -> 1.83m radius
-    const fairingR = 2.62; // True 5.2m hammerhead composite fairing!
-    const sideOffset = 4.18; // 3 cores + legs = 12.2m span
-    padSpanM = isHeavy ? 14.2 : 8.5;
-
-    const nozzleH = 1.75;
-    const boosterTop = 41.2;
-    const interstageTop = 46.2;
-    const stage2Top = 56.9;
-
-    const coreXs = isHeavy ? [-sideOffset, 0, sideOffset] : [0];
-
-    for (const cx of coreXs) {
-      const isSide = cx !== 0;
-
-      // OctaWeb 9-Merlin 1D Nozzle Cluster (1 center + 8 perimeter)
-      addNozzleCluster(
-        propulsionParts,
-        [
-          { count: 1, ringR: 0, exitR: 0.46, bellH: nozzleH },
-          { count: 8, ringR: 1.16, exitR: 0.44, bellH: nozzleH },
-        ],
-        0,
-        cx,
-        0,
-      );
-
-      // Dark Carbon/Titanium OctaWeb Aft Thermal Skirt (1.5m .. 3.4m)
-      darkTpsParts.push(
-        placePart(
-          buildWatertightLathe(
-            [
-              [coreR * 1.04, 1.5],
-              [coreR * 1.02, 3.4],
-            ],
-            24,
-          ),
-          { pos: [cx, 0, 0] },
-        ),
-      );
-
-      // Al-Li First Stage Tank Barrel (3.4m .. 41.2m)
-      reusableParts.push(
-        placePart(
-          buildWatertightLathe(
-            [
-              [coreR, 3.4],
-              [coreR, boosterTop],
-            ],
-            28,
-          ),
-          { pos: [cx, 0, 0] },
-        ),
-      );
-
-      // 4 Folded Black Carbon-Fiber A-Frame Landing Legs hugging lower booster (2.2m .. 10.6m)
+    } else if (profile.landing_gear === 'folded_aframe') {
       for (const deg of [38, 142, -38, -142]) {
         const rad = (deg * Math.PI) / 180;
-        const leg = buildFoldedAFrameLeg(8.4, 1.45, 0.56);
         darkTpsParts.push(
-          placePart(leg, {
-            pos: [cx + Math.cos(rad) * (coreR * 0.97), 2.1, Math.sin(rad) * (coreR * 0.97)],
+          placePart(buildFoldedAFrameLeg(coreR * 2.4, coreR * 0.5, coreR * 0.2), {
+            pos: [Math.cos(rad) * (coreR * 0.97), 2.1, Math.sin(rad) * (coreR * 0.97)],
             rot: [0, -rad, 0],
           }),
         );
       }
+    }
 
-      // External Black Raceway Spine along front of each booster
-      darkTpsParts.push(
-        placePart(new THREE.BoxGeometry(0.32, 37.2, 0.28), {
-          pos: [cx, 22.0, coreR + 0.06],
-        }),
-      );
-
-      // 4 Titanium Waffle Grid Fins near top of booster / interstage
-      const finY = isSide ? 40.3 : 44.8;
-      for (const deg of [35, 145, -35, -145]) {
+    if (profile.grid_fins === 4) {
+      const finY = boosterTop - Math.max(2.4, H * 0.022);
+      for (const deg of [28, 152, -28, -152]) {
         const rad = (deg * Math.PI) / 180;
-        const { frame, lattice } = buildWaffleGridFinParts(1.65, 1.25, 0.26);
+        const { frame, lattice } = buildWaffleGridFinParts(coreR * 0.78, coreR * 0.51, 0.42);
         propulsionParts.push(
           placePart(frame, {
-            pos: [cx + Math.cos(rad) * (coreR + 0.04), finY, Math.sin(rad) * (coreR + 0.04)],
+            pos: [Math.cos(rad) * (coreR + 0.08), finY, Math.sin(rad) * (coreR + 0.08)],
             rot: [0, -rad, 0],
           }),
         );
         fineTrussParts.push(
           placePart(lattice, {
-            pos: [cx + Math.cos(rad) * (coreR + 0.04), finY, Math.sin(rad) * (coreR + 0.04)],
+            pos: [Math.cos(rad) * (coreR + 0.08), finY, Math.sin(rad) * (coreR + 0.08)],
             rot: [0, -rad, 0],
           }),
         );
       }
+    }
+
+    if (profile.hot_stage_truss) {
+      darkTpsParts.push(
+        buildWatertightLathe(
+          [
+            [coreR * 1.02, boosterTop - 0.3],
+            [coreR * 1.02, boosterTop + 0.55],
+            [coreR * 0.88, boosterTop + 0.85],
+          ],
+          32,
+        ),
+      );
+      darkTpsParts.push(
+        buildWatertightLathe(
+          [
+            [coreR * 0.94, hotStageTop - 0.45],
+            [coreR * 1.01, hotStageTop],
+            [coreR * 1.01, hotStageTop + 0.35],
+          ],
+          32,
+        ),
+      );
+      const hotBays = 16;
+      for (let b = 0; b < hotBays; b++) {
+        const a0 = (b / hotBays) * Math.PI * 2;
+        const aMid = ((b + 0.5) / hotBays) * Math.PI * 2;
+        const a1 = ((b + 1) / hotBays) * Math.PI * 2;
+        const rTruss = coreR * 0.97;
+        fineTrussParts.push(
+          buildStrutBetween(
+            [Math.cos(a0) * rTruss, boosterTop + 0.5, Math.sin(a0) * rTruss],
+            [Math.cos(aMid) * rTruss, hotStageTop - 0.3, Math.sin(aMid) * rTruss],
+            0.14,
+          ),
+        );
+        fineTrussParts.push(
+          buildStrutBetween(
+            [Math.cos(aMid) * rTruss, hotStageTop - 0.3, Math.sin(aMid) * rTruss],
+            [Math.cos(a1) * rTruss, boosterTop + 0.5, Math.sin(a1) * rTruss],
+            0.14,
+          ),
+        );
+      }
+    }
+
+    reusableParts.push(
+      buildTangentOgiveFairing({
+        yStart: hotStageTop,
+        coreRadius: coreR,
+        fairingRadius: fairingR,
+        boatTailH: 0,
+        cylinderH: shipCylTop - hotStageTop,
+        ogiveH: H - shipCylTop,
+        radialSegs: 36,
+        bluntTipR: Math.max(0.2, coreR * 0.084),
+      }),
+    );
+
+    const bluntR = Math.max(0.2, coreR * 0.084);
+    const ogL = H - shipCylTop - bluntR;
+    const ogR = fairingR - bluntR;
+    const rho = (ogR * ogR + ogL * ogL) / Math.max(0.01, 2 * ogR);
+
+    if (profile.tps_half_shell) {
+      const tpsProfile: Array<[number, number]> = [
+        [coreR, hotStageTop + 0.4],
+        [fairingR, shipCylTop],
+      ];
+      for (let i = 1; i <= 10; i++) {
+        const u = (i / 10) * ogL;
+        const r = Math.sqrt(Math.max(0, rho * rho - u * u)) + ogR - rho + bluntR;
+        tpsProfile.push([r, shipCylTop + u]);
+      }
+      darkTpsParts.push(buildWindwardTpsShell(tpsProfile, 0.32, Math.PI * 0.88, 0.14, 16));
+    }
+
+    if (profile.aero_surface === 'delta_flaps') {
+      for (const side of [-1, 1]) {
+        const flap = buildSweptAeroFlap({
+          span: coreR * 0.96,
+          rootChord: H * 0.122,
+          tipChord: H * 0.043,
+          tipDrop: -1.2,
+          thickness: 0.44,
+        });
+        if (side === 1 && profile.tps_half_shell) {
+          darkTpsParts.push(
+            placePart(flap, { pos: [coreR * 0.92, hotStageTop + 1.0, 0], rot: [0, -0.15, 0] }),
+          );
+        } else {
+          reusableParts.push(
+            placePart(flap, {
+              pos: [side * coreR * 0.92, hotStageTop + 1.0, 0],
+              rot: [0, side === 1 ? -0.15 : Math.PI + 0.15, 0],
+            }),
+          );
+        }
+        darkTpsParts.push(
+          placePart(new THREE.CylinderGeometry(0.42, 0.46, H * 0.127, 12), {
+            pos: [side * (coreR + 0.12), hotStageTop + 1.0 + H * 0.061, 0.15],
+          }),
+        );
+      }
+
+      const fwdY = shipCylTop + (H - shipCylTop) * 0.34;
+      const uFwd = fwdY - shipCylTop;
+      const rFwdOgive =
+        Math.sqrt(Math.max(0, rho * rho - uFwd * uFwd)) + ogR - rho + bluntR;
+      for (const side of [-1, 1]) {
+        const fwdFlap = buildSweptAeroFlap({
+          span: coreR * 0.56,
+          rootChord: H * 0.071,
+          tipChord: H * 0.019,
+          tipDrop: 1.6,
+          thickness: 0.3,
+        });
+        const rMount = Math.max(1.2, rFwdOgive * 0.86);
+        if (side === 1 && profile.tps_half_shell) {
+          darkTpsParts.push(
+            placePart(fwdFlap, { pos: [rMount, fwdY - 0.8, 0], rot: [0, -0.12, 0.24] }),
+          );
+        } else {
+          reusableParts.push(
+            placePart(fwdFlap, {
+              pos: [side * rMount, fwdY - 0.8, 0],
+              rot: [0, side === 1 ? -0.12 : Math.PI + 0.12, side === 1 ? 0.24 : -0.24],
+            }),
+          );
+        }
+      }
+    }
+
+    for (let y = 6; y <= boosterTop - 3; y += 3.6) seams.addRing(y, coreR + 0.05, 28);
+    for (let y = hotStageTop + 4; y <= shipCylTop - 1; y += 3.6) seams.addRing(y, coreR + 0.18, 28);
+    seams.addRing(shipCylTop - 4.4, coreR + 0.07, 14, 0, 0, Math.PI * 0.65, Math.PI * 0.85);
+    seams.addRing(shipCylTop - 3.3, coreR + 0.07, 14, 0, 0, Math.PI * 0.65, Math.PI * 0.85);
+    seams.addSegment(-1.1, 4.0, coreR + 0.08, -1.1, boosterTop - 1.5, coreR + 0.08);
+    seams.addStringerBand(5.2, 8.8, coreR + 0.05, coreR + 0.05, 18);
+  } else if (isTapered) {
+    const baseR = coreR;
+    const upperR = Math.min(baseR * 0.82, Math.max(1.5, fairingR));
+    const midR = (baseR + upperR) * 0.52;
+    const nozzleH = Math.max(1.3, Math.min(2.2, baseR * 0.48));
+    const hullTop = H * 0.716;
+    const jawBase = H * 0.762;
+
+    addParametricNozzleCluster(propulsionParts, profile.engine_bell_count, baseR, nozzleH, 0);
+
+    reusableParts.push(
+      buildWatertightLathe(
+        [
+          [baseR, nozzleH * 0.82],
+          [baseR * 0.99, nozzleH * 2.6],
+          [baseR * 0.91, H * 0.28],
+          [midR, H * 0.49],
+          [upperR, hullTop],
+        ],
+        32,
+      ),
+    );
+    expendableParts.push(
+      buildWatertightLathe(
+        [
+          [upperR * 0.98, hullTop],
+          [upperR * 0.98, jawBase],
+        ],
+        28,
+      ),
+    );
+    reusableParts.push(
+      buildTangentOgiveFairing({
+        yStart: jawBase,
+        coreRadius: upperR,
+        fairingRadius: upperR,
+        boatTailH: 0,
+        cylinderH: H * 0.028,
+        ogiveH: H - (jawBase + H * 0.028),
+        radialSegs: 30,
+        bluntTipR: 0.22,
+      }),
+    );
+
+    if (profile.landing_gear === 'delta_legs') {
+      for (const deg of [36, 144, -36, -144]) {
+        const rad = (deg * Math.PI) / 180;
+        const legFlap = buildSweptAeroFlap({
+          span: baseR * 0.67,
+          rootChord: H * 0.237,
+          tipChord: 1.6,
+          tipDrop: -1.35,
+          thickness: 0.42,
+        });
+        darkTpsParts.push(
+          placePart(legFlap, {
+            pos: [Math.cos(rad) * (baseR * 0.92), 1.4, Math.sin(rad) * (baseR * 0.92)],
+            rot: [0, -rad, 0],
+          }),
+        );
+        fineTrussParts.push(
+          buildStrutBetween(
+            [Math.cos(rad) * (baseR * 0.96), 2.8, Math.sin(rad) * (baseR * 0.96)],
+            [Math.cos(rad) * (baseR + 2.05), 0.35, Math.sin(rad) * (baseR + 2.05)],
+            0.14,
+          ),
+        );
+      }
+    }
+
+    for (const deg of [30, 150, -30, -150]) {
+      const rad = (deg * Math.PI) / 180;
+      const canard = buildSweptAeroFlap({
+        span: upperR * 0.58,
+        rootChord: 2.4,
+        tipChord: 1.1,
+        tipDrop: -0.3,
+        thickness: 0.18,
+      });
+      darkTpsParts.push(
+        placePart(canard, {
+          pos: [Math.cos(rad) * (upperR * 0.98), H * 0.655, Math.sin(rad) * (upperR * 0.98)],
+          rot: [0, -rad, 0],
+        }),
+      );
+    }
+
+    seams.addRing(H * 0.14, baseR * 0.97, 24);
+    seams.addRing(H * 0.33, midR * 1.08, 24);
+    seams.addRing(H * 0.52, upperR * 1.11, 24);
+    seams.addRing(jawBase, upperR + 0.04, 24);
+    seams.addSegment(0, jawBase, upperR + 0.05, 0, H - 0.4, 0.25);
+  } else {
+    const nozzleH = Math.max(1.5, Math.min(2.8, coreR * 0.85));
+    const sideOffset = coreR * 2.28;
+    const coreXs = isTripleCore ? [-sideOffset, 0, sideOffset] : [0];
+    const perCoreBells = isTripleCore
+      ? Math.max(1, Math.round(profile.engine_bell_count / 3))
+      : profile.engine_bell_count;
+
+    const fairingFrac =
+      profile.fairing_profile === 'bulbous_ogive'
+        ? 0.25
+        : profile.fairing_profile === 'biconic_ogive'
+          ? 0.23
+          : 0.188;
+    const stage2Top = H * (1 - fairingFrac);
+    const interstageH = isExpendable ? Math.max(2.0, H * 0.04) : Math.max(2.6, H * 0.068);
+    const boosterTop = isExpendable
+      ? H * 0.54
+      : Math.min(
+          stage2Top - interstageH - H * 0.11,
+          H * Math.max(0.56, Math.min(0.64, reuse * 0.86)),
+        );
+    const interstageTop = boosterTop + interstageH;
+
+    for (const cx of coreXs) {
+      const isSide = cx !== 0;
+      addParametricNozzleCluster(propulsionParts, perCoreBells, coreR, nozzleH, 0, cx, 0);
+
+      if (isExpendable) {
+        expendableParts.push(
+          placePart(
+            buildWatertightLathe(
+              [
+                [coreR * 1.03, nozzleH * 0.85],
+                [coreR, nozzleH * 1.55],
+                [coreR, boosterTop],
+              ],
+              30,
+            ),
+            { pos: [cx, 0, 0] },
+          ),
+        );
+        darkTpsParts.push(
+          placePart(
+            buildWatertightLathe(
+              [
+                [coreR * 1.03, boosterTop * 0.54],
+                [coreR * 1.03, boosterTop * 0.6],
+              ],
+              28,
+            ),
+            { pos: [cx, 0, 0] },
+          ),
+        );
+      } else if (profile.aero_surface === 'swept_strakes') {
+        reusableParts.push(
+          placePart(
+            buildWatertightLathe(
+              [
+                [coreR * 1.16, nozzleH * 0.82],
+                [coreR * 1.12, nozzleH * 2.3],
+                [coreR, nozzleH * 3.6],
+                [coreR, boosterTop],
+              ],
+              32,
+            ),
+            { pos: [cx, 0, 0] },
+          ),
+        );
+      } else {
+        darkTpsParts.push(
+          placePart(
+            buildWatertightLathe(
+              [
+                [coreR * 1.04, nozzleH * 0.85],
+                [coreR * 1.02, nozzleH * 1.9],
+              ],
+              26,
+            ),
+            { pos: [cx, 0, 0] },
+          ),
+        );
+        reusableParts.push(
+          placePart(
+            buildWatertightLathe(
+              [
+                [coreR, nozzleH * 1.9],
+                [coreR, boosterTop],
+              ],
+              28,
+            ),
+            { pos: [cx, 0, 0] },
+          ),
+        );
+        darkTpsParts.push(
+          placePart(new THREE.BoxGeometry(0.32, boosterTop - nozzleH * 2.2, 0.28), {
+            pos: [cx, (boosterTop + nozzleH * 1.8) * 0.5, coreR + 0.06],
+          }),
+        );
+      }
+
+      if (profile.landing_gear === 'folded_aframe') {
+        const legH = Math.max(6.8, Math.min(9.0, boosterTop * 0.2));
+        for (const deg of [38, 142, -38, -142]) {
+          const rad = (deg * Math.PI) / 180;
+          darkTpsParts.push(
+            placePart(buildFoldedAFrameLeg(legH, coreR * 0.72, coreR * 0.28), {
+              pos: [cx + Math.cos(rad) * (coreR * 0.97), 2.0, Math.sin(rad) * (coreR * 0.97)],
+              rot: [0, -rad, 0],
+            }),
+          );
+        }
+      } else if (profile.landing_gear === 'stowed_pods') {
+        for (let l = 0; l < 6; l++) {
+          const a = (l / 6) * Math.PI * 2 + Math.PI / 6;
+          darkTpsParts.push(
+            placePart(
+              buildWatertightLathe(
+                [
+                  [0.25, 0],
+                  [0.56, 1.2],
+                  [0.52, 7.6],
+                  [0.12, 9.2],
+                ],
+                10,
+              ),
+              { pos: [cx + Math.cos(a) * (coreR * 1.04), 2.3, Math.sin(a) * (coreR * 1.04)] },
+            ),
+          );
+        }
+      }
+
+      if (profile.aero_surface === 'swept_strakes') {
+        for (const side of [-1, 1]) {
+          const strake = buildSweptAeroFlap({
+            span: coreR * 0.76,
+            rootChord: boosterTop * 0.45,
+            tipChord: 4.5,
+            tipDrop: 1.5,
+            thickness: 0.36,
+          });
+          reusableParts.push(
+            placePart(strake, {
+              pos: [cx + side * (coreR * 0.95), 5.5, 0],
+              rot: [0, side === 1 ? 0 : Math.PI, 0],
+            }),
+          );
+        }
+        for (const deg of [32, 148, -32, -148]) {
+          const rad = (deg * Math.PI) / 180;
+          const fin = buildSweptAeroFlap({
+            span: coreR * 0.68,
+            rootChord: 4.2,
+            tipChord: 2.1,
+            tipDrop: -0.6,
+            thickness: 0.24,
+          });
+          darkTpsParts.push(
+            placePart(fin, {
+              pos: [
+                cx + Math.cos(rad) * (coreR * 0.96),
+                boosterTop - 5.6,
+                Math.sin(rad) * (coreR * 0.96),
+              ],
+              rot: [0, -rad, 0],
+            }),
+          );
+        }
+      } else if (profile.aero_surface === 'chines') {
+        for (const deg of [40, 140, -40, -140]) {
+          const rad = (deg * Math.PI) / 180;
+          reusableParts.push(
+            placePart(new THREE.BoxGeometry(0.45, boosterTop * 0.55, 0.24), {
+              pos: [
+                cx + Math.cos(rad) * (coreR + 0.14),
+                boosterTop * 0.52,
+                Math.sin(rad) * (coreR + 0.14),
+              ],
+              rot: [0, -rad, 0],
+            }),
+          );
+        }
+      }
+
+      if (profile.grid_fins === 4) {
+        const finY = isSide ? boosterTop - 0.9 : interstageTop - 1.3;
+        for (const deg of [35, 145, -35, -145]) {
+          const rad = (deg * Math.PI) / 180;
+          const { frame, lattice } = buildWaffleGridFinParts(
+            Math.max(1.5, coreR * 0.85),
+            Math.max(1.15, coreR * 0.62),
+            0.26,
+          );
+          propulsionParts.push(
+            placePart(frame, {
+              pos: [cx + Math.cos(rad) * (coreR + 0.04), finY, Math.sin(rad) * (coreR + 0.04)],
+              rot: [0, -rad, 0],
+            }),
+          );
+          fineTrussParts.push(
+            placePart(lattice, {
+              pos: [cx + Math.cos(rad) * (coreR + 0.04), finY, Math.sin(rad) * (coreR + 0.04)],
+              rot: [0, -rad, 0],
+            }),
+          );
+        }
+      }
 
       if (isSide) {
-        // Aerodynamic Composite Nosecone on Falcon Heavy Side Boosters (41.2m .. 45.8m)
         fairingParts.push(
           placePart(
             buildTangentOgiveFairing({
@@ -1176,7 +1456,7 @@ export function buildLaunchVehicle1to1(
               fairingRadius: coreR,
               boatTailH: 0,
               cylinderH: 0.4,
-              ogiveH: 4.4,
+              ogiveH: Math.max(3.6, coreR * 2.4),
               radialSegs: 24,
               bluntTipR: 0.14,
             }),
@@ -1185,28 +1465,86 @@ export function buildLaunchVehicle1to1(
         );
       }
 
-      // Booster tank weld rings
-      for (let y = 10; y <= 38; y += 5.6) {
-        seams.addRing(y, coreR + 0.04, 20, cx, 0);
+      for (let y = Math.max(7, nozzleH * 3); y <= boosterTop - 3; y += 5.2) {
+        seams.addRing(y, coreR + 0.04, 22, cx, 0);
       }
     }
 
-    if (isHeavy) {
-      // Falcon Heavy Upper & Lower Structural Hold-Down / Separation Cross-Struts between Center & Side Boosters!
+    if (isTripleCore) {
       for (const side of [-1, 1]) {
         const xInner = side * coreR * 0.92;
         const xOuter = side * (sideOffset - coreR * 0.92);
-        // Lower OctaWeb thrust-frame cross-bridge
         fineTrussParts.push(buildStrutBetween([xInner, 3.2, 0.3], [xOuter, 3.2, 0.3], 0.22));
         fineTrussParts.push(buildStrutBetween([xInner, 3.2, -0.3], [xOuter, 3.2, -0.3], 0.22));
-        // Upper pneumatic V-linkage separation struts at 39.8m
-        fineTrussParts.push(buildStrutBetween([xInner, 41.0, 0], [xOuter, 39.5, 0.5], 0.18));
-        fineTrussParts.push(buildStrutBetween([xInner, 41.0, 0], [xOuter, 39.5, -0.5], 0.18));
-        fineTrussParts.push(buildStrutBetween([xInner, 38.6, 0], [xOuter, 39.5, 0], 0.16));
+        fineTrussParts.push(
+          buildStrutBetween([xInner, boosterTop - 0.2, 0], [xOuter, boosterTop - 1.7, 0.5], 0.18),
+        );
+        fineTrussParts.push(
+          buildStrutBetween([xInner, boosterTop - 0.2, 0], [xOuter, boosterTop - 1.7, -0.5], 0.18),
+        );
+        fineTrussParts.push(
+          buildStrutBetween([xInner, boosterTop - 2.6, 0], [xOuter, boosterTop - 1.7, 0], 0.16),
+        );
       }
     }
 
-    // Center Black Carbon-Fiber Interstage Collar (41.2m .. 46.2m)
+    if (srbCount > 0) {
+      const srbR = Math.max(0.68, coreR * 0.31);
+      const srbH = boosterTop * 0.59;
+      const degs = srbCount === 4 ? [32, 148, -32, -148] : [0, 180];
+      for (const deg of degs) {
+        const rad = (deg * Math.PI) / 180;
+        const dist = coreR + srbR + 0.16;
+        const sx = Math.cos(rad) * dist;
+        const sz = Math.sin(rad) * dist;
+
+        propulsionParts.push(
+          placePart(buildDeLavalNozzleBell(srbR * 0.67, 1.55, 14), {
+            pos: [sx * 1.03, 0.2, sz * 1.03],
+            rot: [Math.sin(rad) * 0.12, 0, -Math.cos(rad) * 0.12],
+          }),
+        );
+        fairingParts.push(
+          placePart(
+            buildWatertightLathe(
+              [
+                [srbR, 1.6],
+                [srbR, srbH],
+              ],
+              18,
+            ),
+            { pos: [sx, 0, sz] },
+          ),
+        );
+        fairingParts.push(
+          placePart(
+            buildTangentOgiveFairing({
+              yStart: 0,
+              coreRadius: srbR,
+              fairingRadius: srbR,
+              boatTailH: 0,
+              cylinderH: 0,
+              ogiveH: 3.4,
+              radialSegs: 16,
+              bluntTipR: 0.1,
+            }),
+            {
+              pos: [sx, srbH, sz],
+              rot: [-Math.sin(rad) * 0.16, 0, Math.cos(rad) * 0.16],
+            },
+          ),
+        );
+        const cxAttach = Math.cos(rad) * coreR;
+        const czAttach = Math.sin(rad) * coreR;
+        fineTrussParts.push(buildStrutBetween([cxAttach, 3.8, czAttach], [sx, 3.8, sz], 0.16));
+        fineTrussParts.push(
+          buildStrutBetween([cxAttach, srbH - 0.8, czAttach], [sx, srbH - 0.8, sz], 0.16),
+        );
+        seams.addRing(srbH * 0.54, srbR + 0.03, 14, sx, sz);
+        seams.addRing(srbH - 0.8, srbR + 0.03, 14, sx, sz);
+      }
+    }
+
     darkTpsParts.push(
       buildWatertightLathe(
         [
@@ -1217,420 +1555,66 @@ export function buildLaunchVehicle1to1(
       ),
     );
 
-    // Expendable Stage 2 (`45-deg crimson hatch` per B-03: 46.2m .. 56.9m)
     expendableParts.push(
       buildWatertightLathe(
         [
-          [coreR, interstageTop],
-          [coreR, stage2Top],
+          [coreR * 0.99, interstageTop],
+          [coreR * 0.99, stage2Top],
         ],
         28,
       ),
     );
 
-    // Hammerhead 5.2m Composite Payload Fairing (56.9m .. 70.0m, wider than 3.66m core!)
-    fairingParts.push(
+    const fairTarget = isExpendable ? expendableParts : fairingParts;
+    const fairingTotalH = H - stage2Top;
+    const boatTailH = fairingR > coreR * 1.03 ? Math.min(2.2, fairingTotalH * 0.14) : 0.6;
+    const cylH = fairingTotalH * 0.36;
+    fairTarget.push(
       buildTangentOgiveFairing({
         yStart: stage2Top,
-        coreRadius: coreR,
+        coreRadius: coreR * 0.99,
         fairingRadius: fairingR,
-        boatTailH: 1.75,
-        cylinderH: 4.75,
-        ogiveH: H - (stage2Top + 6.5),
-        radialSegs: 28,
-        bluntTipR: 0.18,
-      }),
-    );
-
-    seams.addRing(51.5, coreR + 0.04, 20);
-    seams.addRing(58.65, fairingR + 0.04, 24);
-    seams.addRing(63.4, fairingR + 0.04, 24);
-    // Fairing clamshell split line
-    seams.addSegment(0, 58.65, fairingR + 0.05, 0, H - 0.8, 0.25);
-  } else if (peer.id === 'peer_zhuque_3') {
-    // =========================================================================
-    // 5. LANDSPACE ZHUQUE-3 (66.0m tall, 4.5m Stainless Steel Methalox)
-    // =========================================================================
-    primaryFinish = 'machined_steel';
-    const R = 2.25; // 4.5m stainless tank
-    const fairingR = 2.6; // 5.2m payload fairing
-    padSpanM = 9.0;
-    const s1Top = 41.8;
-    const interTop = 44.6;
-    const s2Top = 53.6;
-
-    // 9x TQ-12A Methalox Nozzle Cluster (0m .. 1.9m)
-    addNozzleCluster(
-      propulsionParts,
-      [
-        { count: 1, ringR: 0, exitR: 0.52, bellH: 1.9 },
-        { count: 8, ringR: 1.42, exitR: 0.48, bellH: 1.9 },
-      ],
-      0,
-    );
-
-    // Stainless Steel Stage 1 Barrel (1.7m .. 41.8m)
-    reusableParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.05, 1.7],
-          [R, 3.8],
-          [R, s1Top],
-        ],
-        28,
-      ),
-    );
-
-    // 4 Lower Aerodynamic Chine Strakes & 4 Stowed Landing Leg Pods
-    for (const deg of [40, 140, -40, -140]) {
-      const rad = (deg * Math.PI) / 180;
-      const leg = buildFoldedAFrameLeg(7.4, 1.2, 0.46);
-      darkTpsParts.push(
-        placePart(leg, {
-          pos: [Math.cos(rad) * (R * 0.97), 1.9, Math.sin(rad) * (R * 0.97)],
-          rot: [0, -rad, 0],
-        }),
-      );
-      // Long stainless aerodynamic chine strake (10m .. 34m)
-      reusableParts.push(
-        placePart(new THREE.BoxGeometry(0.45, 23.0, 0.24), {
-          pos: [Math.cos(rad) * (R + 0.14), 22.0, Math.sin(rad) * (R + 0.14)],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-
-    // Vented Stainless Interstage + 4 Lattice Waffle Grid Fins (41.8m .. 44.6m)
-    darkTpsParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.01, s1Top],
-          [R * 1.01, interTop],
-        ],
-        28,
-      ),
-    );
-    for (const deg of [35, 145, -35, -145]) {
-      const rad = (deg * Math.PI) / 180;
-      const { frame, lattice } = buildWaffleGridFinParts(1.85, 1.35, 0.28);
-      propulsionParts.push(
-        placePart(frame, {
-          pos: [Math.cos(rad) * (R + 0.05), 43.4, Math.sin(rad) * (R + 0.05)],
-          rot: [0, -rad, 0],
-        }),
-      );
-      fineTrussParts.push(
-        placePart(lattice, {
-          pos: [Math.cos(rad) * (R + 0.05), 43.4, Math.sin(rad) * (R + 0.05)],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-
-    // Expendable Methalox Stage 2 (`45-deg crimson hatch`: 44.6m .. 53.6m)
-    expendableParts.push(
-      buildWatertightLathe(
-        [
-          [R, interTop],
-          [R, s2Top],
-        ],
-        28,
-      ),
-    );
-
-    // 5.2m Boat-Tailed Composite Fairing (53.6m .. 66.0m)
-    fairingParts.push(
-      buildTangentOgiveFairing({
-        yStart: s2Top,
-        coreRadius: R,
-        fairingRadius: fairingR,
-        boatTailH: 1.4,
-        cylinderH: 3.8,
-        ogiveH: H - (s2Top + 5.2),
-        radialSegs: 28,
-        bluntTipR: 0.18,
-      }),
-    );
-
-    for (let y = 6; y <= 40; y += 3.6) seams.addRing(y, R + 0.04, 22);
-    seams.addStringerBand(s1Top + 0.2, interTop - 0.2, R * 1.02, R * 1.02, 16);
-    seams.addRing(55.0, fairingR + 0.04, 22);
-    seams.addSegment(0, 55.0, fairingR + 0.04, 0, H - 0.8, 0.25);
-  } else if (peer.id === 'peer_vulcan') {
-    // =========================================================================
-    // 6. ULA VULCAN CENTAUR VC4 (61.6m tall, 5.4m core + 4x GEM-63XL SRBs, 100% EXPENDABLE!)
-    // =========================================================================
-    primaryFinish = 'anodized';
-    const R = 2.7; // 5.4m core diameter
-    const srbR = 0.84; // 1.68m GEM-63XL SRB diameter
-    padSpanM = 11.5;
-    const coreTop = 33.3;
-    const adapterTop = 35.8;
-    const centaurTop = 47.4;
-
-    // 2x Large BE-4 Main Engine Bells (0m .. 2.7m)
-    for (const dx of [-1.22, 1.22]) {
-      propulsionParts.push(
-        placePart(buildDeLavalNozzleBell(0.96, 2.7, 18), { pos: [dx, 0, 0] }),
-      );
-    }
-
-    // 100% Expendable 5.4m Core Booster (`45-deg crimson hatch` per B-03: 2.3m .. 33.3m)
-    expendableParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.03, 2.3],
-          [R, 4.2],
-          [R, coreTop],
-        ],
-        30,
-      ),
-    );
-
-    // Interstage Conical Adapter + Centaur V Cryogenic Upper Stage (33.3m .. 47.4m, ALL expendable hatched!)
-    expendableParts.push(
-      buildWatertightLathe(
-        [
-          [R, coreTop],
-          [R * 0.96, adapterTop],
-          [R * 0.98, centaurTop],
-        ],
-        30,
-      ),
-    );
-    // Dark structural intertank & Centaur forward adapter rings for crisp mechanical segmentation
-    darkTpsParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.03, 18.2],
-          [R * 1.03, 20.1],
-        ],
-        28,
-      ),
-    );
-    darkTpsParts.push(
-      buildWatertightLathe(
-        [
-          [R * 1.01, coreTop - 0.5],
-          [R * 0.99, adapterTop],
-        ],
-        28,
-      ),
-    );
-
-    // 4x Strap-On GEM-63XL Solid Rocket Boosters (0.5m .. 22.8m) with canted nozzles & inward-canted nosecones!
-    for (const deg of [32, 148, -32, -148]) {
-      const rad = (deg * Math.PI) / 180;
-      const dist = R + srbR + 0.16;
-      const sx = Math.cos(rad) * dist;
-      const sz = Math.sin(rad) * dist;
-
-      // Canted solid-motor nozzle at bottom of GEM-63XL
-      propulsionParts.push(
-        placePart(buildDeLavalNozzleBell(0.56, 1.55, 14), {
-          pos: [sx * 1.03, 0.2, sz * 1.03],
-          rot: [Math.sin(rad) * 0.12, 0, -Math.cos(rad) * 0.12],
-        }),
-      );
-
-      // White composite SRB motor casing (fairingComposite for authentic white SRB contrast against crimson hatched core!)
-      fairingParts.push(
-        placePart(
-          buildWatertightLathe(
-            [
-              [srbR, 1.6],
-              [srbR, 19.6],
-            ],
-            18,
-          ),
-          { pos: [sx, 0, sz] },
-        ),
-      );
-      // Inward-canted aerodynamic SRB nosecone (19.6m .. 23.0m)
-      fairingParts.push(
-        placePart(
-          buildTangentOgiveFairing({
-            yStart: 0,
-            coreRadius: srbR,
-            fairingRadius: srbR,
-            boatTailH: 0,
-            cylinderH: 0,
-            ogiveH: 3.4,
-            radialSegs: 16,
-            bluntTipR: 0.1,
-          }),
-          {
-            pos: [sx, 19.6, sz],
-            rot: [-Math.sin(rad) * 0.16, 0, Math.cos(rad) * 0.16],
-          },
-        ),
-      );
-
-      // SRB upper & lower thrust attachment struts (`outline: false`)
-      const cxAttach = Math.cos(rad) * R;
-      const czAttach = Math.sin(rad) * R;
-      fineTrussParts.push(buildStrutBetween([cxAttach, 3.8, czAttach], [sx, 3.8, sz], 0.16));
-      fineTrussParts.push(buildStrutBetween([cxAttach, 18.8, czAttach], [sx, 18.8, sz], 0.16));
-      seams.addRing(10.5, srbR + 0.03, 14, sx, sz);
-      seams.addRing(18.8, srbR + 0.03, 14, sx, sz);
-    }
-
-    // 5.4m Bi-Conic Expendable Payload Fairing (`hatched` expendable encoding: 47.4m .. 61.6m)
-    expendableParts.push(
-      buildTangentOgiveFairing({
-        yStart: centaurTop,
-        coreRadius: R * 0.98,
-        fairingRadius: R * 1.02,
-        boatTailH: 0.6,
-        cylinderH: 5.4,
-        ogiveH: H - (centaurTop + 6.0),
-        radialSegs: 28,
-        bluntTipR: 0.22,
-      }),
-    );
-
-    for (let y = 7; y <= 31; y += 6) seams.addRing(y, R + 0.04, 24);
-    seams.addStringerBand(18.3, 20.0, R * 1.035, R * 1.035, 18);
-    seams.addRing(41.5, R + 0.02, 24);
-    seams.addRing(53.4, R * 1.03, 24);
-    seams.addSegment(0, 48.0, R * 1.03, 0, H - 0.8, 0.3);
-  } else if (peer.id === 'peer_rocket_lab') {
-    // =========================================================================
-    // 7. ROCKET LAB NEUTRON (43.0m x 7.0m wide tapered carbon hull)
-    //    + 1:1 ELECTRON (18.0m x 1.2m) scale companion pin on right of plinth!
-    // =========================================================================
-    primaryFinish = 'anodized';
-    const baseR = 3.5; // True 7.0m wide flared carbon base!
-    const midR = 2.65;
-    const upperR = 2.35; // Tapers to ~4.7m upper Hungry-Hippo jaw fairing
-    padSpanM = 12.6;
-
-    // 9x Archimedes Methalox Engine Bells recessed under 7m base skirt (0m .. 1.7m)
-    addNozzleCluster(
-      propulsionParts,
-      [
-        { count: 1, ringR: 0, exitR: 0.48, bellH: 1.7 },
-        { count: 8, ringR: 1.85, exitR: 0.45, bellH: 1.7 },
-      ],
-      0,
-    );
-
-    // Neutron Signature Wide Tapered Carbon-Composite Reusable Hull (1.4m .. 31.2m)
-    // Rendered with primary/anodized core + carbon_tps aft skirt & legs so it visually pops on light & codex paper!
-    reusableParts.push(
-      buildWatertightLathe(
-        [
-          [baseR, 1.4],
-          [baseR * 0.99, 4.5],
-          [3.18, 12.0],
-          [midR, 21.0],
-          [upperR, 30.8],
-        ],
-        32,
-      ),
-    );
-
-    // Internal Hung Expendable Stage 2 Collar Band (30.8m .. 32.8m, `45-deg crimson hatch` window!)
-    expendableParts.push(
-      buildWatertightLathe(
-        [
-          [upperR * 0.98, 30.8],
-          [upperR * 0.98, 32.8],
-        ],
-        28,
-      ),
-    );
-
-    // Integrated "Hungry Hippo" Captive Clamshell Jaw Fairing (32.8m .. 43.0m, reusable!)
-    reusableParts.push(
-      buildTangentOgiveFairing({
-        yStart: 32.8,
-        coreRadius: upperR,
-        fairingRadius: upperR,
-        boatTailH: 0,
-        cylinderH: 1.2,
-        ogiveH: H - 34.0,
+        boatTailH,
+        cylinderH: cylH,
+        ogiveH: Math.max(2.0, fairingTotalH - boatTailH - cylH),
         radialSegs: 30,
-        bluntTipR: 0.22,
+        bluntTipR: 0.2,
       }),
     );
 
-    // 4 Wide Integrated Carbon-Composite Delta Landing Legs flaring to ~11.4m footprint!
-    for (const deg of [36, 144, -36, -144]) {
-      const rad = (deg * Math.PI) / 180;
-      const legFlap = buildSweptAeroFlap({
-        span: 2.35,
-        rootChord: 10.2,
-        tipChord: 1.6,
-        tipDrop: -1.35, // Foot pad reaches down to y = 0.05m launch deck!
-        thickness: 0.42,
-      });
-      darkTpsParts.push(
-        placePart(legFlap, {
-          pos: [Math.cos(rad) * (baseR * 0.92), 1.4, Math.sin(rad) * (baseR * 0.92)],
-          rot: [0, -rad, 0],
-        }),
-      );
-      // Lower landing foot shock strut (`outline: false`)
-      fineTrussParts.push(
-        buildStrutBetween(
-          [Math.cos(rad) * (baseR * 0.96), 2.8, Math.sin(rad) * (baseR * 0.96)],
-          [Math.cos(rad) * (baseR + 2.05), 0.35, Math.sin(rad) * (baseR + 2.05)],
-          0.14,
-        ),
-      );
-    }
+    seams.addRing((interstageTop + stage2Top) * 0.5, coreR + 0.04, 22);
+    seams.addRing(stage2Top + boatTailH, fairingR + 0.04, 24);
+    seams.addSegment(0, stage2Top + boatTailH, fairingR + 0.05, 0, H - 0.8, 0.25);
+    seams.addStringerBand(boosterTop + 0.2, interstageTop - 0.2, coreR * 1.02, coreR * 1.02, 16);
+  }
 
-    // 4 Forward Canard Aerodynamic Control Paddles at 28.8m
-    for (const deg of [30, 150, -30, -150]) {
-      const rad = (deg * Math.PI) / 180;
-      const canard = buildSweptAeroFlap({
-        span: 1.35,
-        rootChord: 2.4,
-        tipChord: 1.1,
-        tipDrop: -0.3,
-        thickness: 0.18,
-      });
-      darkTpsParts.push(
-        placePart(canard, {
-          pos: [Math.cos(rad) * (upperR * 0.98), 28.2, Math.sin(rad) * (upperR * 0.98)],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-
-    // Hungry Hippo Jaw Clamshell Split Seams & Tapered Carbon Ring Seams
-    seams.addRing(6.0, 3.42, 24);
-    seams.addRing(14.0, 3.06, 24);
-    seams.addRing(22.0, 2.62, 24);
-    seams.addRing(32.8, upperR + 0.04, 24);
-    seams.addSegment(0, 32.8, upperR + 0.05, 0, H - 0.4, 0.25);
-
-    // BONUS 1:1 ELECTRON (18.0m tall x 1.2m diameter) companion on right side of plinth (`x = +5.4m`)!
-    const ex = 5.35;
-    const eR = 0.62; // 1.24m diameter
+  if (profile.companion_vehicle) {
+    const cH = profile.companion_vehicle.height_m;
+    const cR = Math.max(0.42, profile.companion_vehicle.diameter_m / 2);
+    const ex = Math.max(coreR + 1.85, 5.15);
+    const s1End = cH * 0.68;
+    const bandEnd = cH * 0.755;
     propulsionParts.push(
-      placePart(buildDeLavalNozzleBell(0.36, 0.9, 12), { pos: [ex, 0, 0.6] }),
+      placePart(buildDeLavalNozzleBell(cR * 0.58, 0.9, 12), { pos: [ex, 0, 0.6] }),
     );
     darkTpsParts.push(
       placePart(
         buildWatertightLathe(
           [
-            [eR, 0.85],
-            [eR, 12.2],
+            [cR, 0.85],
+            [cR, s1End],
           ],
           16,
         ),
         { pos: [ex, 0, 0.6] },
       ),
     );
-    // Silver battery hot-swap band + stage 2 + 18.0m ogive fairing
     fairingParts.push(
       placePart(
         buildWatertightLathe(
           [
-            [eR * 1.03, 12.2],
-            [eR * 1.03, 13.6],
+            [cR * 1.03, s1End],
+            [cR * 1.03, bandEnd],
           ],
           16,
         ),
@@ -1640,103 +1624,28 @@ export function buildLaunchVehicle1to1(
     darkTpsParts.push(
       placePart(
         buildTangentOgiveFairing({
-          yStart: 13.6,
-          coreRadius: eR,
-          fairingRadius: eR * 1.04,
+          yStart: bandEnd,
+          coreRadius: cR,
+          fairingRadius: cR * 1.04,
           boatTailH: 0.2,
-          cylinderH: 1.2,
-          ogiveH: 3.0, // total = 18.0m exact!
+          cylinderH: (cH - bandEnd) * 0.28,
+          ogiveH: (cH - bandEnd) * 0.67,
           radialSegs: 16,
           bluntTipR: 0.08,
         }),
         { pos: [ex, 0, 0.6] },
       ),
     );
-  } else {
-    // =========================================================================
-    // GENERALIZABLE MULTI-STAGE AEROSPACE FALLBACK (for any Company #3 Pack!)
-    // =========================================================================
-    const R = Math.max(1.6, peer.physical_width_or_diameter_m / 2);
-    const reuse = Math.max(0, Math.min(1, peer.reusable_or_self_owned_ratio));
-    const fairingStart = H * 0.78;
-    const s1Top = reuse > 0 ? Math.max(H * 0.25, fairingStart * reuse) : 0;
-
-    addNozzleCluster(
-      propulsionParts,
-      [
-        { count: 1, ringR: 0, exitR: R * 0.24, bellH: 2.0 },
-        { count: 6, ringR: R * 0.62, exitR: R * 0.22, bellH: 2.0 },
-      ],
-      0,
-    );
-
-    if (s1Top > 0) {
-      reusableParts.push(
-        buildWatertightLathe(
-          [
-            [R * 1.04, 1.8],
-            [R, 3.6],
-            [R, s1Top],
-          ],
-          28,
-        ),
-      );
-      darkTpsParts.push(
-        buildWatertightLathe(
-          [
-            [R * 1.02, s1Top],
-            [R * 1.02, s1Top + 2.2],
-          ],
-          28,
-        ),
-      );
-      for (const deg of [38, 142, -38, -142]) {
-        const rad = (deg * Math.PI) / 180;
-        darkTpsParts.push(
-          placePart(buildFoldedAFrameLeg(R * 3.8, R * 0.7, R * 0.28), {
-            pos: [Math.cos(rad) * R, 1.9, Math.sin(rad) * R],
-            rot: [0, -rad, 0],
-          }),
-        );
-      }
-    }
-
-    const expStart = s1Top > 0 ? s1Top + 2.2 : 1.8;
-    if (fairingStart - expStart > 0.5) {
-      expendableParts.push(
-        buildWatertightLathe(
-          [
-            [R * 0.98, expStart],
-            [R * 0.98, fairingStart],
-          ],
-          28,
-        ),
-      );
-    }
-
-    const targetFairingArr = reuse > 0 ? fairingParts : expendableParts;
-    targetFairingArr.push(
-      buildTangentOgiveFairing({
-        yStart: fairingStart,
-        coreRadius: R * 0.98,
-        fairingRadius: R * 1.15,
-        boatTailH: 1.4,
-        cylinderH: (H - fairingStart) * 0.35,
-        ogiveH: (H - fairingStart) * 0.65 - 1.4,
-        radialSegs: 28,
-      }),
-    );
   }
 
   const padPlinthM = buildStandardPadPlinth(
     padSpanM,
     padDepthM,
-    peer.id === 'peer_starship_v3',
+    Boolean(profile.launch_tower),
     fineTrussParts,
     seams,
   );
 
-  // Scale all merged geometries uniformly by `1 / metersPerUnit` so 1:1 physical ratios are bit-exact
   const mergeAndScale = (arr: THREE.BufferGeometry[]): THREE.BufferGeometry | null => {
     const m = safeMergeCadParts(arr);
     for (const g of arr) g.dispose();
@@ -1794,24 +1703,190 @@ export interface PropulsionLoupeCadBundle {
 
 /**
  * Builds a high-detail magnified Bartosz Propulsion & Recovery Sub-Assembly (`radius ~ 1.45 world units`)
- * for the upper-right S3 interactive engineering inspection loupe!
+ * for the upper-right S3 interactive engineering inspection loupe — strictly driven by `S3CadProfile`
+ * with ZERO hardcoded peer IDs or Starship-specific fallback copy (A-01)!
  */
-export function buildPropulsionLoupeCad(peerId: string): PropulsionLoupeCadBundle {
+export function buildPropulsionLoupeCad(
+  peer: LaunchVehiclePeerInput | undefined,
+  peerIndex: number = 0,
+): PropulsionLoupeCadBundle {
   const bodyParts: THREE.BufferGeometry[] = [];
   const darkParts: THREE.BufferGeometry[] = [];
   const nozzleParts: THREE.BufferGeometry[] = [];
   const trussParts: THREE.BufferGeometry[] = [];
   const seams = new SeamCollector();
 
-  let title = 'DETAIL A · 33x RAPTOR 3 & HOT-STAGE';
-  let specLine = '9.0m 304L SKIRT · WAFFLE GRID FINS · 100% REUSE';
-  let bodyFinish: 'machined_steel' | 'anodized' = 'machined_steel';
-  let bodyHatched = false;
+  const safePeer: LaunchVehiclePeerInput = peer ?? {
+    id: 'generic_vehicle',
+    company_name: 'Launch Peer',
+    product_or_format_name: 'Orbital Vehicle',
+    physical_height_or_area_m: 70,
+    physical_width_or_diameter_m: 4.5,
+    reusable_or_self_owned_ratio: 0.7,
+  };
+  const profile = resolvePeerCadProfile(safePeer, peerIndex);
+  const title = profile.loupe_title;
+  const specLine = profile.loupe_subtitle;
+  const bodyFinish: 'machined_steel' | 'anodized' =
+    profile.hull_finish === 'machined_steel' ? 'machined_steel' : 'anodized';
+  const bodyHatched = safePeer.reusable_or_self_owned_ratio <= 0.01;
 
-  if (peerId === 'peer_new_glenn') {
-    title = 'DETAIL · NEW GLENN 7x BE-4 & STRAKES';
-    specLine = '7.0m GS1 SKIRT · AFT WING CHINES · 6 LEG PODS';
-    bodyFinish = 'anodized';
+  if (profile.hot_stage_truss || profile.engine_bell_count >= 29) {
+    addNozzleCluster(
+      nozzleParts,
+      [
+        { count: 3, ringR: 0.22, exitR: 0.16, bellH: 0.56 },
+        { count: 10, ringR: 0.54, exitR: 0.15, bellH: 0.56 },
+        { count: 20, ringR: 0.88, exitR: 0.14, bellH: 0.56 },
+      ],
+      -0.98,
+    );
+    bodyParts.push(
+      buildWatertightLathe(
+        [
+          [1.06, -0.45],
+          [1.03, 0.52],
+        ],
+        36,
+      ),
+    );
+    darkParts.push(
+      buildWatertightLathe(
+        [
+          [1.05, 0.48],
+          [1.05, 0.62],
+        ],
+        32,
+      ),
+    );
+    darkParts.push(
+      buildWatertightLathe(
+        [
+          [1.05, 0.96],
+          [1.05, 1.1],
+        ],
+        32,
+      ),
+    );
+    const bays = 16;
+    for (let b = 0; b < bays; b++) {
+      const a0 = (b / bays) * Math.PI * 2;
+      const am = ((b + 0.5) / bays) * Math.PI * 2;
+      const a1 = ((b + 1) / bays) * Math.PI * 2;
+      trussParts.push(
+        buildStrutBetween(
+          [Math.cos(a0) * 1.02, 0.6, Math.sin(a0) * 1.02],
+          [Math.cos(am) * 1.02, 0.98, Math.sin(am) * 1.02],
+          0.038,
+        ),
+      );
+      trussParts.push(
+        buildStrutBetween(
+          [Math.cos(am) * 1.02, 0.98, Math.sin(am) * 1.02],
+          [Math.cos(a1) * 1.02, 0.6, Math.sin(a1) * 1.02],
+          0.038,
+        ),
+      );
+    }
+    if (profile.grid_fins === 4) {
+      for (const deg of [32, 148, -32, -148]) {
+        const rad = (deg * Math.PI) / 180;
+        const { frame, lattice } = buildWaffleGridFinParts(0.72, 0.5, 0.09);
+        nozzleParts.push(
+          placePart(frame, {
+            pos: [Math.cos(rad) * 1.06, 0.36, Math.sin(rad) * 1.06],
+            rot: [0, -rad, 0],
+          }),
+        );
+        trussParts.push(
+          placePart(lattice, {
+            pos: [Math.cos(rad) * 1.06, 0.36, Math.sin(rad) * 1.06],
+            rot: [0, -rad, 0],
+          }),
+        );
+      }
+    }
+    seams.addRing(-0.08, 1.06, 28);
+    seams.addRing(0.24, 1.05, 28);
+  } else if (profile.strap_on_boosters > 0 || bodyHatched) {
+    for (const dx of [-0.36, 0.36]) {
+      nozzleParts.push(placePart(buildDeLavalNozzleBell(0.28, 0.72, 16), { pos: [dx, -1.0, 0] }));
+    }
+    bodyParts.push(
+      buildWatertightLathe(
+        [
+          [0.78, -0.32],
+          [0.78, 1.0],
+        ],
+        28,
+      ),
+    );
+    const degs = profile.strap_on_boosters === 2 ? [0, 180] : [35, 145, -35, -145];
+    for (const deg of degs) {
+      const rad = (deg * Math.PI) / 180;
+      const sx = Math.cos(rad) * 1.1;
+      const sz = Math.sin(rad) * 1.1;
+      nozzleParts.push(
+        placePart(buildDeLavalNozzleBell(0.17, 0.46, 12), {
+          pos: [sx * 1.04, -0.88, sz * 1.04],
+        }),
+      );
+      darkParts.push(
+        placePart(
+          buildTangentOgiveFairing({
+            yStart: -0.45,
+            coreRadius: 0.24,
+            fairingRadius: 0.24,
+            boatTailH: 0,
+            cylinderH: 0.95,
+            ogiveH: 0.48,
+            radialSegs: 14,
+          }),
+          { pos: [sx, 0, sz] },
+        ),
+      );
+      trussParts.push(
+        buildStrutBetween([Math.cos(rad) * 0.78, 0.42, Math.sin(rad) * 0.78], [sx, 0.42, sz], 0.05),
+      );
+    }
+    seams.addRing(0.32, 0.8, 24);
+  } else if (profile.fairing_profile === 'tapered_clamshell' || profile.landing_gear === 'delta_legs') {
+    addNozzleCluster(
+      nozzleParts,
+      [
+        { count: 1, ringR: 0, exitR: 0.18, bellH: 0.56 },
+        { count: 8, ringR: 0.55, exitR: 0.17, bellH: 0.56 },
+      ],
+      -0.92,
+    );
+    bodyParts.push(
+      buildWatertightLathe(
+        [
+          [1.02, -0.4],
+          [0.86, 0.45],
+          [0.72, 1.05],
+        ],
+        28,
+      ),
+    );
+    for (const deg of [36, 144, -36, -144]) {
+      const rad = (deg * Math.PI) / 180;
+      const leg = buildSweptAeroFlap({
+        span: 0.65,
+        rootChord: 1.15,
+        tipChord: 0.25,
+        tipDrop: -0.35,
+        thickness: 0.12,
+      });
+      darkParts.push(
+        placePart(leg, {
+          pos: [Math.cos(rad) * 0.94, -0.38, Math.sin(rad) * 0.94],
+          rot: [0, -rad, 0],
+        }),
+      );
+    }
+    seams.addRing(0.45, 0.88, 24);
+  } else if (profile.aero_surface === 'swept_strakes' || profile.landing_gear === 'stowed_pods') {
     addNozzleCluster(
       nozzleParts,
       [
@@ -1855,20 +1930,14 @@ export function buildPropulsionLoupeCad(peerId: string): PropulsionLoupeCadBundl
     }
     seams.addRing(0.35, 0.94, 28);
     seams.addRing(0.75, 0.94, 28);
-  } else if (peerId === 'peer_falcon_heavy' || peerId === 'peer_falcon_9') {
-    const isFH = peerId === 'peer_falcon_heavy';
-    title = isFH
-      ? 'DETAIL · FALCON HEAVY OCTAWEB & STRUTS'
-      : 'DETAIL · FALCON 9 OCTAWEB & A-FRAME LEGS';
-    specLine = '9x MERLIN 1D · CARBON A-LEGS · TITANIUM GRID FIN';
-    bodyFinish = 'anodized';
+  } else {
     addNozzleCluster(
       nozzleParts,
       [
         { count: 1, ringR: 0, exitR: 0.21, bellH: 0.62 },
-        { count: 8, ringR: 0.54, exitR: 0.19, bellH: 0.62 },
+        { count: 8, ringR: 0.55, exitR: 0.19, bellH: 0.62 },
       ],
-      -0.98,
+      -0.97,
     );
     darkParts.push(
       buildWatertightLathe(
@@ -1882,250 +1951,47 @@ export function buildPropulsionLoupeCad(peerId: string): PropulsionLoupeCadBundl
     bodyParts.push(
       buildWatertightLathe(
         [
-          [0.8, -0.05],
-          [0.8, 0.95],
+          [0.82, -0.05],
+          [0.82, 0.95],
         ],
         28,
       ),
     );
-    // Partially deployed carbon-fiber A-frame landing legs + telescoping pistons!
     for (const deg of [35, 145, -35, -145]) {
       const rad = (deg * Math.PI) / 180;
-      const leg = buildFoldedAFrameLeg(1.25, 0.52, 0.14);
+      const leg = buildFoldedAFrameLeg(1.22, 0.5, 0.14);
       darkParts.push(
         placePart(leg, {
           pos: [Math.cos(rad) * 0.82, -0.35, Math.sin(rad) * 0.82],
-          rot: [0, -rad, -0.52], // angled outward to reveal mechanical telescoping strut!
+          rot: [0, -rad, profile.aero_surface === 'chines' ? 0 : -0.48],
         }),
       );
-      trussParts.push(
-        buildStrutBetween(
-          [Math.cos(rad) * 0.8, 0.55, Math.sin(rad) * 0.8],
-          [Math.cos(rad) * 1.32, 0.15, Math.sin(rad) * 1.32],
-          0.045,
-        ),
-      );
-      const { frame, lattice } = buildWaffleGridFinParts(0.62, 0.44, 0.09);
-      nozzleParts.push(
-        placePart(frame, {
-          pos: [Math.cos(rad) * 0.82, 0.82, Math.sin(rad) * 0.82],
-          rot: [0, -rad, 0],
-        }),
-      );
-      trussParts.push(
-        placePart(lattice, {
-          pos: [Math.cos(rad) * 0.82, 0.82, Math.sin(rad) * 0.82],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-    seams.addRing(0.42, 0.82, 24);
-  } else if (peerId === 'peer_zhuque_3') {
-    title = 'DETAIL · ZQ-3 9x TQ-12A METHALOX SKIRT';
-    specLine = '4.5m STAINLESS HULL · CHINE STRAKES · GRID FINS';
-    bodyFinish = 'machined_steel';
-    addNozzleCluster(
-      nozzleParts,
-      [
-        { count: 1, ringR: 0, exitR: 0.21, bellH: 0.62 },
-        { count: 8, ringR: 0.56, exitR: 0.19, bellH: 0.62 },
-      ],
-      -0.96,
-    );
-    bodyParts.push(
-      buildWatertightLathe(
-        [
-          [0.86, -0.4],
-          [0.84, 0.95],
-        ],
-        28,
-      ),
-    );
-    for (const deg of [40, 140, -40, -140]) {
-      const rad = (deg * Math.PI) / 180;
-      const { frame, lattice } = buildWaffleGridFinParts(0.64, 0.46, 0.09);
-      nozzleParts.push(
-        placePart(frame, {
-          pos: [Math.cos(rad) * 0.86, 0.8, Math.sin(rad) * 0.86],
-          rot: [0, -rad, 0],
-        }),
-      );
-      trussParts.push(
-        placePart(lattice, {
-          pos: [Math.cos(rad) * 0.86, 0.8, Math.sin(rad) * 0.86],
-          rot: [0, -rad, 0],
-        }),
-      );
-      darkParts.push(
-        placePart(buildFoldedAFrameLeg(1.05, 0.45, 0.14), {
-          pos: [Math.cos(rad) * 0.84, -0.35, Math.sin(rad) * 0.84],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-    seams.addRing(0.1, 0.86, 24);
-    seams.addRing(0.55, 0.86, 24);
-  } else if (peerId === 'peer_vulcan') {
-    title = 'DETAIL · VULCAN 2x BE-4 + 4x GEM-63XL';
-    specLine = '100% EXPENDABLE HATCHED CORE · CANTED SRB NOZZLES';
-    bodyFinish = 'anodized';
-    bodyHatched = true;
-    for (const dx of [-0.36, 0.36]) {
-      nozzleParts.push(placePart(buildDeLavalNozzleBell(0.28, 0.72, 16), { pos: [dx, -1.0, 0] }));
-    }
-    bodyParts.push(
-      buildWatertightLathe(
-        [
-          [0.78, -0.32],
-          [0.78, 1.0],
-        ],
-        28,
-      ),
-    );
-    for (const deg of [35, 145, -35, -145]) {
-      const rad = (deg * Math.PI) / 180;
-      const sx = Math.cos(rad) * 1.1;
-      const sz = Math.sin(rad) * 1.1;
-      nozzleParts.push(
-        placePart(buildDeLavalNozzleBell(0.17, 0.46, 12), {
-          pos: [sx * 1.04, -0.88, sz * 1.04],
-        }),
-      );
-      darkParts.push(
-        placePart(
-          buildTangentOgiveFairing({
-            yStart: -0.45,
-            coreRadius: 0.24,
-            fairingRadius: 0.24,
-            boatTailH: 0,
-            cylinderH: 0.95,
-            ogiveH: 0.48,
-            radialSegs: 14,
+      if (profile.aero_surface !== 'chines') {
+        trussParts.push(
+          buildStrutBetween(
+            [Math.cos(rad) * 0.8, 0.55, Math.sin(rad) * 0.8],
+            [Math.cos(rad) * 1.3, 0.15, Math.sin(rad) * 1.3],
+            0.045,
+          ),
+        );
+      }
+      if (profile.grid_fins === 4) {
+        const { frame, lattice } = buildWaffleGridFinParts(0.62, 0.44, 0.09);
+        nozzleParts.push(
+          placePart(frame, {
+            pos: [Math.cos(rad) * 0.84, 0.82, Math.sin(rad) * 0.84],
+            rot: [0, -rad, 0],
           }),
-          { pos: [sx, 0, sz] },
-        ),
-      );
-      trussParts.push(buildStrutBetween([Math.cos(rad) * 0.78, 0.42, Math.sin(rad) * 0.78], [sx, 0.42, sz], 0.05));
+        );
+        trussParts.push(
+          placePart(lattice, {
+            pos: [Math.cos(rad) * 0.84, 0.82, Math.sin(rad) * 0.84],
+            rot: [0, -rad, 0],
+          }),
+        );
+      }
     }
-    seams.addRing(0.32, 0.8, 24);
-  } else if (peerId === 'peer_rocket_lab') {
-    title = 'DETAIL · NEUTRON 7m BASE & 9x ARCHIMEDES';
-    specLine = 'TAPERED CARBON HULL · 4 WIDE DELTA LANDING LEGS';
-    bodyFinish = 'anodized';
-    addNozzleCluster(
-      nozzleParts,
-      [
-        { count: 1, ringR: 0, exitR: 0.18, bellH: 0.56 },
-        { count: 8, ringR: 0.55, exitR: 0.17, bellH: 0.56 },
-      ],
-      -0.92,
-    );
-    bodyParts.push(
-      buildWatertightLathe(
-        [
-          [1.02, -0.4],
-          [0.86, 0.45],
-          [0.72, 1.05],
-        ],
-        28,
-      ),
-    );
-    for (const deg of [36, 144, -36, -144]) {
-      const rad = (deg * Math.PI) / 180;
-      const leg = buildSweptAeroFlap({
-        span: 0.65,
-        rootChord: 1.15,
-        tipChord: 0.25,
-        tipDrop: -0.35,
-        thickness: 0.12,
-      });
-      darkParts.push(
-        placePart(leg, {
-          pos: [Math.cos(rad) * 0.94, -0.38, Math.sin(rad) * 0.94],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-    seams.addRing(0.45, 0.88, 24);
-  } else {
-    // Default Flagship: Starship V3 33-Raptor Skirt + Hot-Stage Lattice + 4 Waffle Grid Fins!
-    addNozzleCluster(
-      nozzleParts,
-      [
-        { count: 3, ringR: 0.22, exitR: 0.16, bellH: 0.56 },
-        { count: 10, ringR: 0.54, exitR: 0.15, bellH: 0.56 },
-        { count: 20, ringR: 0.88, exitR: 0.14, bellH: 0.56 },
-      ],
-      -0.98,
-    );
-    // Stainless Super Heavy Skirt + Upper Vented Hot-Stage Ring Cutaway
-    bodyParts.push(
-      buildWatertightLathe(
-        [
-          [1.06, -0.45],
-          [1.03, 0.52],
-        ],
-        36,
-      ),
-    );
-    darkParts.push(
-      buildWatertightLathe(
-        [
-          [1.05, 0.48],
-          [1.05, 0.62],
-        ],
-        32,
-      ),
-    );
-    darkParts.push(
-      buildWatertightLathe(
-        [
-          [1.05, 0.96],
-          [1.05, 1.10],
-        ],
-        32,
-      ),
-    );
-    // Open Hot-Stage V-Truss Struts (`outline: false`)
-    const bays = 16;
-    for (let b = 0; b < bays; b++) {
-      const a0 = (b / bays) * Math.PI * 2;
-      const am = ((b + 0.5) / bays) * Math.PI * 2;
-      const a1 = ((b + 1) / bays) * Math.PI * 2;
-      trussParts.push(
-        buildStrutBetween(
-          [Math.cos(a0) * 1.02, 0.6, Math.sin(a0) * 1.02],
-          [Math.cos(am) * 1.02, 0.98, Math.sin(am) * 1.02],
-          0.038,
-        ),
-      );
-      trussParts.push(
-        buildStrutBetween(
-          [Math.cos(am) * 1.02, 0.98, Math.sin(am) * 1.02],
-          [Math.cos(a1) * 1.02, 0.6, Math.sin(a1) * 1.02],
-          0.038,
-        ),
-      );
-    }
-    // 4 Open-Cell Waffle Grid Fins!
-    for (const deg of [32, 148, -32, -148]) {
-      const rad = (deg * Math.PI) / 180;
-      const { frame, lattice } = buildWaffleGridFinParts(0.72, 0.5, 0.09);
-      nozzleParts.push(
-        placePart(frame, {
-          pos: [Math.cos(rad) * 1.06, 0.36, Math.sin(rad) * 1.06],
-          rot: [0, -rad, 0],
-        }),
-      );
-      trussParts.push(
-        placePart(lattice, {
-          pos: [Math.cos(rad) * 1.06, 0.36, Math.sin(rad) * 1.06],
-          rot: [0, -rad, 0],
-        }),
-      );
-    }
-    seams.addRing(-0.08, 1.06, 28);
-    seams.addRing(0.24, 1.05, 28);
+    seams.addRing(0.42, 0.84, 24);
   }
 
   const mergeDispose = (arr: THREE.BufferGeometry[]) => {
