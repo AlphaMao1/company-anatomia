@@ -14,31 +14,27 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveCliPort, resolveTargetPacks } from './pack-discovery.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, '..');
+const cliArgs = process.argv.slice(2);
 
-function resolveTargetPort(argv, env) {
-  let raw = env.ANATOMIA_PORT || '4173';
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--port' && i + 1 < argv.length) {
-      raw = argv[i + 1];
-      i++;
-    } else if (arg.startsWith('--port=')) {
-      raw = arg.slice('--port='.length);
-    }
-  }
-  const port = Number(raw);
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
-    console.error(`[GATE:BROWSER] Invalid --port / ANATOMIA_PORT value "${raw}" (must be an integer in 1024..65535).`);
-    process.exit(1);
-  }
-  return port;
+let targetPort;
+let packResolution;
+try {
+  targetPort = resolveCliPort(cliArgs, process.env, ['ANATOMIA_PORT'], 4173);
+  packResolution = resolveTargetPacks(cliArgs, process.env, root);
+} catch (err) {
+  console.error(`[GATE:BROWSER] ${err.message}`);
+  process.exit(1);
 }
 
-const targetPort = resolveTargetPort(process.argv.slice(2), process.env);
 const portStr = String(targetPort);
+const targetPackList = packResolution.targetPacks;
+const packBanner = packResolution.explicitPack
+  ? `Target Pack: ${packResolution.explicitPack}`
+  : `All Registered Packs (${targetPackList.length}): ${targetPackList.join(', ')}`;
 
 const suites = [
   ['S6 Frame-0 Match-Cut & Multi-Entry Gate', 'scripts/verify-s6-firstframe.mjs'],
@@ -53,22 +49,33 @@ const sleepSync = (ms) => {
 
 console.log('================================================================================');
 console.log(`  Company Anatomia v2.2 · Unified Hardened Browser Gate Suite (4 Suites · Port ${portStr})`);
+console.log(`  ${packBanner}`);
 console.log('================================================================================');
 
 for (let idx = 0; idx < suites.length; idx++) {
   const [label, relScript] = suites[idx];
   console.log(`\n>>> Running ${label} (${relScript}) on isolated port ${portStr}...`);
-  const res = spawnSync(process.execPath, [join(root, relScript)], {
+  const childArgs = [join(root, relScript)];
+  if (packResolution.explicitPack) {
+    childArgs.push('--pack', packResolution.explicitPack);
+  }
+  const childEnv = {
+    ...process.env,
+    ANATOMIA_PORT: portStr,
+    ANATOMIA_VERIFY_PORT: portStr,
+    ANATOMIA_DRILL_PORT: portStr,
+    ANATOMIA_VISUAL_PORT: portStr,
+    ANATOMIA_C3_PORT: portStr,
+  };
+  if (packResolution.explicitPack) {
+    childEnv.ANATOMIA_TARGET_PACK = packResolution.explicitPack;
+  } else {
+    delete childEnv.ANATOMIA_TARGET_PACK;
+  }
+  const res = spawnSync(process.execPath, childArgs, {
     cwd: root,
     stdio: 'inherit',
-    env: {
-      ...process.env,
-      ANATOMIA_PORT: portStr,
-      ANATOMIA_VERIFY_PORT: portStr,
-      ANATOMIA_DRILL_PORT: portStr,
-      ANATOMIA_VISUAL_PORT: portStr,
-      ANATOMIA_C3_PORT: portStr,
-    },
+    env: childEnv,
   });
   if (res.status !== 0) {
     console.error(`\n[GATE:BROWSER FAILED] ${label} exited with code ${res.status ?? 1}`);
@@ -81,5 +88,5 @@ for (let idx = 0; idx < suites.length; idx++) {
 }
 
 console.log('\n================================================================================');
-console.log(`  BROWSER GATE VERDICT : ALL 4 HEADLESS CHROME SUITES GREEN ON PORT ${portStr} (PASS)`);
+console.log(`  BROWSER GATE VERDICT : ALL 4 HEADLESS CHROME SUITES GREEN ON PORT ${portStr} (${targetPackList.join(', ')}) (PASS)`);
 console.log('================================================================================');

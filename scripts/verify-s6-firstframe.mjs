@@ -26,9 +26,12 @@ import http from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, execSync } from 'node:child_process';
 import * as THREE from 'three';
+import { resolveCliPort, resolveTargetPacks } from './pack-discovery.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
+const cliArgs = process.argv.slice(2);
+const { targetPacks: COMPANIES } = resolveTargetPacks(cliArgs, process.env, repoRoot);
 
 function resolveChromeBinary() {
   const candidates = [
@@ -44,7 +47,7 @@ function resolveChromeBinary() {
   throw new Error('Chrome binary not found; set CHROME_PATH to run browser regression.');
 }
 
-const PREVIEW_PORT = Number(process.env.ANATOMIA_VERIFY_PORT || process.env.ANATOMIA_PORT || 4197);
+const PREVIEW_PORT = resolveCliPort(cliArgs, process.env, ['ANATOMIA_VERIFY_PORT', 'ANATOMIA_PORT'], 4197);
 const DEBUG_PORT = Number(process.env.ANATOMIA_CDP_PORT || 9249);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -440,10 +443,12 @@ async function main() {
       WORKBENCH_TOP_BAR_PX,
     } = await import(pathToFileURL(distIndexPath).href);
 
-    const scenesBySlug = {
-      'spacex-spcx': JSON.parse(fs.readFileSync(path.join(repoRoot, 'packs/spacex-spcx/scene.json'), 'utf8')),
-      'mixue-02097': JSON.parse(fs.readFileSync(path.join(repoRoot, 'packs/mixue-02097/scene.json'), 'utf8')),
-    };
+    const scenesBySlug = Object.fromEntries(
+      COMPANIES.map((slug) => [
+        slug,
+        JSON.parse(fs.readFileSync(path.join(repoRoot, 'packs', slug, 'scene.json'), 'utf8')),
+      ]),
+    );
 
     await cdp.setViewport(1440, 900);
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PREVIEW_PORT}/` });
@@ -453,13 +458,13 @@ async function main() {
     const failures = [];
     const summary = [];
 
-    // 1. All 6 capsules x {1440x900, 1280x800}: non-self-referential rendered WebGL + DOM target box vs S6 Frame #1
+    // 1. All registered/target capsules x {1440x900, 1280x800}: non-self-referential rendered WebGL + DOM target box vs S6 Frame #1
     for (const [vpW, vpH] of [
       [1440, 900],
       [1280, 800],
     ]) {
       await cdp.setViewport(vpW, vpH);
-      for (const slug of ['spacex-spcx', 'mixue-02097']) {
+      for (const slug of COMPANIES) {
         const scene = scenesBySlug[slug];
         for (const hs of scene.s5_scaling_bridge.drilldown_hotspots) {
           const cap = scene.s6_unit_economics.capsules.find((c) => c.capsule_id === hs.target_s6_capsule_id);
@@ -586,7 +591,7 @@ async function main() {
 
     // 2. Rotated (~45deg) vs Unrotated S5 -> S6 Match-Cut Parity (via DOM pill AND pure 3D station click!)
     await cdp.setViewport(1440, 900);
-    for (const slug of ['spacex-spcx', 'mixue-02097']) {
+    for (const slug of COMPANIES) {
       const firstHs = scenesBySlug[slug].s5_scaling_bridge.drilldown_hotspots[0];
 
       // 2a. Unrotated WebGL grid baseline
@@ -698,12 +703,15 @@ async function main() {
     }
 
     // 4. S6 sandbox input Escape does NOT exit S6
-    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('spacex-spcx'); window.__anatomia.setLayer('S5');`);
+    const escSlug = COMPANIES[0] || 'spacex-spcx';
+    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(escSlug)}); window.__anatomia.setLayer('S5');`);
     await sleep(220);
     await cdp.eval(`window.__anatomia.setLayer('S6');`);
     await sleep(250);
     const escRes = await cdp.eval(`(async () => {
-      const inp = document.querySelector('[data-testid="valve-input-v_booster_max_reuses"]');
+      const inp = document.querySelector('[data-testid^="valve-input-"]');
+      if (!inp) return { error: 'missing_valve_input' };
+      const valveId = inp.getAttribute('data-testid').replace('valve-input-', '');
       const nativeSet = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
       inp.focus();
       nativeSet.call(inp, '42');
@@ -712,14 +720,14 @@ async function main() {
       inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       await new Promise((r) => setTimeout(r, 100));
       const layerIn = window.__anatomia.getState().activeLayer;
-      const ovIn = window.__anatomia.getState().valveOverrides['v_booster_max_reuses'] ?? null;
+      const ovIn = window.__anatomia.getState().valveOverrides[valveId] ?? null;
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       await new Promise((r) => setTimeout(r, 100));
       const layerOut = window.__anatomia.getState().activeLayer;
-      return { layerIn, ovIn, layerOut };
+      return { valveId, layerIn, ovIn, layerOut };
     })()`);
-    if (escRes.layerIn !== 'S6' || escRes.ovIn !== null || escRes.layerOut !== 'S5') {
-      failures.push(`S6 input Escape check failed: ${JSON.stringify(escRes)}`);
+    if (escRes.error || escRes.layerIn !== 'S6' || escRes.ovIn !== null || escRes.layerOut !== 'S5') {
+      failures.push(`S6 input Escape check failed (${escSlug}): ${JSON.stringify(escRes)}`);
     }
 
     const toNonIndexedWarns = cdp.consoleWarnings.filter((w) => /toNonIndexed/i.test(w));
@@ -741,7 +749,7 @@ async function main() {
       console.error('[FAIL]\n' + failures.join('\n'));
       process.exitCode = 1;
     } else {
-      console.log('[PASS] All 12 first-frame Match-Cut runs + Rotated 45deg + Pure 3D + Below-Fold S5 Card + Escape GREEN.');
+      console.log(`[PASS] All first-frame Match-Cut runs + Rotated 45deg + Pure 3D + Below-Fold S5 Card + Escape GREEN (${COMPANIES.join(', ')}).`);
     }
   } finally {
     try {

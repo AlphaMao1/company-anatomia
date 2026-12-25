@@ -63,6 +63,9 @@ function inferTargetOutputScale(
   if (unitDisplay) {
     if (unitDisplay.includes('$B') || unitDisplay.includes('十亿')) return 1e9;
     if (unitDisplay.includes('$M') || unitDisplay.includes('百万')) return 1e6;
+    if (unitDisplay.includes('万亿')) return 1e12;
+    if (unitDisplay.includes('千亿')) return 1e11;
+    if (unitDisplay.includes('百亿')) return 1e10;
     if (unitDisplay.includes('亿元') || unitDisplay.includes('亿')) return 1e8;
     if (unitDisplay.includes('万元') || unitDisplay.includes('万')) return 1e4;
     if (unitDisplay.includes('元/杯') || unitDisplay.includes('元')) return 1;

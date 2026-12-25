@@ -52,7 +52,8 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
     !hoveredId &&
     Boolean(spec.template_params.continuous_idle_rotation) &&
     spec.template_id !== 'orbital_globe_shells_3d' &&
-    spec.template_id !== 'city_tier_density_terrain_3d';
+    spec.template_id !== 'city_tier_density_terrain_3d' &&
+    spec.template_id !== 'compute_grid_topology_3d';
 
   useFrame((_, delta) => {
     if (!shouldSpinRoot || !rootRef.current) {
@@ -117,14 +118,15 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   }
 
   return (
-    <group ref={rootRef} rotation={[0, -0.6, 0]}>
-      <ComputeGridTopologyScene
+    <group ref={rootRef} rotation={[0, -0.58, 0]}>
+      <ComputeGridTopology3D
         spec={spec}
         bindings={bindings}
         palette={palette}
         hoveredId={hoveredId}
         onHoverTelemetry={onHoverTelemetry}
-        onFireDrill={fireDrill}
+        onDrilldown={onDrilldown}
+        shouldSuppressClick={shouldSuppressClick}
       />
     </group>
   );
@@ -891,80 +893,4 @@ const OrbitalGlobeShellsScene: React.FC<{
 };
 
 import { MixueUrbanTerrain3D } from './mixueUrbanAndRetail3D.js';
-
-const ComputeGridTopologyScene: React.FC<{
-  readonly spec: S1SceneSpec;
-  readonly bindings: Readonly<Record<string, number>>;
-  readonly palette: ThemePalette;
-  readonly hoveredId: string | null;
-  readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
-  readonly onFireDrill: (
-    e: ThreeEvent<MouseEvent>,
-    entityId: string,
-    fallbackFocus?: readonly [number, number, number],
-  ) => void;
-}> = ({ spec, palette, hoveredId, onHoverTelemetry, onFireDrill }) => {
-  const baseGeo = useMemo(() => new THREE.BoxGeometry(9, 0.3, 9), []);
-  const podGeo = useMemo(() => new THREE.BoxGeometry(1.4, 1.8, 1.4), []);
-
-  useEffect(() => {
-    return () => {
-      baseGeo.dispose();
-      podGeo.dispose();
-    };
-  }, [baseGeo, podGeo]);
-
-  const pods: Array<[number, number, number]> = [];
-  for (let gx = -1; gx <= 1; gx++) {
-    for (let gz = -1; gz <= 1; gz++) {
-      pods.push([gx * 2.4, 1.05, gz * 2.4]);
-    }
-  }
-
-  return (
-    <group position={[0, -0.8, 0]}>
-      <DraftingMesh
-        geometry={baseGeo}
-        fillHex={palette.surfaceBg}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.creaseInk}
-        onClick={(e) => onFireDrill(e, 's1_compute_base')}
-      />
-      {pods.map((pos, idx) => {
-        const podId = `s1_pod_${idx}`;
-        const isHi = hoveredId === podId;
-        return (
-          <DraftingMesh
-            key={idx}
-            geometry={podGeo}
-            position={pos}
-            fillHex={isHi ? palette.warning : idx === 4 ? palette.primary : palette.subtleBg}
-            outlineHex={palette.outlineInk}
-            creaseHex={palette.creaseInk}
-            onPointerOver={(e) => {
-              e.stopPropagation();
-              onHoverTelemetry?.({
-                id: podId,
-                title: `算力拓扑节点 #${idx + 1}`,
-                subtitle: spec.template_params.primary_scale_label,
-                metricText: spec.five_axis_boundary.unit_basis,
-                targetLayer: 'S2',
-                drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
-                worldFocusPoint: [
-                  Number(e.point.x.toFixed(3)),
-                  Number(e.point.y.toFixed(3)),
-                  Number(e.point.z.toFixed(3)),
-                ],
-              });
-            }}
-            onPointerOut={(e) => {
-              e.stopPropagation();
-              onHoverTelemetry?.(null);
-            }}
-            onClick={(e) => onFireDrill(e, podId)}
-          />
-        );
-      })}
-    </group>
-  );
-};
+import { ComputeGridTopology3D } from './ComputeGridTopology3D.js';

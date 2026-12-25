@@ -3,7 +3,7 @@
   "default_theme": "modern_blueprint",
   "min_desktop_viewport_px": 1280,
   "s1_market_space": {
-    "template_id": "city_tier_density_terrain_3d",
+    "template_id": "compute_grid_topology_3d",
     "template_params": {
       "max_instanced_count": 14000,
       "primary_scale_label": "10^6 m 阿里云智算并网 × 中国电商 GMV × 跨境出海三维空间",
@@ -63,12 +63,12 @@
       },
       {
         "visual_prop": "china_gmv_active",
-        "dsl_expression": "c_china_ecom_gmv * 10",
+        "dsl_expression": "c_china_ecom_gmv * 1",
         "unit_display": "千亿GMV"
       },
       {
         "visual_prop": "china_gmv_ceiling",
-        "dsl_expression": "d_china_gmv_ceiling_trillion * 10",
+        "dsl_expression": "d_china_gmv_ceiling_trillion * 1",
         "unit_display": "千亿GMV"
       },
       {
@@ -414,8 +414,17 @@
     ]
   },
   "s3_peer_arena": {
-    "template_id": "store_format_chessboard_1to1_3d",
+    "template_id": "compute_campus_arena_1to1_3d",
     "metric_ruler_unit": "sqm",
+    "arena_labels": {
+      "ruler_badge_label": "智算模组 ㎡",
+      "subject_model_heading": "本标的主力架构 / 模组",
+      "ratio_kpi_heading": "全栈自建与绿电液冷比",
+      "negative_benchmark_badge": "重资产低毛利反例",
+      "capacity_bar_label": "智算并网规模",
+      "unit_economics_bar_label": "单 MW 年化产值",
+      "ratio_short_label": "全栈自建"
+    },
     "peers": [
       {
         "id": "peer_alibaba_baba",
@@ -665,6 +674,7 @@
       {
         "capsule_id": "cap_ai_compute_cluster",
         "title": "阿里云 100MW 液冷 AI 智算集群 2.5D 爆炸剖面",
+        "tab_label": "阿里云 100MW 智算集群",
         "subtitle": "拆解绿电储能供电、高密液冷 GPU 机柜折旧与通义 MaaS 调度网关年化成本",
         "cost_display_unit": "亿元",
         "master_exploded_sheet_asset": "assets/alibaba-baba/cap_ai_compute_cluster_exploded_master.png",
@@ -805,6 +815,7 @@
       {
         "capsule_id": "cap_ecom_cmr_funnel",
         "title": "百元淘天电商 GMV → CMR 货币化漏斗 2.5D 剖面",
+        "tab_label": "百元淘天 GMV→CMR 漏斗",
         "subtitle": "拆解全站推广广告与 0.6% 软件费（4.25 元）扣除算力风控与闪购补贴后的净留存",
         "cost_display_unit": "元",
         "master_exploded_sheet_asset": "assets/alibaba-baba/cap_ecom_cmr_funnel_exploded_master.png",

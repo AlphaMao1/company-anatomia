@@ -26,6 +26,81 @@ import {
 export { formatS6PartCostLabel, resolveS6CapsuleUnitSuffix };
 export type { S6UnitCostSuffix };
 
+function measureVisualUnits(text: string): number {
+  let u = 0;
+  for (let i = 0; i < text.length; i++) {
+    u += text.charCodeAt(i) > 0x2e80 ? 1.0 : 0.56;
+  }
+  return u;
+}
+
+function formatCapsuleTabLabel(
+  cap: { readonly title: string; readonly tab_label?: string },
+  totalCapsules: number,
+): string {
+  if (cap.tab_label && cap.tab_label.trim().length > 0) {
+    return cap.tab_label.trim();
+  }
+  const cleaned = cap.title
+    .replace(/\s*2\.5D\s*(?:轴测)?(?:爆炸)?剖面$/i, '')
+    .replace(/\s*(?:物理与价值链)?(?:分层)?(?:轴测)?(?:爆炸)?剖面$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const maxUnits = totalCapsules >= 4 ? 9.4 : totalCapsules === 3 ? 13.0 : 19.5;
+  if (measureVisualUnits(cleaned) <= maxUnits) {
+    return cleaned;
+  }
+
+  // Prefer keeping the first semantic clause before "/" or "vs" when it fits cleanly
+  const primaryClause = cleaned.split(/\s*(?:\/|vs)\s*/i)[0]?.trim() ?? '';
+  if (
+    primaryClause.length > 0 &&
+    measureVisualUnits(primaryClause) >= 4.0 &&
+    measureVisualUnits(primaryClause) <= maxUnits
+  ) {
+    return primaryClause;
+  }
+
+  // Token-aware trim so ASCII words/numbers (e.g. "Starlink", "100MW") are never split mid-token
+  const tokens = cleaned.match(/[A-Za-z0-9./+\-]+|\s+|./gu) ?? [];
+  let acc = '';
+  let accUnits = 0;
+  for (const tk of tokens) {
+    const tu = measureVisualUnits(tk);
+    if (accUnits + tu > maxUnits) {
+      break;
+    }
+    acc += tk;
+    accUnits += tu;
+  }
+  return acc.trim() || cleaned.slice(0, 10);
+}
+
+function formatS6SummaryMetricTitle(
+  nodeLabel: string | undefined,
+  unitDisplay: string | undefined,
+  fallbackProp: string,
+): string {
+  const unitClean = (unitDisplay ?? '').trim();
+  if (!nodeLabel) {
+    return unitClean || fallbackProp;
+  }
+  if (!unitClean) {
+    return nodeLabel;
+  }
+  const trailingParen = /[（(]([^（）()]+)[）)]\s*$/.exec(nodeLabel);
+  if (trailingParen) {
+    const existing = trailingParen[1]!.trim();
+    const chosen =
+      existing === unitClean || existing.includes(unitClean)
+        ? existing
+        : unitClean;
+    return nodeLabel.replace(/\s*[（(][^（）()]+[）)]\s*$/, ` (${chosen})`);
+  }
+  return `${nodeLabel} (${unitClean})`;
+}
+
 export const S6UnitModelStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
@@ -201,10 +276,11 @@ export const S6UnitModelStage: React.FC = () => {
                 data-testid={`s6-capsule-tab-${cap.capsule_id}`}
                 className={`cmd-btn ${active ? 'active' : ''}`}
                 onClick={() => setActiveCapsuleId(cap.capsule_id)}
+                title={cap.title}
                 style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
               >
                 <Layers size={13} strokeWidth={1.5} />
-                <span>{cap.title.slice(0, 11)}</span>
+                <span>{formatCapsuleTabLabel(cap, s6.capsules.length)}</span>
               </button>
             );
           })}
@@ -295,9 +371,11 @@ export const S6UnitModelStage: React.FC = () => {
             {summaryEvaluated.map(({ metric, cell }) => {
               const formatted = formatTaggedCellText(cell, { decimals: 2 });
               const nodeLabel = compiledPack.pack.allNodes.get(metric.dsl_expression)?.label;
-              const shortTitle = nodeLabel
-                ? `${nodeLabel} (${metric.unit_display ?? ''})`
-                : (metric.unit_display ?? metric.visual_prop);
+              const shortTitle = formatS6SummaryMetricTitle(
+                nodeLabel,
+                metric.unit_display,
+                metric.visual_prop,
+              );
               return (
                 <div
                   key={metric.visual_prop}

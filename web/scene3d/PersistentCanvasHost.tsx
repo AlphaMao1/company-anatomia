@@ -7,6 +7,11 @@ import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
 import { THEME_PALETTES, ThemeId } from '../lib/colorTokens.js';
 import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
 import { formatFiniteNumber, formatMoneyInScale } from '../lib/formatters.js';
+import {
+  formatPeerCapacityValueText,
+  formatPeerUnitEconText,
+  resolveS3ArenaLabels,
+} from '../lib/s3ArenaLabels.js';
 import { useMediaMotion } from '../lib/hooks/useMediaMotion.js';
 import { S1MarketSpace3D } from './templates/S1MarketSpace3D.js';
 import { S2ValueChain3D, s2LocalToWorld } from './templates/S2ValueChain3D.js';
@@ -1397,11 +1402,17 @@ const SceneRaycastCatchAll: React.FC<{
           const ceilingVal = Math.max(1, s1Bindings?.[matchedZone.ceiling_visual_prop] ?? activeVal);
           const unitLbl = matchedZone.unit_label ?? '家';
           const penPct = ((activeVal / ceilingVal) * 100).toFixed(1);
+          const fmtNum = (v: number) => {
+            const r1 = Number(v.toFixed(1));
+            return Math.abs(v) >= 200 || Number.isInteger(r1)
+              ? Math.round(v).toLocaleString('en-US')
+              : r1.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+          };
           onHoverTelemetry({
             id: `s1_zone_${matchedZone.zone_id}`,
             title: matchedZone.title,
             subtitle: matchedZone.subtitle,
-            metricText: `在营 ${Math.round(activeVal).toLocaleString()} ${unitLbl} / SAM 上限 ${Math.round(ceilingVal).toLocaleString()} ${unitLbl}`,
+            metricText: `当前 ${fmtNum(activeVal)} ${unitLbl} / SAM 上限 ${fmtNum(ceilingVal)} ${unitLbl}`,
             badgeText: `渗透率 ${penPct}%`,
             targetLayer: 'S2',
             drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
@@ -1489,27 +1500,16 @@ const SceneRaycastCatchAll: React.FC<{
     if (layer === 'S3' && s3Spec && s3Spec.peers.length > 0) {
       const peer = resolveS3Nearest(pt, e.object);
       if (peer) {
-        const isRocket = s3Spec.metric_ruler_unit === 'm';
-        const capVal = peer.capacity_metric_value.value ?? 0;
-        const priceVal = peer.unit_price_or_cost_value.value ?? 0;
-        const capText = `${formatFiniteNumber(capVal, capVal >= 100 ? 0 : 1)} ${
-          peer.capacity_metric_value.unit === '1' ? '家门店' : peer.capacity_metric_value.unit
-        }`;
-        const priceText = peer.unit_price_or_cost_value.currency
-          ? formatMoneyInScale(
-              priceVal,
-              peer.unit_price_or_cost_value.scale,
-              peer.unit_price_or_cost_value.currency,
-              1,
-            )
-          : `$${formatFiniteNumber(priceVal, 0)}/${peer.unit_price_or_cost_value.unit.replace('USD/', '')}`;
+        const s3Labels = resolveS3ArenaLabels(s3Spec);
+        const capText = formatPeerCapacityValueText(peer, s3Spec, false);
+        const priceText = formatPeerUnitEconText(peer);
 
         onHoverTelemetry({
           id: peer.id,
           title: `${peer.company_name} · ${peer.product_or_format_name}`,
           subtitle: `1:1 比例尺 ${peer.physical_height_or_area_m}${s3Spec.metric_ruler_unit} × ${peer.physical_width_or_diameter_m}m`,
-          metricText: `${isRocket ? 'LEO 运力' : '全球规模'} ${capText} · ${isRocket ? '入轨成本' : '主力杯价'} ${priceText}`,
-          badgeText: `${isRocket ? '复用率' : '自产率'} ${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`,
+          metricText: `${s3Labels.capacityBarLabel} ${capText} · ${s3Labels.unitEconomicsBarLabel} ${priceText}`,
+          badgeText: `${s3Labels.ratioShortLabel} ${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`,
           targetLayer: 'S4',
           drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
           worldFocusPoint: pt,
@@ -1675,14 +1675,14 @@ const StageTelemetryOverlay: React.FC<{
 
     hostEl
       .querySelectorAll(
-        '[data-overlay-interactive="true"], .leader-callout-card, [data-testid^="s5-drilldown-"], [data-testid^="mixue-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="s3-pad-card-"], [data-testid="s3-loupe-dossier-card"]',
+        '[data-overlay-interactive="true"], .leader-callout-card, [data-testid^="s5-drilldown-"], [data-testid^="mixue-s1-plaque-"], [data-testid^="compute-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="compute-s3-plaque-"], [data-testid^="s3-pad-card-"], [data-testid="s3-loupe-dossier-card"]',
       )
       .forEach(pushNode);
 
-    // Also avoid ALL portal-rendered 3D scale legends, loupe headers, and plaques (Mixue & SpaceX & Company #3!)
+    // Also avoid ALL portal-rendered 3D scale legends, loupe headers, and plaques (Mixue & SpaceX & Alibaba & Company #3!)
     hostEl
       .querySelectorAll(
-        '[data-scene3d-portal-root="true"] div, [data-testid="s3-rocket-dom-overlay"] div, [data-testid="mixue-s3-dom-plaques"] div, [data-testid="mixue-s1-dom-plaques"] div',
+        '[data-scene3d-portal-root="true"] div, [data-testid="s3-rocket-dom-overlay"] div, [data-testid="mixue-s3-dom-plaques"] div, [data-testid="compute-s3-dom-plaques"] div, [data-testid="mixue-s1-dom-plaques"] div, [data-testid="compute-s1-dom-plaques"] div',
       )
       .forEach((node) => {
         if (

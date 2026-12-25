@@ -10,7 +10,12 @@ import { z } from 'zod';
 import { S1MarketSceneSchema, S3PeerArenaSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
-import { formatFiniteNumber, formatMoneyInScale } from '../../lib/formatters.js';
+import {
+  formatPeerCapacityValueText,
+  formatPeerUnitEconText,
+  isNegativeBenchmarkPeer,
+  resolveS3ArenaLabels,
+} from '../../lib/s3ArenaLabels.js';
 import {
   SPATIAL_DRILLDOWN_HINT_BY_LAYER,
   StageDrilldownRequest,
@@ -1454,6 +1459,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
     };
   }, [hoveredId]);
 
+  const labels = useMemo(() => resolveS3ArenaLabels(spec), [spec]);
+
   const placements: readonly StorePlacement[] = useMemo(() => {
     const gapU = 0.84;
     const raw = spec.peers.map((peer) => {
@@ -1469,7 +1476,7 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
         areaSqm,
         wU,
         dU,
-        isHeavyLoss: areaSqm >= 120,
+        isHeavyLoss: isNegativeBenchmarkPeer(peer, spec),
       };
     });
 
@@ -1484,7 +1491,7 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
       const czU = rearDatumZ + it.dU * 0.5;
       return { ...it, cxU, czU };
     });
-  }, [spec.peers]);
+  }, [spec]);
 
   const boardAssets = useMemo(() => {
     const plinthParts: THREE.BufferGeometry[] = [];
@@ -1595,19 +1602,14 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
 
   const emitStoreHover = (pl: StorePlacement) => {
     setHoveredId(pl.peer.id);
-    const capVal = pl.peer.capacity_metric_value.value ?? 0;
-    const priceVal = pl.peer.unit_price_or_cost_value.value ?? 0;
+    const capText = formatPeerCapacityValueText(pl.peer, spec, false);
+    const unitText = formatPeerUnitEconText(pl.peer);
     onHoverTelemetry?.({
       id: pl.peer.id,
       title: `${pl.peer.company_name} · ${pl.peer.product_or_format_name}`,
       subtitle: `1:1 比例尺 ${pl.areaSqm}㎡ (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`,
-      metricText: `全球 ${formatFiniteNumber(capVal, 0)} 家 · 主力杯单价 ${formatMoneyInScale(
-        priceVal,
-        pl.peer.unit_price_or_cost_value.scale,
-        pl.peer.unit_price_or_cost_value.currency,
-        1,
-      )}`,
-      badgeText: `自产率 ${Math.round(pl.peer.reusable_or_self_owned_ratio * 100)}%`,
+      metricText: `${labels.capacityBarLabel} ${capText} · ${labels.unitEconomicsBarLabel} ${unitText}`,
+      badgeText: `${labels.ratioShortLabel} ${Math.round(pl.peer.reusable_or_self_owned_ratio * 100)}%`,
       targetLayer: 'S4',
       drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
       worldFocusPoint: computeStoreWorldAnchor(pl),
@@ -1693,8 +1695,9 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
               ? palette.danger
               : palette.profit;
           const isHi = selectedPeerId === sp.peerId || hoveredId === sp.peerId;
-          const storesCount = Math.round(peer.capacity_metric_value.value ?? 0).toLocaleString();
-          const cupPrice = (peer.unit_price_or_cost_value.value ?? 0).toFixed(1);
+          const capCompact = formatPeerCapacityValueText(peer, spec, true);
+          const unitCompact = formatPeerUnitEconText(peer);
+          const negLabel = spec.arena_labels ? labels.negativeBenchmarkBadge : '重租亏损反例';
 
           return (
             <div
@@ -1755,7 +1758,7 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
                 className="tabular-nums-mono"
                 style={{ fontSize: 10, fontWeight: 600, color: 'var(--ink-secondary)' }}
               >
-                {widthM.toFixed(1)}×{depthM.toFixed(1)}m · ¥{cupPrice}
+                {widthM.toFixed(1)}×{depthM.toFixed(1)}m · {unitCompact}
               </div>
               <div
                 className="tabular-nums-mono"
@@ -1769,8 +1772,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
                 }}
               >
                 {isHeavyLoss
-                  ? `${storesCount}店 · 重租亏损反例`
-                  : `${storesCount}店 · 自产${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`}
+                  ? `${capCompact} · ${negLabel}`
+                  : `${capCompact} · ${labels.ratioShortLabel}${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`}
               </div>
             </div>
           );

@@ -13,6 +13,7 @@ import {
   scaleUnitLabel,
 } from '../lib/formatters.js';
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
+import { isNegativeBenchmarkPeer, resolveS3ArenaLabels } from '../lib/s3ArenaLabels.js';
 import { CellStateBadge } from '../components/common/EvidenceBadge.js';
 
 export const S4CompanyLedgerStage: React.FC = () => {
@@ -241,51 +242,52 @@ export const S4CompanyLedgerStage: React.FC = () => {
               gap: 6,
             }}
           >
-            {compiledPack.pack.scene.s3_peer_arena.peers.map((peer) => {
-              const s3Unit = compiledPack.pack.scene.s3_peer_arena.metric_ruler_unit;
-              const ratioPct = Math.round(peer.reusable_or_self_owned_ratio * 100);
-              const isRocket = s3Unit === 'm';
-              return (
-                <button
-                  key={peer.id}
-                  type="button"
-                  onClick={escapeBack}
-                  className="tabular-nums-mono"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '2px 7px',
-                    borderRadius: 'var(--radius-control)',
-                    border: `1px solid ${peer.is_subject_company ? 'var(--prussian)' : 'var(--border)'}`,
-                    backgroundColor: peer.is_subject_company
-                      ? 'var(--prussian-soft)'
-                      : 'var(--paper)',
-                    color: peer.is_subject_company ? 'var(--prussian)' : 'var(--ink-secondary)',
-                    fontSize: 11,
-                    fontWeight: peer.is_subject_company ? 700 : 500,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span>{peer.company_name}</span>
-                  <span>
-                    {peer.physical_height_or_area_m}
-                    {s3Unit}
-                  </span>
-                  <span
+            {(() => {
+              const s3Spec = compiledPack.pack.scene.s3_peer_arena;
+              const s3Labels = resolveS3ArenaLabels(s3Spec);
+              const s3Unit = s3Spec.metric_ruler_unit;
+              return s3Spec.peers.map((peer) => {
+                const ratioPct = Math.round(peer.reusable_or_self_owned_ratio * 100);
+                const isNeg = isNegativeBenchmarkPeer(peer, s3Spec);
+                return (
+                  <button
+                    key={peer.id}
+                    type="button"
+                    onClick={escapeBack}
+                    className="tabular-nums-mono"
                     style={{
-                      color:
-                        ratioPct === 0 || (!isRocket && peer.physical_height_or_area_m >= 120)
-                          ? 'var(--danger)'
-                          : 'var(--verdigris)',
-                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      padding: '2px 7px',
+                      borderRadius: 'var(--radius-control)',
+                      border: `1px solid ${peer.is_subject_company ? 'var(--prussian)' : 'var(--border)'}`,
+                      backgroundColor: peer.is_subject_company
+                        ? 'var(--prussian-soft)'
+                        : 'var(--paper)',
+                      color: peer.is_subject_company ? 'var(--prussian)' : 'var(--ink-secondary)',
+                      fontSize: 11,
+                      fontWeight: peer.is_subject_company ? 700 : 500,
+                      cursor: 'pointer',
                     }}
                   >
-                    {isRocket ? '复用' : '自产'} {ratioPct}%
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{peer.company_name}</span>
+                    <span>
+                      {peer.physical_height_or_area_m}
+                      {s3Unit}
+                    </span>
+                    <span
+                      style={{
+                        color: isNeg ? 'var(--danger)' : 'var(--verdigris)',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {s3Labels.ratioShortLabel} {ratioPct}%
+                    </span>
+                  </button>
+                );
+              });
+            })()}
           </div>
         </div>
       )}
@@ -1396,18 +1398,58 @@ export const BridgeWaterfallSvg: React.FC<{
               fill="var(--ink-secondary)"
               fontWeight={600}
             >
-              {b.label.length > 7 ? (
-                <>
-                  <tspan x={cx} dy={0}>
-                    {b.label.slice(0, 6)}
-                  </tspan>
-                  <tspan x={cx} dy={12}>
-                    {b.label.slice(6, 12)}
-                  </tspan>
-                </>
-              ) : (
-                b.label
-              )}
+              {(() => {
+                const maxUnits = Math.max(4.6, (stepX - 6) / 9.5);
+                const tokenUnits = (s: string) => {
+                  let u = 0;
+                  for (let k = 0; k < s.length; k++) {
+                    u += s.charCodeAt(k) > 0x2e80 ? 1.0 : 0.56;
+                  }
+                  return u;
+                };
+                if (tokenUnits(b.label) <= maxUnits) {
+                  return b.label;
+                }
+                const tokens = b.label.match(/[A-Za-z0-9.[\]+\-]+|\s+|./gu) ?? [];
+                let line1 = '';
+                let u1 = 0;
+                let idx = 0;
+                while (idx < tokens.length) {
+                  const tk = tokens[idx]!;
+                  const tu = tokenUnits(tk);
+                  if (u1 > 0 && u1 + tu > maxUnits) break;
+                  line1 += tk;
+                  u1 += tu;
+                  idx++;
+                }
+                let line2 = '';
+                let u2 = 0;
+                while (idx < tokens.length) {
+                  const tk = tokens[idx]!;
+                  const tu = tokenUnits(tk);
+                  if (u2 === 0 && /^\s+$/.test(tk)) {
+                    idx++;
+                    continue;
+                  }
+                  if (u2 > 0 && u2 + tu > maxUnits) break;
+                  line2 += tk;
+                  u2 += tu;
+                  idx++;
+                }
+                const l1 = line1.trim();
+                const l2 = line2.trim();
+                if (!l2) return l1;
+                return (
+                  <>
+                    <tspan x={cx} dy={0}>
+                      {l1}
+                    </tspan>
+                    <tspan x={cx} dy={12}>
+                      {l2}
+                    </tspan>
+                  </>
+                );
+              })()}
             </text>
           </g>
         );

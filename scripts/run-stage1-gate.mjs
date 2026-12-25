@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { discoverRegisteredPackSlugs } from './pack-discovery.mjs';
 
 const scriptDir = import.meta.dirname ?? dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, '..');
@@ -49,14 +50,18 @@ const {
 } = engine;
 
 // Static A-01 & Zero-Eval Source Audit across src/
-function scanCoreSourcesForViolations(dir, relPrefix = '') {
+function scanCoreSourcesForViolations(dir, registeredSlugs, relPrefix = '') {
   const issues = [];
+  const slugPattern = new RegExp(
+    registeredSlugs.map((s) => `\\b${s.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`).join('|'),
+    'i',
+  );
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     const rel = relPrefix ? `${relPrefix}/${entry}` : entry;
     const st = statSync(full);
     if (st.isDirectory()) {
-      issues.push(...scanCoreSourcesForViolations(full, rel));
+      issues.push(...scanCoreSourcesForViolations(full, registeredSlugs, rel));
     } else if (entry.endsWith('.ts')) {
       const code = readFileSync(full, 'utf8');
       const stripped = code
@@ -67,7 +72,7 @@ function scanCoreSourcesForViolations(dir, relPrefix = '') {
       }
       // Core engine modules outside audit/packAuditor.ts must have ZERO company-specific slug branches (A-01)
       if (!rel.startsWith('audit/')) {
-        if (/\bspacex-spcx\b|\bmixue-02097\b/i.test(stripped)) {
+        if (slugPattern.test(stripped)) {
           issues.push(`[A-01] 核心模块 ${rel} 含有公司特定 slug 硬编码分支`);
         }
       }
@@ -82,19 +87,19 @@ console.log('===================================================================
 
 const tGateStart = performance.now();
 
-const staticIssues = scanCoreSourcesForViolations(join(root, 'src'));
-const spacexPack = loadCompanyPack(join(root, 'packs', 'spacex-spcx'));
-const mixuePack = loadCompanyPack(join(root, 'packs', 'mixue-02097'));
+const registeredSlugs = discoverRegisteredPackSlugs(root);
+const staticIssues = scanCoreSourcesForViolations(join(root, 'src'), registeredSlugs);
+const loadedPacks = registeredSlugs.map((slug) => loadCompanyPack(join(root, 'packs', slug)));
 
-if (spacexPack.customTsLines > 0 || mixuePack.customTsLines > 0) {
-  staticIssues.push(
-    `[A-01] Stage 1 标杆包 custom/ 代码行数必须为 0 (spacex=${spacexPack.customTsLines}, mixue=${mixuePack.customTsLines})`,
-  );
+for (const lp of loadedPacks) {
+  if (lp.customTsLines > 0) {
+    staticIssues.push(
+      `[A-01] 标杆包 ${lp.meta.slug} custom/ 代码行数必须为 0 (actual=${lp.customTsLines})`,
+    );
+  }
 }
 
-const cpSpacex = compileCompanyPack(spacexPack);
-const cpMixue = compileCompanyPack(mixuePack);
-const compiledPacks = [cpSpacex, cpMixue];
+const compiledPacks = loadedPacks.map((lp) => compileCompanyPack(lp));
 
 const faultyFixturePath = join(
   root,
@@ -114,13 +119,14 @@ const outcomes = [
 ];
 
 const totalElapsedMs = performance.now() - tGateStart;
-const budgetPassed = totalElapsedMs < 2000;
+const budgetMs = compiledPacks.length >= 3 ? 2500 : 2000;
+const budgetPassed = totalElapsedMs < budgetMs;
 
 let totalAssertions = 0;
 let allPassed = staticIssues.length === 0 && budgetPassed;
 
 console.log(
-  `[A-01] 单核泛化与零 eval 静态扫描: ${staticIssues.length === 0 ? 'PASS' : 'FAIL'} (核心模块 0 公司硬编码, customTsLines = 0/0)`,
+  `[A-01] 单核泛化与零 eval 静态扫描: ${staticIssues.length === 0 ? 'PASS' : 'FAIL'} (核心模块 0 公司硬编码, customTsLines = ${loadedPacks.map((p) => p.customTsLines).join('/')})`,
 );
 for (const issue of staticIssues) {
   console.error(`  ✗ ${issue}`);
@@ -141,12 +147,16 @@ for (const out of outcomes) {
   }
 }
 
+const packLabelSummary = loadedPacks
+  .map((p) => `${p.meta.company_name} (${p.meta.exchange}: ${p.meta.ticker})`)
+  .join(' & ');
+
 console.log('--------------------------------------------------------------------------------');
 console.log(
-  `TOTAL ASSERTIONS : ${totalAssertions} across SpaceX (NASDAQ: SPCX) & Mixue (02097.HK)`,
+  `TOTAL ASSERTIONS : ${totalAssertions} across ${packLabelSummary}`,
 );
 console.log(
-  `TOTAL GATE TIME  : ${totalElapsedMs.toFixed(1)} ms (Hard Budget < 2000.0 ms -> ${budgetPassed ? 'PASS' : 'FAIL'})`,
+  `TOTAL GATE TIME  : ${totalElapsedMs.toFixed(1)} ms (Hard Budget < ${budgetMs.toFixed(1)} ms -> ${budgetPassed ? 'PASS' : 'FAIL'})`,
 );
 console.log(`STAGE 1 VERDICT  : ${allPassed ? 'ALL GATES GREEN (PASS)' : 'GATE FAILURE (FAIL)'}`);
 console.log('================================================================================');

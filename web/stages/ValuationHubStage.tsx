@@ -25,6 +25,18 @@ import { CellStateBadge } from '../components/common/EvidenceBadge.js';
 import { CausalDagExplorerView } from '../components/common/CausalDagModal.js';
 import { BridgeWaterfallSvg } from './S4CompanyLedgerStage.js';
 
+function formatJointWaterfallFactorLabel(raw: string): string {
+  const cleaned = raw
+    .replace(/[“”"「」『』]/g, '')
+    .replace(
+      /^[0-9,]+(?:\.[0-9]+)?\s*(?:万亿|千亿|百亿|亿|万|\$[BM])?\s*(?=[\u4e00-\u9fffA-Za-z])/u,
+      '',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || raw.trim();
+}
+
 export const ValuationHubStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
@@ -284,7 +296,7 @@ export const ValuationHubStage: React.FC = () => {
                         ? '耦合交互项'
                         : b.kind === 'expected_total'
                           ? '期望E[V]'
-                          : b.label.slice(0, 6),
+                          : formatJointWaterfallFactorLabel(b.label),
                   val: b.valuePerShare,
                   from: b.runningFrom,
                   to: b.runningTo,
@@ -399,22 +411,35 @@ export const ValuationHubStage: React.FC = () => {
                   <ChevronRight size={14} strokeWidth={1.5} />
                 )}
                 <span>
-                  {fadeExpanded
-                    ? `收起 ${sotp.fadeYears} 年衰减稳态期明细列`
-                    : `展开 2031E–${2030 + sotp.fadeYears}E (${sotp.fadeYears}年) 衰减稳态期明细列`}
+                  {(() => {
+                    const fadeRows = sotp.segments[0]?.fadeSchedule ?? [];
+                    const firstFade = fadeRows[0]?.periodLabel ?? '衰减第1年';
+                    const lastFade = fadeRows[fadeRows.length - 1]?.periodLabel ?? `衰减第${sotp.fadeYears}年`;
+                    return fadeExpanded
+                      ? `收起 ${sotp.fadeYears} 年衰减稳态期明细列`
+                      : `展开 ${firstFade}–${lastFade} (${sotp.fadeYears}年) 衰减稳态期明细列`;
+                  })()}
                 </span>
               </button>
             </div>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table className="ledger-table">
+            <div style={{ overflowX: 'auto' }} data-testid="sotp-segment-table-scroll">
+              <table className="ledger-table ledger-table-sotp">
                 <thead>
                   <tr>
-                    <th>业务分部 (SOTP)</th>
+                    <th style={{ minWidth: 112 }}>业务分部 (SOTP)</th>
                     <th className="num">分部 WACC</th>
-                    <th className="num">永续 g (≤WACC−1pp)</th>
+                    <th className="num" title="永续增长率 g (≤ WACC − 1pp)">
+                      永续 g
+                      <br />
+                      <span style={{ fontSize: 10, fontWeight: 500 }}>(≤WACC−1pp)</span>
+                    </th>
                     <th className="num">PV(显式期)</th>
-                    <th className="num">PV({sotp.fadeYears}年衰减期)</th>
+                    <th className="num">
+                      PV({sotp.fadeYears}年
+                      <br />
+                      衰减期)
+                    </th>
                     <th className="num">PV(终值)</th>
                     <th className="num">分部 EV 合计</th>
                     <th className="num">终值占分部 EV</th>

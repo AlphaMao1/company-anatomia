@@ -13,7 +13,12 @@ import {
   SeamCollector,
 } from '../cad/aerospaceCad.js';
 import { MixueStoreChessboard3D } from './mixueUrbanAndRetail3D.js';
-import { formatFiniteNumber, formatMoneyInScale } from '../../lib/formatters.js';
+import { ComputeCampusArena3D } from './ComputeCampusArena3D.js';
+import {
+  formatPeerCapacityValueText,
+  formatPeerUnitEconText,
+  resolveS3ArenaLabels,
+} from '../../lib/s3ArenaLabels.js';
 import {
   SPATIAL_DRILLDOWN_HINT_BY_LAYER,
   StageDrilldownRequest,
@@ -35,30 +40,19 @@ export interface S3PeerArena3DProps {
 
 function buildPeerTelemetry(
   peer: S3SceneSpec['peers'][number],
-  rulerUnit: string,
+  spec: S3SceneSpec,
   worldFocusPoint: readonly [number, number, number],
 ): StageHoverTelemetry {
-  const isRocket = rulerUnit === 'm';
-  const capVal = peer.capacity_metric_value.value ?? 0;
-  const priceVal = peer.unit_price_or_cost_value.value ?? 0;
-  const capText = `${formatFiniteNumber(capVal, capVal >= 100 ? 0 : 1)} ${
-    peer.capacity_metric_value.unit === '1' ? '家门店' : peer.capacity_metric_value.unit
-  }`;
-  const priceText = peer.unit_price_or_cost_value.currency
-    ? formatMoneyInScale(
-        priceVal,
-        peer.unit_price_or_cost_value.scale,
-        peer.unit_price_or_cost_value.currency,
-        1,
-      )
-    : `$${formatFiniteNumber(priceVal, 0)}/${peer.unit_price_or_cost_value.unit.replace('USD/', '')}`;
+  const labels = resolveS3ArenaLabels(spec);
+  const capText = formatPeerCapacityValueText(peer, spec, false);
+  const priceText = formatPeerUnitEconText(peer);
 
   return {
     id: peer.id,
     title: `${peer.company_name} · ${peer.product_or_format_name}`,
-    subtitle: `1:1 比例尺 ${peer.physical_height_or_area_m}${rulerUnit} × ${peer.physical_width_or_diameter_m}m`,
-    metricText: `${isRocket ? 'LEO 运力' : '全球规模'} ${capText} · ${isRocket ? '入轨成本' : '主力杯价'} ${priceText}`,
-    badgeText: `${isRocket ? '复用率' : '自产率'} ${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`,
+    subtitle: `1:1 比例尺 ${peer.physical_height_or_area_m}${spec.metric_ruler_unit} × ${peer.physical_width_or_diameter_m}m`,
+    metricText: `${labels.capacityBarLabel} ${capText} · ${labels.unitEconomicsBarLabel} ${priceText}`,
+    badgeText: `${labels.ratioShortLabel} ${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`,
     targetLayer: 'S4',
     drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
     worldFocusPoint,
@@ -110,6 +104,9 @@ function useS3StageDomOverlay(
 export const S3PeerArena3D: React.FC<S3PeerArena3DProps> = (props) => {
   if (props.spec.template_id === 'metric_scale_lineup_1to1_3d') {
     return <MetricRocketLineupScene {...props} />;
+  }
+  if (props.spec.template_id === 'compute_campus_arena_1to1_3d') {
+    return <ComputeCampusArena3D {...props} />;
   }
   return <MixueStoreChessboard3D {...props} />;
 };
@@ -544,7 +541,7 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
         accentColor,
         emitHover: () => {
           setHoveredPeerId(peer.id);
-          onHoverTelemetry?.(buildPeerTelemetry(peer, spec.metric_ruler_unit, rocketWorldFocus));
+          onHoverTelemetry?.(buildPeerTelemetry(peer, spec, rocketWorldFocus));
           if (typeof document !== 'undefined') document.body.style.cursor = 'pointer';
         },
         clearHover: () => {
@@ -572,7 +569,7 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     xStart,
     spacingX,
     palette,
-    spec.metric_ruler_unit,
+    spec,
     onHoverTelemetry,
     shouldSuppressClick,
     onDrilldown,

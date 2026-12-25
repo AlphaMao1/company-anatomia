@@ -26,11 +26,14 @@ import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { spawn, execSync } from 'node:child_process';
+import { resolveCliPort, resolveTargetPacks } from './pack-discovery.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
+const cliArgs = process.argv.slice(2);
+const { targetPacks: COMPANIES } = resolveTargetPacks(cliArgs, process.env, repoRoot);
 
-const PREVIEW_PORT = Number(process.env.ANATOMIA_DRILL_PORT || process.env.ANATOMIA_PORT || 4181);
+const PREVIEW_PORT = resolveCliPort(cliArgs, process.env, ['ANATOMIA_DRILL_PORT', 'ANATOMIA_PORT'], 4181);
 const DEBUG_PORT = Number(process.env.ANATOMIA_DRILL_CDP_PORT || 9253);
 const SCREENSHOT_OUT = process.env.ANATOMIA_SCREENSHOT_PATH || '';
 
@@ -544,16 +547,17 @@ async function main() {
 
     // ------------------------------------------------------------------------
     // PART A: `turntable-reset-btn` Reachability & Reset across ALL 4 3D Layers
-    //         x ALL 3 Acceptance Widths (1280, 1440, 1920) x BOTH companies (MAJ-1)
+    //         x ALL 3 Acceptance Widths (1280, 1440, 1920) x ALL target packs (MAJ-1)
     // ------------------------------------------------------------------------
     let resetCombosPassed = 0;
+    const totalResetCombos = 3 * COMPANIES.length * 4;
     for (const [vpW, vpH] of [
       [1280, 800],
       [1440, 900],
       [1920, 1080],
     ]) {
       await cdp.setViewport(vpW, vpH);
-      for (const slug of ['spacex-spcx', 'mixue-02097']) {
+      for (const slug of COMPANIES) {
         for (const layer of ['S1', 'S2', 'S3', 'S5']) {
           await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(slug)}); window.__anatomia.setLayer(${JSON.stringify(layer)});`);
           await sleep(240);
@@ -595,13 +599,14 @@ async function main() {
         }
       }
     }
-    logs.push(`  [MAJ-1] turntable-reset-btn reachability & click reset: ${resetCombosPassed}/24 combinations PASS (1280/1440/1920 x S1/S2/S3/S5)`);
+    logs.push(`  [MAJ-1] turntable-reset-btn reachability & click reset: ${resetCombosPassed}/${totalResetCombos} combinations PASS (1280/1440/1920 x S1/S2/S3/S5)`);
 
     // Restore 1440x900 for deep interaction, motion, specificity & drilldown checks
     await cdp.setViewport(1440, 900);
 
     // Double-click empty 3D canvas resets turntable azimuth -> 0
-    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('spacex-spcx'); window.__anatomia.setLayer('S2');`);
+    const dblSlug = COMPANIES[0] || 'spacex-spcx';
+    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(dblSlug)}); window.__anatomia.setLayer('S2');`);
     await sleep(280);
     const emptyCanvasPt = await cdp.eval(`(() => {
       const r = document.querySelector('canvas[data-webgl-host]').getBoundingClientRect();
@@ -664,7 +669,7 @@ async function main() {
     // PART B: Hover Specificity Grid (MAJ-4), Real Push-In Motion, Cooldown,
     //         Mid-Push Esc, Full Drilldown Chain & Reverse Esc Stack
     // ------------------------------------------------------------------------
-    for (const slug of ['spacex-spcx', 'mixue-02097']) {
+    for (const slug of COMPANIES) {
       // Hover specificity grid across all 4 3D layers
       for (const layer of ['S1', 'S2', 'S3', 'S5']) {
         await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(slug)}); window.__anatomia.setLayer(${JSON.stringify(layer)});`);
@@ -687,14 +692,14 @@ async function main() {
         continue;
       }
 
-      let s1PlaqueLeftBefore = null;
-      if (slug === 'mixue-02097') {
-        s1PlaqueLeftBefore = await cdp.eval(
-          `document.querySelector('[data-testid="mixue-s1-plaque-tier3_township"]')?.getBoundingClientRect()?.left ?? null`,
-        );
-      }
+      const s1PlaqueInfoBefore = await cdp.eval(`(() => {
+        const el = document.querySelector('[data-testid="mixue-s1-plaque-tier3_township"]') ||
+                   document.querySelector('[data-testid^="compute-s1-plaque-"]');
+        if (!el) return null;
+        return { testId: el.getAttribute('data-testid'), left: el.getBoundingClientRect().left };
+      })()`);
 
-      // Drag 102px over 3D model: orbits turntable, tracks Mixue S1 plaque, does NOT drill
+      // Drag 102px over 3D model: orbits turntable, tracks S1 projected plaque, does NOT drill
       await cdp.dragMouse(s1Hit.x, s1Hit.y, s1Hit.x + 96, s1Hit.y - 34, 10);
       await sleep(220);
       const afterDrag = await cdp.eval(`(() => {
@@ -702,7 +707,8 @@ async function main() {
         const host = document.querySelector('[data-testid="persistent-3d-stage"]');
         const resetBtn = document.querySelector('[data-testid="turntable-reset-btn"]');
         const r = resetBtn ? resetBtn.getBoundingClientRect() : null;
-        const pLeft = document.querySelector('[data-testid="mixue-s1-plaque-tier3_township"]')?.getBoundingClientRect()?.left ?? null;
+        const pId = ${JSON.stringify(s1PlaqueInfoBefore?.testId ?? null)};
+        const pLeft = pId ? (document.querySelector('[data-testid="' + pId + '"]')?.getBoundingClientRect()?.left ?? null) : null;
         return {
           layer: st.activeLayer,
           azDeg: Number(host?.getAttribute('data-turntable-azimuth-deg') || '0'),
@@ -714,12 +720,11 @@ async function main() {
         failures.push(`[${slug}] S1 drag-turntable check failed: ${JSON.stringify(afterDrag)}`);
       }
       if (
-        slug === 'mixue-02097' &&
-        (s1PlaqueLeftBefore === null ||
-          afterDrag.plaqueLeft === null ||
-          Math.abs(afterDrag.plaqueLeft - s1PlaqueLeftBefore) < 4)
+        s1PlaqueInfoBefore !== null &&
+        (afterDrag.plaqueLeft === null ||
+          Math.abs(afterDrag.plaqueLeft - s1PlaqueInfoBefore.left) < 4)
       ) {
-        failures.push(`[mixue-02097] Mixue S1 plaque failed turntable tracking (${s1PlaqueLeftBefore} -> ${afterDrag.plaqueLeft})`);
+        failures.push(`[${slug}] S1 plaque ${s1PlaqueInfoBefore.testId} failed turntable tracking (${s1PlaqueInfoBefore.left} -> ${afterDrag.plaqueLeft})`);
       }
       if (afterDrag.resetCenter) {
         await cdp.clickMouse(afterDrag.resetCenter[0], afterDrag.resetCenter[1]);
@@ -967,7 +972,7 @@ async function main() {
       console.error('[FAIL]\n' + failures.join('\n'));
       process.exitCode = 1;
     } else {
-      console.log('[PASS] Hardened Spatial Drilldown, Real Motion, Hover Specificity & 24-Combo Reset Pill Gate GREEN.');
+      console.log(`[PASS] Hardened Spatial Drilldown, Real Motion, Hover Specificity & ${totalResetCombos}-Combo Reset Pill Gate GREEN (${COMPANIES.join(', ')}).`);
     }
   } finally {
     try {

@@ -182,11 +182,13 @@
     padding: 0 3px;
   }
 
-  /* Keep narrow 1280px S3 store plaques zero-truncated without touching template files (A-21) */
-  [data-testid^="mixue-s3-plaque-"] {
+  /* Keep narrow 1280px S3 store/campus plaques zero-truncated without touching template files (A-21) */
+  [data-testid^="mixue-s3-plaque-"],
+  [data-testid^="compute-s3-plaque-"] {
     padding: 4px 5px !important;
   }
-  [data-testid^="mixue-s3-plaque-"] > div {
+  [data-testid^="mixue-s3-plaque-"] > div,
+  [data-testid^="compute-s3-plaque-"] > div {
     font-size: 9px !important;
     white-space: normal !important;
     overflow: visible !important;
@@ -354,6 +356,31 @@
   border-bottom: 1px solid var(--border);
   color: var(--ink);
   vertical-align: middle;
+}
+
+.ledger-table.ledger-table-sotp {
+  font-size: 11.5px;
+}
+
+.ledger-table.ledger-table-sotp th {
+  padding: 6px 6px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.ledger-table.ledger-table-sotp td {
+  padding: 6px 6px;
+}
+
+@media (max-width: 1460px) {
+  .ledger-table.ledger-table-sotp {
+    font-size: 11px;
+  }
+
+  .ledger-table.ledger-table-sotp th,
+  .ledger-table.ledger-table-sotp td {
+    padding: 5px 5px;
+  }
 }
 
 .ledger-table tr.clickable-row {

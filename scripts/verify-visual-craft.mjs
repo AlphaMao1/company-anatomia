@@ -21,17 +21,26 @@ import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { spawn, execSync } from 'node:child_process';
+import {
+  extractPositionalArgs,
+  getHistoricalPeriodsForPack,
+  isHistoricalSegmentProfitDisclosed,
+  resolveCliPort,
+  resolveTargetPacks,
+} from './pack-discovery.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
+const cliArgs = process.argv.slice(2);
+const positionalArgs = extractPositionalArgs(cliArgs);
 
-const DEFAULT_PORT = Number(process.env.ANATOMIA_VISUAL_PORT || process.env.ANATOMIA_PORT || 4189);
+const DEFAULT_PORT = resolveCliPort(cliArgs, process.env, ['ANATOMIA_VISUAL_PORT', 'ANATOMIA_PORT'], 4189);
 const DEBUG_PORT = Number(process.env.ANATOMIA_VISUAL_CDP_PORT || 9255);
-const BASE_URL = process.argv[2] || `http://127.0.0.1:${DEFAULT_PORT}/`;
+const BASE_URL = positionalArgs[0] || `http://127.0.0.1:${DEFAULT_PORT}/`;
 const OUT_DIR =
-  process.argv[3] || path.resolve(repoRoot, 'dist-test', 'visual-craft-gate');
+  positionalArgs[1] || path.resolve(repoRoot, 'dist-test', 'visual-craft-gate');
 
-const COMPANIES = ['spacex-spcx', 'mixue-02097'];
+const { targetPacks: COMPANIES } = resolveTargetPacks(cliArgs, process.env, repoRoot);
 const THEMES = ['studio', 'codex'];
 const VIEWPORTS = [
   [1280, 800],
@@ -219,7 +228,7 @@ const AUDIT_DOM_FN = `(slug, layer) => {
     const t = (el.textContent || '').trim();
     if (!t) continue;
     const s = getComputedStyle(el);
-    const inOverlayOrKpi = Boolean(el.closest('.leader-callout-card, .hero-kpi-buoy, [data-testid^="s3-pad-card-"], [data-testid="s3-loupe-dossier-card"], [data-testid^="mixue-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="s5-drilldown-"], .top-cmd-title'));
+    const inOverlayOrKpi = Boolean(el.closest('.leader-callout-card, .hero-kpi-buoy, [data-testid^="s3-pad-card-"], [data-testid="s3-loupe-dossier-card"], [data-testid^="mixue-s1-plaque-"], [data-testid^="compute-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="compute-s3-plaque-"], [data-testid^="s5-drilldown-"], .top-cmd-title'));
     const clipsHoriz = s.overflow === 'hidden' || s.textOverflow === 'ellipsis' || s.overflowX === 'hidden';
     if (el.scrollWidth > el.clientWidth + 2 && (clipsHoriz || inOverlayOrKpi)) {
       const r = el.getBoundingClientRect();
@@ -454,7 +463,7 @@ async function main() {
       await cdp.setViewport(vpW, vpH);
 
       for (const slug of COMPANIES) {
-        const prefix = slug.startsWith('spacex') ? 'spacex' : 'mixue';
+        const prefix = slug.split('-')[0] || slug;
         for (const theme of THEMES) {
           await cdp.eval(`
             window.__anatomia.resetAll();
@@ -470,10 +479,10 @@ async function main() {
               if (sc) sc.scrollTop = 0;
             })()`);
             await sleep(layer === 'S4' || layer === 'VALUATION' ? 260 : 420);
-            if (slug === 'mixue-02097' && layer === 'S1') {
-              // Ensure Mixue S1 DOM plaques finished first R3F useFrame projection under SwiftShader
+            if (layer === 'S1' && slug !== 'spacex-spcx') {
+              // Ensure S1 projected DOM plaques finished first R3F useFrame projection under SwiftShader
               for (let w = 0; w < 10; w++) {
-                const ready = await cdp.eval(`document.querySelectorAll('[data-testid^="mixue-s1-plaque-"]').length >= 3`);
+                const ready = await cdp.eval(`document.querySelectorAll('[data-testid^="mixue-s1-plaque-"], [data-testid^="compute-s1-plaque-"]').length >= 2`);
                 if (ready) break;
                 await sleep(100);
               }
@@ -646,8 +655,9 @@ async function main() {
     // ------------------------------------------------------------------------
     // 4. S2 Bit-Identical Screenshot Determinism across Two Loads (A-22, MIN-1)
     // ------------------------------------------------------------------------
+    const detSlug = COMPANIES[0] || 'spacex-spcx';
     await cdp.setViewport(1440, 900);
-    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('spacex-spcx'); window.__anatomia.setTheme('studio'); window.__anatomia.setLayer('S2');`);
+    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(detSlug)}); window.__anatomia.setTheme('studio'); window.__anatomia.setLayer('S2');`);
     await sleep(500);
     const detUrl = await cdp.eval('location.href');
     await cdp.send('Page.navigate', { url: detUrl });
@@ -657,27 +667,27 @@ async function main() {
     await sleep(1400);
     const pngB = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data;
     const detMatch = pngA === pngB;
-    report.determinism = { detUrl, identical: detMatch, lenA: pngA.length, lenB: pngB.length };
+    report.determinism = { detSlug, detUrl, identical: detMatch, lenA: pngA.length, lenB: pngB.length };
     if (!detMatch) {
-      failures.push(`[MIN-1/A-22] S2 pixel determinism failed across two loads (lenA=${pngA.length} vs lenB=${pngB.length})`);
+      failures.push(`[MIN-1/A-22] S2 pixel determinism failed across two loads (${detSlug}: lenA=${pngA.length} vs lenB=${pngB.length})`);
     }
 
     // ------------------------------------------------------------------------
-    // 5. Stage 3 S4 Historical Period Scan: FY23A, FY24A, FY25A (plus Mixue FY22A)
-    //    Verifies audited Form 424B4 / HKEX 2025AR historical S4 Sankey & Segment Waterfall
-    //    render with 0 NaN, 0 SVG collisions, minFontPx >= 11px, balanceErrorPx <= 0.5px, reconciled waterfall
+    // 5. Stage 3 S4 Historical Period Scan across all target packs (derived dynamically from meta.json)
+    //    Verifies audited historical S4 Sankey & Segment Waterfall render with
+    //    0 NaN, 0 SVG collisions, minFontPx >= 11px, balanceErrorPx <= 0.5px, reconciled waterfall
     // ------------------------------------------------------------------------
-    const S4_HISTORICAL_TARGETS = [
-      { slug: 'spacex-spcx', periods: ['FY23A', 'FY24A', 'FY25A'] },
-      { slug: 'mixue-02097', periods: ['FY22A', 'FY23A', 'FY24A', 'FY25A'] },
-    ];
+    const S4_HISTORICAL_TARGETS = COMPANIES.map((slug) => ({
+      slug,
+      periods: getHistoricalPeriodsForPack(repoRoot, slug),
+    }));
     for (const [vpW, vpH] of [
       [1440, 900],
       [1280, 800],
     ]) {
       await cdp.setViewport(vpW, vpH);
       for (const { slug, periods } of S4_HISTORICAL_TARGETS) {
-        const prefix = slug.startsWith('spacex') ? 'spacex' : 'mixue';
+        const prefix = slug.split('-')[0] || slug;
         await cdp.eval(`
           window.__anatomia.resetAll();
           window.__anatomia.setCompany(${JSON.stringify(slug)});
@@ -717,11 +727,22 @@ async function main() {
             if (audit.sankeyAudit.svgCollisions.length > 0) {
               failures.push(`${histKey}: S4 Sankey SVG text collisions: ${JSON.stringify(audit.sankeyAudit.svgCollisions)}`);
             }
-            if (audit.sankeyAudit.waterfallStatus !== 'reconciled') {
-              failures.push(`${histKey}: S4 Segment Waterfall status=${audit.sankeyAudit.waterfallStatus} !== reconciled`);
+            const expectDisclosed = isHistoricalSegmentProfitDisclosed(repoRoot, slug, pid);
+            const expectedWaterfallStatus = expectDisclosed ? 'reconciled' : 'undisclosed';
+            if (audit.sankeyAudit.waterfallStatus !== expectedWaterfallStatus) {
+              failures.push(
+                `${histKey}: S4 Segment Waterfall status=${audit.sankeyAudit.waterfallStatus} !== ${expectedWaterfallStatus}`,
+              );
             }
-            if (audit.sankeyAudit.undisclosedCount !== 0) {
-              failures.push(`${histKey}: S4 undisclosedSegmentPlaceholders=${audit.sankeyAudit.undisclosedCount} !== 0`);
+            if (expectDisclosed && audit.sankeyAudit.undisclosedCount !== 0) {
+              failures.push(
+                `${histKey}: S4 undisclosedSegmentPlaceholders=${audit.sankeyAudit.undisclosedCount} !== 0`,
+              );
+            }
+            if (!expectDisclosed && audit.sankeyAudit.undisclosedCount < 1) {
+              failures.push(
+                `${histKey}: S4 undisclosed historical period must emit explicit undisclosedSegmentPlaceholders >= 1`,
+              );
             }
           }
         }
