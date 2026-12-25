@@ -375,12 +375,12 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     const W = Math.max(480, size.width);
     const H = Math.max(360, size.height);
     const count = Math.max(1, peers.length);
-    const minGap = 5;
-    const cardW = Math.min(98, Math.max(70, Math.floor((W - 22 - minGap * (count - 1)) / count)));
-    const cardH = 44;
+    const minGap = 4;
+    const cardH = 54;
     const tmp = new THREE.Vector3();
 
-    // 1. Project & horizontally de-overlap all pad cards along bottom strip (clamped cleanly inside viewport!)
+    // 1. Project & horizontally de-overlap all pad cards along bottom strip, sizing cardW to
+    //    actual projected column spacing so every pad card sits dead-center under its own rocket (7/7 hover alignment!)
     const rawPads = peers.map((peer, idx) => {
       const x = xStart + idx * spacingX;
       tmp.set(x, -0.42, 0.55);
@@ -394,6 +394,12 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     });
 
     const sortedPads = [...rawPads].sort((a, b) => a.ax - b.ax);
+    const maxViewportW = Math.floor((W - 22 - minGap * (count - 1)) / count);
+    const avgColSpan =
+      sortedPads.length > 1
+        ? (sortedPads[sortedPads.length - 1]!.ax - sortedPads[0]!.ax) / (sortedPads.length - 1)
+        : maxViewportW;
+    const cardW = Math.min(92, Math.max(66, Math.min(maxViewportW, Math.floor(avgColSpan - minGap))));
     const padLefts = sortedPads.map((p) =>
       Math.max(10, Math.min(W - cardW - 10, Math.round(p.ax - cardW * 0.5))),
     );
@@ -421,8 +427,8 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
     }));
 
     // 2. Project & clamp Detail-A loupe dossier card above the pad row
-    const loupeCardW = Math.min(278, Math.max(210, Math.floor(W * 0.31)));
-    const loupeCardH = 54;
+    const loupeCardW = Math.min(286, Math.max(226, Math.floor(W * 0.34)));
+    const loupeCardH = 72;
     tmp.set(loupeCenter[0], loupeCenter[1] - 2.02, loupeCenter[2] + 0.5);
     tmp.applyMatrix4(grp.matrixWorld);
     tmp.project(camera);
@@ -655,10 +661,9 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
             fontSize: 10,
             fontWeight: 700,
             color: palette.ink,
-            lineHeight: 1.2,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
+            lineHeight: 1.22,
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere',
           }}
         >
           {loupeCad.title}
@@ -669,10 +674,9 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
             fontSize: 9.2,
             fontWeight: 700,
             color: loupeAccent,
-            lineHeight: 1.2,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
+            lineHeight: 1.22,
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere',
           }}
         >
           {loupeCad.specLine}
@@ -681,13 +685,12 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
           style={{
             fontSize: 9.2,
             color: palette.inkMuted,
-            lineHeight: 1.2,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
+            lineHeight: 1.22,
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere',
           }}
         >
-          {activePeer?.company_name ?? ''} · 悬停切换 2.6x 动力舱 · 点击钻取 04 公司财务
+          {activePeer?.company_name ?? ''} · 悬停切换动力舱 · 点击钻取 04
         </div>
       </div>
 
@@ -732,13 +735,12 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
           >
             <div
               style={{
-                fontSize: 8.8,
+                fontSize: 8.6,
                 fontWeight: 700,
                 color: palette.ink,
                 lineHeight: 1.15,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
+                whiteSpace: 'normal',
+                overflowWrap: 'anywhere',
               }}
             >
               {shortVehicleHeader(peer)}
@@ -746,11 +748,11 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
             <div
               className="tabular-nums-mono"
               style={{
-                fontSize: 8.8,
+                fontSize: 8.6,
                 fontWeight: 700,
                 color: act.accentColor,
                 lineHeight: 1.15,
-                whiteSpace: 'nowrap',
+                whiteSpace: 'normal',
               }}
             >
               {capVal}t · ${Math.round(costVal)}
@@ -758,11 +760,11 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
             <div
               className="tabular-nums-mono"
               style={{
-                fontSize: 8.3,
+                fontSize: 8.2,
                 fontWeight: 600,
                 color: isExp ? palette.danger : palette.inkSecondary,
-                lineHeight: 1.1,
-                whiteSpace: 'nowrap',
+                lineHeight: 1.12,
+                whiteSpace: 'normal',
               }}
             >
               {isExp

@@ -22,6 +22,13 @@ export interface LeaderCalloutItem {
   readonly active?: boolean;
   readonly dimmed?: boolean;
   readonly accentColor?: string;
+  /** Optional rendered screen-space AABB of the owned part for zero-crossing leader routing (MIN-4) */
+  readonly partRectPx?: {
+    readonly x0: number;
+    readonly y0: number;
+    readonly x1: number;
+    readonly y1: number;
+  };
 }
 
 export interface LeaderLineOverlayProps {
@@ -367,18 +374,68 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
 
     const out: PlacedCallout[] = [];
 
-    // S6 parts-union AABB bypass corridors so leader stems NEVER slash across sibling parts at 100% explode (MIN-4)
+    // S6 parts-union AABB bypass corridors so leader stems NEVER slash across sibling parts at 0%..100% explode (MIN-4)
+    const segmentIntersectsRect = (
+      ax: number,
+      ay: number,
+      bx: number,
+      by: number,
+      r: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
+    ): boolean => {
+      const rx0 = r.x0 + 4;
+      const ry0 = r.y0 + 4;
+      const rx1 = r.x1 - 4;
+      const ry1 = r.y1 - 4;
+      if (rx1 <= rx0 || ry1 <= ry0) return false;
+      const dx = bx - ax;
+      const dy = by - ay;
+      let t0 = 0;
+      let t1 = 1;
+      const clip = (p: number, q: number): boolean => {
+        if (Math.abs(p) < 1e-9) return q >= 0;
+        const t = q / p;
+        if (p < 0) {
+          if (t > t1) return false;
+          if (t > t0) t0 = t;
+        } else {
+          if (t < t0) return false;
+          if (t < t1) t1 = t;
+        }
+        return true;
+      };
+      if (
+        clip(-dx, ax - rx0) &&
+        clip(dx, rx1 - ax) &&
+        clip(-dy, ay - ry0) &&
+        clip(dy, ry1 - ay)
+      ) {
+        return t1 >= t0 && t0 <= 1 && t1 >= 0;
+      }
+      return false;
+    };
+
     const partAvoidHalfY = Math.max(32, Math.min(50, Math.round(heightPx * 0.1)));
     const partAvoidPadX = 18;
-    const allMinAnchorY =
-      leftBucket.length > 0 ? Math.min(...leftBucket.map((e) => e.anchorY)) : minY;
-    const allMaxAnchorY =
-      leftBucket.length > 0 ? Math.max(...leftBucket.map((e) => e.anchorY)) : maxY;
-    const midAnchorY = (allMinAnchorY + allMaxAnchorY) * 0.5;
-    const topBypassBaseY = Math.max(topSafeInsetPx + 18, allMinAnchorY - partAvoidHalfY - 10);
+    const partRects = leftBucket
+      .map((e) => e.item.partRectPx)
+      .filter((r): r is NonNullable<typeof r> => r !== undefined);
+    const allMinY =
+      partRects.length > 0
+        ? Math.min(...partRects.map((r) => r.y0))
+        : leftBucket.length > 0
+          ? Math.min(...leftBucket.map((e) => e.anchorY)) - partAvoidHalfY
+          : minY;
+    const allMaxY =
+      partRects.length > 0
+        ? Math.max(...partRects.map((r) => r.y1))
+        : leftBucket.length > 0
+          ? Math.max(...leftBucket.map((e) => e.anchorY)) + partAvoidHalfY
+          : maxY;
+    const midPartsY = (allMinY + allMaxY) * 0.5;
+    const topBypassBaseY = Math.max(topSafeInsetPx + 6, Math.floor(allMinY - 10));
     const bottomBypassBaseY = Math.min(
-      heightPx - effectiveBottomInsetPx - 8,
-      allMaxAnchorY + partAvoidHalfY + 10,
+      heightPx - effectiveBottomInsetPx - 4,
+      Math.ceil(allMaxY + 10),
     );
     let topBypassLane = 0;
     let bottomBypassLane = 0;
@@ -391,17 +448,32 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
 
       let polyPoints: string;
       if (isLeftOnlyPanel) {
-        const blockedBySibling = leftBucket.some(
-          (o) =>
-            o.item.id !== e.item.id &&
+        const directSegs: ReadonlyArray<readonly [number, number, number, number]> =
+          railX > stubX + 2
+            ? [
+                [leftCardEdgeX, cardMidY, stubX, cardMidY],
+                [stubX, cardMidY, railX, e.anchorY],
+                [railX, e.anchorY, e.anchorX, e.anchorY],
+              ]
+            : [[leftCardEdgeX, cardMidY, e.anchorX, e.anchorY]];
+
+        const blockedBySibling = leftBucket.some((o) => {
+          if (o.item.id === e.item.id) return false;
+          if (o.item.partRectPx) {
+            return directSegs.some(([x0, y0, x1, y1]) =>
+              segmentIntersectsRect(x0, y0, x1, y1, o.item.partRectPx!),
+            );
+          }
+          return (
             o.anchorX > leftEntryRailX - 14 &&
             o.anchorX < e.anchorX - partAvoidPadX &&
-            Math.abs(o.anchorY - e.anchorY) < partAvoidHalfY,
-        );
-        if (blockedBySibling && e.anchorX > leftCardEdgeX + 36) {
-          if (e.anchorY <= midAnchorY + 8) {
+            Math.abs(o.anchorY - e.anchorY) < partAvoidHalfY
+          );
+        });
+        if (blockedBySibling && e.anchorX > leftCardEdgeX + 32) {
+          if (e.anchorY <= midPartsY + 8) {
             const lane = topBypassLane++;
-            const bypassY = Math.max(topSafeInsetPx + 12, Math.round(topBypassBaseY - lane * 8));
+            const bypassY = Math.max(topSafeInsetPx + 4, Math.round(topBypassBaseY - lane * 7));
             const gutterX = Math.min(
               e.anchorX - 10,
               Math.max(leftCardEdgeX + 8, Math.round(leftEntryRailX - lane * 4)),
@@ -410,8 +482,8 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
           } else {
             const lane = bottomBypassLane++;
             const bypassY = Math.min(
-              heightPx - effectiveBottomInsetPx - 4,
-              Math.round(bottomBypassBaseY + lane * 8),
+              heightPx - effectiveBottomInsetPx - 2,
+              Math.round(bottomBypassBaseY + lane * 7),
             );
             const gutterX = Math.min(
               e.anchorX - 10,

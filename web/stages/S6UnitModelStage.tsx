@@ -80,16 +80,27 @@ export const S6UnitModelStage: React.FC = () => {
     });
   }, [capsule.summary_metrics, evaluation.modelEval, meta.calendar, activePeriodId, scale]);
 
-  // Evaluate per-part BOM costs via whitelisted DSL
+  const unitSuffix = useMemo(
+    () =>
+      resolveS6CapsuleUnitSuffix(
+        capsule,
+        meta.reporting_currency,
+        capsule.cost_display_unit,
+      ),
+    [capsule, meta.reporting_currency],
+  );
+
+  // Evaluate per-part BOM costs via whitelisted DSL using explicit capsule/part cost_display_unit (MIN-5)
   const partsEvaluated = useMemo(() => {
-    const inferredUnitHint = capsule.summary_metrics[0]?.unit_display;
+    const capsuleUnitHint = capsule.cost_display_unit ?? capsule.summary_metrics[0]?.unit_display;
     const raw = capsule.parts.map((part) => {
+      const partUnitHint = part.cost_unit_display ?? capsuleUnitHint;
       const res = evaluateSceneDslExpression(
         part.bom_cost_dsl_expression,
         evaluation.modelEval,
         meta.calendar,
         activePeriodId,
-        { unitDisplay: inferredUnitHint, packMonetaryScale: scale },
+        { unitDisplay: partUnitHint, packMonetaryScale: scale },
       );
       return {
         part,
@@ -107,22 +118,16 @@ export const S6UnitModelStage: React.FC = () => {
     }));
   }, [capsule, evaluation.modelEval, meta.calendar, activePeriodId, scale]);
 
-  const unitSuffix = useMemo(
-    () =>
-      resolveS6CapsuleUnitSuffix(
-        capsule.summary_metrics[0]?.unit_display,
-        meta.reporting_currency,
-      ),
-    [capsule, meta.reporting_currency],
-  );
-
   const partCostLabelsById = useMemo(() => {
     const rec: Record<string, string> = {};
     for (const p of partsEvaluated) {
-      rec[p.part.part_id] = formatS6PartCostLabel(p.costVal, unitSuffix);
+      const suffix = p.part.cost_unit_display
+        ? resolveS6CapsuleUnitSuffix(capsule, meta.reporting_currency, p.part.cost_unit_display)
+        : unitSuffix;
+      rec[p.part.part_id] = formatS6PartCostLabel(p.costVal, suffix);
     }
     return rec;
-  }, [partsEvaluated, unitSuffix]);
+  }, [partsEvaluated, capsule, meta.reporting_currency, unitSuffix]);
 
   const plateRows: PlateLedgerRow[] = useMemo(() => {
     return partsEvaluated.map((item) => ({

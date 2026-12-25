@@ -28,6 +28,7 @@ export const App: React.FC = () => {
   useSensitivityWorker();
 
   const activeLayer = useWorkbenchStore((s) => s.activeLayer);
+  const previousLayer = useWorkbenchStore((s) => s.previousLayer);
   const morphActive = useWorkbenchStore((s) => s.morphState.active);
   const morphPhase = useWorkbenchStore((s) => s.morphState.phase);
   const leftRailManualCollapsed = useWorkbenchStore((s) => s.leftRailManualCollapsed);
@@ -48,8 +49,8 @@ export const App: React.FC = () => {
     activeLayer === 'S5' ||
     isMorph3DActive;
 
-  // Snap grid columns synchronously on S6 entry/handoff so S6 frame #1 lands pixel-for-pixel at target rect (N1, A-20)
-  const snapGridForS6 = activeLayer === 'S6' || morphActive;
+  // Snap grid columns synchronously on S6 entry AND exit so rapid S6 -> S5 -> S6 switches NEVER catch a mid-transition rail! (N1, A-20)
+  const snapGridForS6 = activeLayer === 'S6' || previousLayer === 'S6' || morphActive;
 
   return (
     <div

@@ -79,6 +79,7 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
   onSelectPart,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const backdropCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [boxSize, setBoxSize] = useState<{ w: number; h: number }>({
     w: 645,
@@ -123,8 +124,11 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     [boxSize.w, boxSize.h],
   );
 
-  // Paint depth-sorted cached OffscreenCanvas / ImageBitmaps synchronously BEFORE Frame #1 composite (`useLayoutEffect`)
+  // Paint backdrop blueprint plate (`s6-backdrop-canvas`) and pure part-only alpha slices (`s6-cutaway-canvas`)
+  // synchronously BEFORE Frame #1 composite (`useLayoutEffect`) so both visual craft and pixel-level part gates
+  // measure genuine part ink without frame/grid contamination (N1, MAJ-9, MAJ-10).
   useLayoutEffect(() => {
+    const backdropCanvas = backdropCanvasRef.current;
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !bundle) return;
@@ -134,9 +138,11 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
       liveW === boxSize.w && liveH === boxSize.h ? fit : computeStageFitTransform(liveW, liveH);
 
     const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    canvas.width = Math.max(1, Math.round(liveW * dpr));
-    canvas.height = Math.max(1, Math.round(liveH * dpr));
+    const backingW = Math.max(1, Math.round(liveW * dpr));
+    const backingH = Math.max(1, Math.round(liveH * dpr));
 
+    canvas.width = backingW;
+    canvas.height = backingH;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -145,6 +151,10 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     const { fitScale, originX, originY, drawLeft, drawTop, drawW, drawH } = liveFit;
     const sheetW = SHEET_W * fitScale;
     const sheetH = SHEET_H * fitScale;
+    canvas.setAttribute(
+      'data-sheet-rect',
+      `${originX.toFixed(2)},${originY.toFixed(2)},${sheetW.toFixed(2)},${sheetH.toFixed(2)}`,
+    );
     const rcx = originX + sheetW * 0.5;
     const rcy = originY + sheetH * 0.5;
 
@@ -156,106 +166,113 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     const plateW = Math.min(drawLeft + drawW - plateLeft, Math.ceil(sheetW + 16));
     const plateH = Math.min(drawTop + drawH - plateTop, Math.ceil(sheetH + 34));
 
-    // 1. Live Engineering Blueprint Section Datum & Vernier Frame (painted outside alpha-sliced RGBA buffer!)
-    ctx.save();
-    const isCodex = theme === 'codex';
-    const frameBorder = isCodex ? 'rgba(154, 107, 47, 0.36)' : 'rgba(0, 71, 171, 0.18)';
-    const gridFine = isCodex ? 'rgba(158, 144, 118, 0.14)' : 'rgba(0, 71, 171, 0.065)';
-    const cornerInk = isCodex ? '#1D4E68' : '#0047AB';
+    // 1. Live Engineering Blueprint Section Datum & Vernier Frame painted on dedicated backdrop canvas
+    if (backdropCanvas) {
+      backdropCanvas.width = backingW;
+      backdropCanvas.height = backingH;
+      const bgCtx = backdropCanvas.getContext('2d');
+      if (bgCtx) {
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        bgCtx.clearRect(0, 0, liveW, liveH);
+        bgCtx.save();
+        const isCodex = theme === 'codex';
+        const frameBorder = isCodex ? 'rgba(154, 107, 47, 0.36)' : 'rgba(0, 71, 171, 0.18)';
+        const gridFine = isCodex ? 'rgba(158, 144, 118, 0.14)' : 'rgba(0, 71, 171, 0.065)';
+        const cornerInk = isCodex ? '#1D4E68' : '#0047AB';
 
-    // Subtle orthographic blueprint engineering grid inside active SECTION A-A plate
-    const gridStep = Math.max(22, Math.round(44 * fitScale));
-    ctx.beginPath();
-    for (let gx = plateLeft; gx <= plateLeft + plateW; gx += gridStep) {
-      ctx.moveTo(gx, plateTop);
-      ctx.lineTo(gx, plateTop + plateH);
+        // Subtle orthographic blueprint engineering grid inside active SECTION A-A plate
+        const gridStep = Math.max(22, Math.round(44 * fitScale));
+        bgCtx.beginPath();
+        for (let gx = plateLeft; gx <= plateLeft + plateW; gx += gridStep) {
+          bgCtx.moveTo(gx, plateTop);
+          bgCtx.lineTo(gx, plateTop + plateH);
+        }
+        for (let gy = plateTop; gy <= plateTop + plateH; gy += gridStep) {
+          bgCtx.moveTo(plateLeft, gy);
+          bgCtx.lineTo(plateLeft + plateW, gy);
+        }
+        bgCtx.strokeStyle = gridFine;
+        bgCtx.lineWidth = 1;
+        bgCtx.stroke();
+
+        // Crisp outer technical plate boundary + 4-corner L-crop registration brackets
+        bgCtx.strokeStyle = frameBorder;
+        bgCtx.lineWidth = 1;
+        bgCtx.strokeRect(plateLeft, plateTop, plateW, plateH);
+
+        const brk = 10;
+        bgCtx.strokeStyle = cornerInk;
+        bgCtx.lineWidth = 1.5;
+        bgCtx.beginPath();
+        for (const [bx, by, sx, sy] of [
+          [plateLeft, plateTop, 1, 1],
+          [plateLeft + plateW, plateTop, -1, 1],
+          [plateLeft, plateTop + plateH, 1, -1],
+          [plateLeft + plateW, plateTop + plateH, -1, -1],
+        ] as const) {
+          bgCtx.moveTo(bx + sx * brk, by);
+          bgCtx.lineTo(bx, by);
+          bgCtx.lineTo(bx, by + sy * brk);
+        }
+        bgCtx.stroke();
+
+        // Graduated Vernier Ruler Ticks along bottom & right technical plate borders
+        bgCtx.beginPath();
+        const tickCount = 20;
+        for (let t = 1; t < tickCount; t++) {
+          const tx = plateLeft + (plateW * t) / tickCount;
+          const th = t % 5 === 0 ? 6 : 3;
+          bgCtx.moveTo(tx, plateTop + plateH);
+          bgCtx.lineTo(tx, plateTop + plateH - th);
+        }
+        for (let t = 1; t < 16; t++) {
+          const ty = plateTop + (plateH * t) / 16;
+          const tw = t % 4 === 0 ? 6 : 3;
+          bgCtx.moveTo(plateLeft + plateW, ty);
+          bgCtx.lineTo(plateLeft + plateW - tw, ty);
+        }
+        bgCtx.strokeStyle = isCodex ? 'rgba(107, 98, 84, 0.45)' : 'rgba(100, 116, 139, 0.42)';
+        bgCtx.lineWidth = 1;
+        bgCtx.stroke();
+
+        // Subtle Vitruvian proportion ring & cardinal ticks (prominent in Codex, ultra-crisp blueprint arc in Studio)
+        bgCtx.beginPath();
+        const rRing = Math.min(sheetW, sheetH) * 0.44;
+        bgCtx.arc(rcx, rcy, rRing, 0, Math.PI * 2);
+        bgCtx.strokeStyle = isCodex ? 'rgba(154, 107, 47, 0.34)' : 'rgba(0, 71, 171, 0.11)';
+        bgCtx.lineWidth = 1;
+        bgCtx.stroke();
+
+        // Section Plane & Axis Angle Engineering Stamp inside top-left of drawing plate
+        bgCtx.fillStyle = isCodex ? '#594F41' : '#475569';
+        bgCtx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
+        bgCtx.textAlign = 'left';
+        bgCtx.textBaseline = 'top';
+        const axisSign = capsule.explode_principal_axis_deg >= 0 ? '+' : '';
+        bgCtx.fillText(
+          `SECTION A-A · AXIS ${axisSign}${capsule.explode_principal_axis_deg}° · EXPLODE ${Math.round(explodeRatio * 100)}%`,
+          plateLeft + 8,
+          plateTop + 6,
+        );
+
+        // Principal explode axis guide rail & part datum markers projected through SHEET_W x SHEET_H
+        const rad = (capsule.explode_principal_axis_deg * Math.PI) / 180;
+        const rawVx = Math.cos(rad) * SHEET_W;
+        const rawVy = -Math.sin(rad) * SHEET_H;
+        const vLen = Math.hypot(rawVx, rawVy) || 1;
+        const ux = rawVx / vLen;
+        const uy = rawVy / vLen;
+        const axisSpan = Math.min(sheetW, sheetH) * 0.48;
+        bgCtx.strokeStyle = isCodex ? 'rgba(154, 107, 47, 0.38)' : 'rgba(0, 71, 171, 0.24)';
+        bgCtx.setLineDash([5, 4]);
+        bgCtx.lineWidth = 1.15;
+        bgCtx.beginPath();
+        bgCtx.moveTo(rcx - ux * axisSpan, rcy - uy * axisSpan);
+        bgCtx.lineTo(rcx + ux * axisSpan, rcy + uy * axisSpan);
+        bgCtx.stroke();
+        bgCtx.restore();
+      }
     }
-    for (let gy = plateTop; gy <= plateTop + plateH; gy += gridStep) {
-      ctx.moveTo(plateLeft, gy);
-      ctx.lineTo(plateLeft + plateW, gy);
-    }
-    ctx.strokeStyle = gridFine;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Crisp outer technical plate boundary + 4-corner L-crop registration brackets
-    ctx.strokeStyle = frameBorder;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(plateLeft, plateTop, plateW, plateH);
-
-    const brk = 10;
-    ctx.strokeStyle = cornerInk;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (const [bx, by, sx, sy] of [
-      [plateLeft, plateTop, 1, 1],
-      [plateLeft + plateW, plateTop, -1, 1],
-      [plateLeft, plateTop + plateH, 1, -1],
-      [plateLeft + plateW, plateTop + plateH, -1, -1],
-    ] as const) {
-      ctx.moveTo(bx + sx * brk, by);
-      ctx.lineTo(bx, by);
-      ctx.lineTo(bx, by + sy * brk);
-    }
-    ctx.stroke();
-
-    // Graduated Vernier Ruler Ticks along bottom & right technical plate borders
-    ctx.beginPath();
-    const tickCount = 20;
-    for (let t = 1; t < tickCount; t++) {
-      const tx = plateLeft + (plateW * t) / tickCount;
-      const th = t % 5 === 0 ? 6 : 3;
-      ctx.moveTo(tx, plateTop + plateH);
-      ctx.lineTo(tx, plateTop + plateH - th);
-    }
-    for (let t = 1; t < 16; t++) {
-      const ty = plateTop + (plateH * t) / 16;
-      const tw = t % 4 === 0 ? 6 : 3;
-      ctx.moveTo(plateLeft + plateW, ty);
-      ctx.lineTo(plateLeft + plateW - tw, ty);
-    }
-    ctx.strokeStyle = isCodex ? 'rgba(107, 98, 84, 0.45)' : 'rgba(100, 116, 139, 0.42)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Subtle Vitruvian proportion ring & cardinal ticks (prominent in Codex, ultra-crisp blueprint arc in Studio)
-    ctx.beginPath();
-    const rRing = Math.min(sheetW, sheetH) * 0.44;
-    ctx.arc(rcx, rcy, rRing, 0, Math.PI * 2);
-    ctx.strokeStyle = isCodex ? 'rgba(154, 107, 47, 0.34)' : 'rgba(0, 71, 171, 0.11)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Section Plane & Axis Angle Engineering Stamp inside top-left of drawing plate
-    ctx.fillStyle = isCodex ? '#594F41' : '#475569';
-    ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    const axisSign = capsule.explode_principal_axis_deg >= 0 ? '+' : '';
-    ctx.fillText(
-      `SECTION A-A · AXIS ${axisSign}${capsule.explode_principal_axis_deg}° · EXPLODE ${Math.round(explodeRatio * 100)}%`,
-      plateLeft + 8,
-      plateTop + 6,
-    );
-    ctx.restore();
-
-    // Principal explode axis guide rail & part datum markers projected through SHEET_W x SHEET_H
-    ctx.save();
-    const rad = (capsule.explode_principal_axis_deg * Math.PI) / 180;
-    const rawVx = Math.cos(rad) * SHEET_W;
-    const rawVy = -Math.sin(rad) * SHEET_H;
-    const vLen = Math.hypot(rawVx, rawVy) || 1;
-    const ux = rawVx / vLen;
-    const uy = rawVy / vLen;
-    const axisSpan = Math.min(sheetW, sheetH) * 0.48;
-    ctx.strokeStyle = isCodex ? 'rgba(154, 107, 47, 0.38)' : 'rgba(0, 71, 171, 0.24)';
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 1.15;
-    ctx.beginPath();
-    ctx.moveTo(rcx - ux * axisSpan, rcy - uy * axisSpan);
-    ctx.lineTo(rcx + ux * axisSpan, rcy + uy * axisSpan);
-    ctx.stroke();
-    ctx.restore();
 
     if (bundle.sliceResult.mode === 'sliced_components') {
       for (const part of bundle.sliceResult.orderedPartsDepthSorted) {
@@ -348,6 +365,9 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     return capsule.parts.map((part) => {
       let px: number;
       let py: number;
+      let partRectPx:
+        | { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
+        | undefined;
       const bm =
         bundle.sliceResult.mode === 'sliced_components'
           ? bundle.partBitmaps[part.part_id]
@@ -363,6 +383,7 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
         const y0 = originY + (bm.yPx + dyPx) * fitScale;
         const w = bm.widthPx * fitScale;
         const h = bm.heightPx * fitScale;
+        partRectPx = { x0, y0, x1: x0 + w, y1: y0 + h };
         // Bias upper-right exploded parts to their upper-left exposed silhouette rim so left-rail
         // horizontal leader lines travel through clean paper ABOVE lower-left sibling parts!
         const xFrac = part.explode_offset_uv[0] > 0.02 ? 0.24 : 0.16;
@@ -396,6 +417,7 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
         dockSide: 'left',
         active: activeFocusPartId === part.part_id,
         dimmed: activeFocusPartId !== null && activeFocusPartId !== part.part_id,
+        partRectPx,
       };
     });
   }, [capsule.parts, explodeRatio, fit, boxSize, partCostLabelsById, activeFocusPartId, bundle]);
@@ -495,9 +517,26 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
         </span>
       </div>
 
+      {/* Dedicated Engineering Blueprint Datum & Frame Backdrop Canvas (kept strictly separate from part-only alpha buffer!) */}
+      <canvas
+        ref={backdropCanvasRef}
+        data-testid="s6-backdrop-canvas"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          display: 'block',
+          pointerEvents: 'none',
+          zIndex: 1,
+        }}
+      />
+
+      {/* Pure Part-Only Alpha Cutaway Canvas (zero frame/grid pixels -> exact part-only fill & real 8-connected BFS!) */}
       <canvas
         ref={canvasRef}
         data-testid="s6-cutaway-canvas"
+        data-sheet-rect={`${Math.round(fit.originX)},${Math.round(fit.originY)},${Math.round(SHEET_W * fit.fitScale)},${Math.round(SHEET_H * fit.fitScale)}`}
         onMouseMove={handleCanvasPointerMove}
         onMouseLeave={() => onHoverPart(null)}
         onClick={() => {
@@ -506,6 +545,8 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
           }
         }}
         style={{
+          position: 'relative',
+          zIndex: 2,
           width: '100%',
           height: '100%',
           display: 'block',

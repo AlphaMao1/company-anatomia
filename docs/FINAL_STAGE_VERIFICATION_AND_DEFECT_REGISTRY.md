@@ -57,7 +57,23 @@
 | **`RC-INT-03`：缺少 ~380ms 光学推镜、转台拖拽与点击未区分及 `demand` 停帧饿死动画** | 点击无镜头推入反馈；父容器若用 `setPointerCapture` 会劫持 `<canvas>` `click`；`S2/S3` `frameloop="demand"` 饿死转台与推镜过渡 | `window` 指针追踪 `> 5px` 转台旋转 vs `<= 5px` 点击钻取守卫 + 380ms 光学推镜（`S3->S4` 在 `t=0ms` 预冻结完整同业铭牌位图）+ 转台/推镜态自动切 `frameloop="always"` |
 | **`RC-INT-04`：S4 桑基无 `S4->S5` 钻取且 SVG `<g>` L 型包围盒中心悬空漏点** | S4 无法向 S5 钻取；SVG `<g>`（窄柱 + 顶部偏移文字）联合包围盒中心落在空白区导致点击穿透失效 | S4 桑基流带/节点全量绑定 `S4->S5` 钻取并为节点 `<g>` 铺设透明命中 `<rect>` + `verify-spatial-drilldown.mjs` SpaceX/蜜雪双标杆实点验证 |
 | **`RC-S2-DOCK` / `RC-S1-SPIN` / `RC-3D-TEXT`：引导线四边停靠退化、方向性沙盘 180° 翻转与地面贴图文字被墙体切碎** | `LeaderLineOverlay` 忽略 `top/bottom` 导致中游核心挤入左栏交叉；蜜雪 S1 随地球逻辑 360° 旋转露出背板；地面 `CanvasTexture` 文字被 3D 模型遮挡切半与斜向模糊 | 4 侧零交叉 `LeaderLineOverlay` + 蜜雪 S1 方向锁定（`±0.019 rad` 微摆）+ 地面贴图纯几何网格零文字 + 原生 DOM 牌匾与 `1px` 正交引出线（`verify-visual-craft.mjs` AABB 零碰撞与方向顺序断言） |
-| **单一几何体拼“玩具积木”（用户一票否决）** | S1 球面撒圆点冒充星链、S2 白灰方块冒充产业链、S3 圆柱+圆锥冒充 7 强火箭、S5 甜甜圈+糖块共用 | 全层升级为参数化多部件 CAD 总成与 FT 编辑部剖面建筑群（`B-01`–`B-03`），由 `npm run gate:browser` 输出 42 张全窗口截屏接触表留档核验 |
+| **单一几何体拼“玩具积木”（用户一票否决）** | S1 球面撒圆点冒充星链、S2 白灰方块冒充产业链、S3 圆柱+圆锥冒充 7 强火箭、S5 甜甜圈+糖块共用 | 全层升级为参数化多部件 CAD 总成与 FT 编辑部剖面建筑群（`B-01`–`B-03`），由 `npm run gate:browser` 输出全窗口截屏接触表留档核验 |
+
+### F. 独立红队 v5（`VERDICT_8b6c42b.md`）泛化、排版、交互与门禁完整性闭环（`BLK-1`, `MAJ-1..10`, `MIN-1..7`）
+| 缺陷编号 | 缺陷摘要 | 整改落地与永久自动化防线 |
+|---|---|---|
+| **`BLK-1` (BLOCKER)** | **A-01 单核泛化回退**：S6/S5/S3/S1 引擎模板按 SpaceX/蜜雪字面 ID 分支，导致第 3 家公司重命名 Pack 局部 ID 后退化为灰盒/铅笔火箭/错位热区；蜜雪 S1 门店上限硬编码 `33000/55000/16000` 脱离 DSL 驱动 | 1. 全部视觉造型与绑定上收至 `src/schema/scene.ts` 类型化契约（`s1.terrain_zones`、`s2.stage_band_labels`/`facility_archetype`、`s3.peers[].cad_profile`、`s5.drilldown_hotspots[].station_archetype`、`s6.parts[].illustration_kind`、`s6.capsules[].cost_display_unit`）；<br>2. S1 天花板 100% 绑定 DSL 驱动（覆盖 `d_ceiling_stores_tier12=20000` 实时更新为 `20,000 / 20,000`）；<br>3. 固化永久变异门禁 `scripts/verify-company3-generalization.mjs`（零引擎改动重命名全部 Pack ID 并构建实测）与 `tests/stage2-pipeline.test.ts` 零硬编码静态门禁 |
+| **`MAJ-1`** | S2/S3 下 `视角复位` 按钮被两行 KPI 浮标遮挡（10/24 组合无法点击） | 将 `turntable-reset-btn` 提升至 `TopCommandBar` 零遮挡区域并支持画布空白处双击复位；`verify-spatial-drilldown.mjs` 强制验收 `1280/1440/1920 × S1/S2/S3/S5` 全部 24/24 组合 `elementFromPoint` 命中与点击归零 |
+| **`MAJ-2`** | S2 引导卡、S6 剖面卡在 `1280/1440/1920` 普遍省略号裁切；`1280` 顶栏标题与期间胶囊重叠 | `LeaderLineOverlay.tsx` 与 S3 铭牌改用可变高度 2–3 行自然换行并实测高度重排；`TopCommandBar.tsx` 标题 `min-width: max-content`、期间轴横向滚动；`verify-visual-craft.mjs` 全局强断言 0 截断节点（`scrollWidth <= clientWidth + 2`）与 `0px` 顶栏重叠 |
+| **`MAJ-3`** | S2 左侧卡片遮挡上游厂区；悬停遥测卡撞上右侧引导卡 | `PersistentCanvasHost.tsx` 按视口走廊宽度动态缩放 S2 正交相机使 3D 厂区居中净空；`StageTelemetryOverlay` 采集全量浮层/KPI/S3 铭牌障碍盒执行 0px 重叠寻位 |
+| **`MAJ-4`** | S1/S2 悬停遥测大部分落入通用兜底文案（`正交轴测空间组件检视就绪`） | 全子网格标记 `userData.entityId/zoneId/peerId`，`SceneRaycastCatchAll` 解析最近真实 Pack 实体；`verify-spatial-drilldown.mjs` 网格巡检强制 0 通用兜底命中 |
+| **`MAJ-5`** | S5 折痕下方卡片点击钻取 S6 后未归零 `scrollTop`，导致工具栏和滑块滚出视口顶部 | `S5ScalingStage.tsx` 与 `S6UnitModelStage.tsx` 统一同步归零 `scrollTop = 0` 并实时测算顶视口布局；`verify-s6-firstframe.mjs` 强验折痕下卡片点击 `scrollTop === 0` 且工具栏完整可见 |
+| **`MAJ-6`** | S4 冻结 S3 铭牌条被 `180×34` `object-fit: cover` 裁剪糊成碎片 | `captureS3NameplateBitmap` 紧致裁切高 DPR 横向立面条（`1280×176`），`S4CompanyLedgerStage.tsx` 全宽 `82px` `object-fit: contain` 展示并附全部同业交互胶囊；门禁强验高度 `>= 56px` |
+| **`MAJ-7`** | S4 桑基图固定 `1120` `viewBox` 导致 `1280/1440` 下文字缩至 8–10px 且标签互撞 | `S4CompanyLedgerStage.tsx` 改用容器实测 CSS 像素坐标（`1:1` 视图盒）、最小 `11px` 字号与 2D AABB 标签避让；`verify-visual-craft.mjs` 在 `1280/1440/1920` 强验有效字号 `>= 11px` 且 0 SVG 文字碰撞 |
+| **`MAJ-8`** | 转台旋转 22°–50° 后 S3 铭牌与 S2 卡片发生 21 处文字重叠与越界 | `S3PeerArena3D.tsx`（含列宽自适应与 7/7 火箭精准对中）与 `mixueUrbanAndRetail3D.tsx` 每帧按投影 `x` 排序执行防重叠重排并合理限幅 S3 方位角；`verify-visual-craft.mjs` 实测旋转态 0 文字碰撞 |
+| **`MAJ-9`** | S5 工位方块感与低占比、S6 比例失真与低占比 | S5 重构为 7 类全参数化多部件 Bartosz CAD 工位（占比 `>= 65%`）；S6 升级真实修长航空/机械/门店/单杯剖面并分离纯零件透明画布与蓝图底板（`s6-backdrop-canvas` vs `s6-cutaway-canvas`），全 6 胶囊纯零件占版率 `15.9%–27.96%` |
+| **`MAJ-10`** | `npm run gate:browser` 存在多处假绿盲区（推镜重言式、Match-Cut 自证、S6 边框污染填色、仅信丝带字符串、漏测 1920/旋转/折痕下卡片/Company #3） | 全面升级 4 套门禁（`verify-s6-firstframe`、`verify-spatial-drilldown`、`verify-visual-craft`、新增 `verify-company3-generalization`），实采 WebGL 像素亮度增量、非自证 DOM 目标框 vs S6 首帧实测、纯零件像素 8-邻域真实 BFS、84 视口全矩阵与 Company #3 变异实测 |
+| **`MIN-1`–`MIN-7`** | S2 像素非确定性（`MIN-1`）、`ctrl+wheel` 未全局拦截（`MIN-2`）、转场后缺点击冷却（`MIN-3`）、S3/S6 引线穿越兄弟构件（`MIN-4`）、S6 成本单位靠首指标猜测（`MIN-5`）、`toNonIndexed()` 控制台告警刷屏（`MIN-6`）、蜜雪 S2 地面航天措辞与 KPI 换行怪异（`MIN-7`） | 分别闭环：需求帧冻结传送粒子相位（S2 双加载 PNG 逐字节一致）；`window` 级非被动 `ctrl+wheel` 守卫；指针位移感知的转场冷却守卫；S3 高空狗腿绕行 + S6 真实零件 AABB 上下通道绕行；`S6UnitModelStage` 端到端透传 `cost_display_unit`/`cost_unit_display`；全仓 `geo.index ? geo.toNonIndexed() : geo.clone()` 守卫（0 告警）；Pack 驱动 `stage_band_labels` 与不拆词 KPI 排版 |
 
 ---
 
@@ -67,14 +83,15 @@
 
 ### 防线 1 · 零橡皮图章的数理与泛化静态门禁（Node 确定性 `< 2s`）
 - **保留并扩展 Stage 1 全部门禁（`A-13`–`A-18`）与负向变异库（`N1–N22`）**；
-- **Stage 2 静态与单测防线（`66/66` 单测）**：覆盖浏览器安全加载器、Match-Cut 逆向正交相机与随机关键点反证、连通域切件与粘连降级、双皮肤 `ΔE`、全场景 DSL 零 `NaN`、单 `<Canvas>` / 0 Emoji / 0 `d3-sankey` / 0 `node:*`、空间穿透层级栈与 `5px` 拖拽守卫、以及 S6 `$10.44B` 单位格式化防回退；
+- **Stage 2 静态与单测防线（`69/69` 单测）**：覆盖浏览器安全加载器、Match-Cut 逆向正交相机与随机关键点反证、连通域切件与粘连降级、双皮肤 `ΔE`、全场景 DSL 零 `NaN`、单 `<Canvas>` / 0 Emoji / 0 `d3-sankey` / 0 `node:*`、空间穿透层级栈与 `5px` 拖拽守卫、S6 显式 `cost_display_unit` 跨币种格式化（`MIN-5`）、Company #3 全 ID 重命名泛化证明（`BLK-1`）、以及零引擎硬编码与 `toNonIndexed()` 守卫静态扫描（`A-01`, `MIN-6`）；
 - **无基准新公司泛化守卫（待 Stage 4 闭环 `[S2-BL-06]`）**：通用二次文件识别、预测驱动禁止冒充 `official`、股权桥资产负债表上限与零债务告警。
 
-### 防线 2 · 真机 Headless Chrome 全链路交互与渲染合约套件（`npm run gate:browser`）
-仓内一键执行 `node scripts/run-browser-gates.mjs`，串联三套真实浏览器硬件事件与逐帧像素门禁：
-1. **首帧与图形配准合约（`scripts/verify-s6-firstframe.mjs`）**：覆盖 `1440×900` 与 `1280×800` 全部 12 组 S5→S6 胶囊转场，强断言 S6 首帧 `0` 空白（`16,185–40,112` 不透明像素）、拉伸比 `1.0000`、3D 宿主 `0` 残影、屏幕关键点误差 `≤ 0.5px`（实测 `0.000–0.010px`）、以及 S6 直输框 `Escape` 取消草稿不退层；
-2. **空间穿透、转台检视与滚轮非劫持合约（`scripts/verify-spatial-drilldown.mjs`）**：在 SpaceX 与蜜雪双标杆下通过真实 CDP 鼠标/滚轮/键盘事件，自动验证悬停准星+遥测卡、`> 5px` 拖拽旋转正交转台与 `"视角复位"` 不误触钻取、普通滚轮顺畅下滚页面、真实点击 3D `<canvas>` 逐层穿透 `S1 → S2（含 4 侧引导卡点击）→ S3（含悬停切换 2.6x 动力舱放大镜）→ S4（冻结 S3 比例尺铭牌条）→ S5（桑基节点点击）→ S6（纯 3D 工位点击触发 450ms Blueprint Morph）`，以及连续按 `Escape` 逐级走回 `S6 → S5 → S4 → S3 → S2 → S1` 与 `VALUATION → S3`；
-3. **视觉工艺、零叠字与画幅充实度合约（`scripts/verify-visual-craft.mjs`）**：遍历 `双公司 × 7 层 × studio/codex @1440×900 + studio @1280×800` 共 42 个完整视口状态并落盘高清截图与 `visual_craft_report.json`，硬断言 `webglContextCount === 1`、`dpr <= 1.5`、`0` console/page error、`0` Emoji/NaN/`$B\d`、`0` 浮层卡片 AABB 碰撞重叠、蜜雪 S1 方向锁定不翻转、以及 S6 全部 6 胶囊精确连通域切件且 `25%` 爆炸态有效画幅占比 `>= 6.5%`。
+### 防线 2 · 真机 Headless Chrome 全链路交互、视觉与 Company #3 变异门禁（`npm run gate:browser`）
+仓内一键执行 `node scripts/run-browser-gates.mjs`，串联**四套**无假绿盲区的真实浏览器门禁（`MAJ-10` 闭环）：
+1. **非自证首帧 Match-Cut 与多入口合约（`scripts/verify-s6-firstframe.mjs`）**：覆盖 `1440×900` 与 `1280×800` 全部 12 组 S5→S6 胶囊转场，实采 WebGL `blueprint_grid` 帧墨迹并将实渲 DOM 目标框直接对比 S6 纯零件首帧（`domDelta = 0.00–0.02px`，告别求解器自证），并加测 **45° 旋转转台 Match-Cut 等价性**、**旋转态纯 3D 工位点击**、**折痕下方 S5 卡片钻取**（强验 `scrollTop === 0` 与工具栏可见）以及 S6 直输框 `Escape`；
+2. **空间穿透、真推镜运动、悬停特异网格与全层重置合约（`scripts/verify-spatial-drilldown.mjs`）**：实采推镜期间 WebGL 帧亮度增量（`lumDelta > 0.5`，告别重言式）、全 4 个 3D 层悬停网格巡检（强制 0 通用兜底命中）、`1280/1440/1920 × S1/S2/S3/S5` 全部 **24/24** 组合 `turntable-reset-btn` `elementFromPoint` 命中与点击归零 + 双击空白画布复位、全窗口 `ctrl+wheel` 拦截（画布/顶栏/右沙盘）、转场冷却守卫（`MIN-3`）、中途中止 `Escape` 相机还原、S4 冻结铭牌条高度 `>= 56px`、以及 `S1→S6` 完整点击链与 `S6→S1` `Escape` 逆栈；
+3. **全矩阵视觉工艺、零截断、旋转防叠字、纯零件填色/真 BFS 与像素确定性合约（`scripts/verify-visual-craft.mjs`）**：遍历 `{1280×800, 1440×900, 1920×1080} × {studio, codex} × {SpaceX, 蜜雪} × 7 层` 共 **84 个完整视口状态**，硬断言 `webglContextCount === 1`、`dpr <= 1.5`、`0` console/page error、`0` `toNonIndexed` 告警、`0` 截断节点与 `0px` 顶栏重叠、静态与旋转态（22°–45°）`0` 文字 Range 碰撞、S4 桑基有效字号 `>= 11px` 且 `0` SVG 文字碰撞、S6 纯零件画布（剥离 `SECTION A-A` 边框）有效占版率 `>= 15%`（实测 `15.9%–27.96%`）且对实际渲染像素运行 **8-邻域真实 BFS === parts.length**、以及 S2 双加载 PNG 逐字节确定性（`A-22`）；
+4. **Company #3 全量 ID 重命名变异泛化门禁（`scripts/verify-company3-generalization.mjs`）**：每次跑门禁自动在临时沙箱克隆仓库、零改动引擎仅重命名双包全部局部 ID（zone/entity/peer/part/capsule/hotspot）、执行 `vite build` 并在独立预览端口实测：强制 0 处 S6 `"降级态"` 且真实像素 8-BFS 精确匹配、S3 7 强轮廓差异度 `> 0` 且放大镜动态切换非星舰文案、S5 全部重命名工位对齐误差 `< 45px`（实测 `0px`）、以及 S1 重命名区域实时响应 `d_ceiling_stores_tier12 = 20000` 显示 `20,000 / 20,000`。
 
 ### 防线 3 & 4 · 活体缺陷登记与收官总验协议（Live Defect-to-Gate Protocol）
 1. 后续 Stage 3 / Stage 4 暴露的每一个新缺陷，必须同步追加至本文档第一章总账并增补自动化探针合入 `tests/` 或 `scripts/verify-*.mjs`；

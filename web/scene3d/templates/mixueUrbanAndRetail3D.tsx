@@ -1535,8 +1535,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
     const H = Math.max(360, size.height);
     const count = Math.max(1, placements.length);
     const minGap = 8;
-    const cardW = Math.min(158, Math.max(122, Math.floor((W - 28 - minGap * (count - 1)) / count)));
-    const cardH = 66;
+    const cardW = Math.min(158, Math.max(120, Math.floor((W - 28 - minGap * (count - 1)) / count)));
+    const cardH = 74;
     const tmp = new THREE.Vector3();
 
     camera.updateMatrixWorld();
@@ -1551,7 +1551,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
       };
     });
 
-    const lefts = raw.map((r) =>
+    const sorted = [...raw].sort((a, b) => a.ax - b.ax);
+    const lefts = sorted.map((r) =>
       Math.max(12, Math.min(W - cardW - 12, Math.round(r.ax - cardW * 0.5))),
     );
     for (let i = 1; i < lefts.length; i++) {
@@ -1568,8 +1569,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
       }
     }
 
-    const rowTop = H - cardH - 12;
-    const next: ProjectedStorePlaque[] = raw.map((r, idx) => ({
+    const rowTop = H - cardH - 10;
+    const next: ProjectedStorePlaque[] = sorted.map((r, idx) => ({
       peerId: r.pl.peer.id,
       anchorX: r.ax,
       anchorY: r.ay,
@@ -1733,38 +1734,38 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
               >
                 <span
                   style={{
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: 700,
                     color: 'var(--ink)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
+                    lineHeight: 1.2,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {peer.company_name}
                 </span>
                 <span
                   className="tabular-nums-mono"
-                  style={{ fontSize: 11.5, fontWeight: 700, color: accent, flexShrink: 0 }}
+                  style={{ fontSize: 11, fontWeight: 700, color: accent, flexShrink: 0 }}
                 >
                   {areaSqm}㎡
                 </span>
               </div>
               <div
                 className="tabular-nums-mono"
-                style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--ink-secondary)' }}
+                style={{ fontSize: 10, fontWeight: 600, color: 'var(--ink-secondary)' }}
               >
                 {widthM.toFixed(1)}×{depthM.toFixed(1)}m · ¥{cupPrice}
               </div>
               <div
                 className="tabular-nums-mono"
                 style={{
-                  fontSize: 10,
+                  fontSize: 9.5,
                   fontWeight: 600,
+                  lineHeight: 1.2,
                   color: isHeavyLoss ? 'var(--danger)' : 'var(--ink-muted)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
                 }}
               >
                 {isHeavyLoss

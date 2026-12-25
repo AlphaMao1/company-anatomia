@@ -499,11 +499,14 @@ export const PersistentCanvasHost: React.FC = () => {
         lastPointerDownClientRef.current.x - lastDrillClientRef.current.x,
         lastPointerDownClientRef.current.y - lastDrillClientRef.current.y,
       ) <= 14;
-    if (sawMidTransitionClickRef.current && sameSpotAsLastDrill && sinceSwitchMs < 1600) {
+    if (sawMidTransitionClickRef.current && sameSpotAsLastDrill && sinceSwitchMs < 1100) {
       sawMidTransitionClickRef.current = false;
       return true;
     }
-    const isSameSpotBurst = sinceSwitchMs < 480 && sameSpotAsLastDrill;
+    if (sinceSwitchMs >= 1100) {
+      sawMidTransitionClickRef.current = false;
+    }
+    const isSameSpotBurst = sinceSwitchMs < 320 && sameSpotAsLastDrill;
     return (
       isPointerTravelDrag(lastPointerTravelPxRef.current) ||
       morphState.active ||
@@ -765,6 +768,19 @@ export const PersistentCanvasHost: React.FC = () => {
       data-turntable-azimuth-deg={Math.round((turntableAngles.azimuthRad * 180) / Math.PI)}
       data-turntable-elevation-deg={Math.round((turntableAngles.elevationRad * 180) / Math.PI)}
       onPointerDown={handleHostPointerDown}
+      onPointerMove={(e) => {
+        if (!opticalDrillState.active && !morphState.active && lastDrillClientRef.current) {
+          if (
+            Math.hypot(
+              e.clientX - lastDrillClientRef.current.x,
+              e.clientY - lastDrillClientRef.current.y,
+            ) > 24
+          ) {
+            sawMidTransitionClickRef.current = false;
+            lastDrillClientRef.current = null;
+          }
+        }
+      }}
       onDoubleClick={handleHostDoubleClick}
       onMouseLeave={() => {
         if (!isDraggingTurntable) {
@@ -1352,7 +1368,49 @@ const SceneRaycastCatchAll: React.FC<{
 
     if (layer === 'S1' && s1Spec) {
       const bindingsList = s1Spec.visual_bindings;
+      const terrainZones = s1Spec.terrain_zones;
       const taggedZone = findTaggedAncestorId(e.object, ['zoneId', 'entityId']);
+
+      // First resolve Pack-driven `terrain_zones` (works cleanly even when Company #3 renames all zone_ids!)
+      if (terrainZones && terrainZones.length > 0) {
+        let matchedZone = taggedZone
+          ? terrainZones.find((z) => z.zone_id === taggedZone)
+          : undefined;
+        if (!matchedZone) {
+          const c = Math.cos(0.58);
+          const s = Math.sin(0.58);
+          const localX = pt[0] * c + pt[2] * s;
+          const idx =
+            terrainZones.length >= 3
+              ? localX < -2.1
+                ? 0
+                : localX > 2.1
+                  ? 2
+                  : 1
+              : localX < 0
+                ? 0
+                : terrainZones.length - 1;
+          matchedZone = terrainZones[Math.min(terrainZones.length - 1, Math.max(0, idx))];
+        }
+        if (matchedZone) {
+          const activeVal = s1Bindings?.[matchedZone.stores_visual_prop] ?? 0;
+          const ceilingVal = Math.max(1, s1Bindings?.[matchedZone.ceiling_visual_prop] ?? activeVal);
+          const unitLbl = matchedZone.unit_label ?? '家';
+          const penPct = ((activeVal / ceilingVal) * 100).toFixed(1);
+          onHoverTelemetry({
+            id: `s1_zone_${matchedZone.zone_id}`,
+            title: matchedZone.title,
+            subtitle: matchedZone.subtitle,
+            metricText: `在营 ${Math.round(activeVal).toLocaleString()} ${unitLbl} / SAM 上限 ${Math.round(ceilingVal).toLocaleString()} ${unitLbl}`,
+            badgeText: `渗透率 ${penPct}%`,
+            targetLayer: 'S2',
+            drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+            worldFocusPoint: pt,
+          });
+          return;
+        }
+      }
+
       let chosenBinding = bindingsList[0];
 
       if (taggedZone) {
@@ -1617,14 +1675,14 @@ const StageTelemetryOverlay: React.FC<{
 
     hostEl
       .querySelectorAll(
-        '[data-overlay-interactive="true"], .leader-callout-card, [data-testid^="s5-drilldown-"], [data-testid^="mixue-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="s3-pad-card-"]',
+        '[data-overlay-interactive="true"], .leader-callout-card, [data-testid^="s5-drilldown-"], [data-testid^="mixue-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="s3-pad-card-"], [data-testid="s3-loupe-dossier-card"]',
       )
       .forEach(pushNode);
 
     // Also avoid ALL portal-rendered 3D scale legends, loupe headers, and plaques (Mixue & SpaceX & Company #3!)
     hostEl
       .querySelectorAll(
-        '[data-scene3d-portal-root="true"] div, [data-testid="mixue-s3-dom-plaques"] div, [data-testid="mixue-s1-dom-plaques"] div',
+        '[data-scene3d-portal-root="true"] div, [data-testid="s3-rocket-dom-overlay"] div, [data-testid="mixue-s3-dom-plaques"] div, [data-testid="mixue-s1-dom-plaques"] div',
       )
       .forEach((node) => {
         if (

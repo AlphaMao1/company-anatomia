@@ -2,7 +2,7 @@
 
 > **分支**：`gemini/20261225_anatomia_v2_stage2`（基线 `main` @ `3e5cc1e` / `v2.2-stage1-pass`）  
 > **覆盖规范**：`docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md`（`A-01`–`A-23`、`B-01`–`B-04`）、`docs/STAGE2_VISUAL_AND_UX_SPEC.md`、`docs/STAGE2_BACKLOG.md`  
-> **审计闭环**：先后经独立红队 Opus 5.5 三轮审阅（首轮 `VERDICT_8a10811.md` 8 项阻断 `B1`–`B8`；复轮 `VERDICT_e3b81fb.md` `N1`/`N2`/`N3` 与报告修正；三轮 `VERDICT_cf61579.md` 指出左栏 180ms 过渡与异步位图加载导致 S6 首帧空白/滑动），现已全部彻底闭环，并附仓内可复跑的真实首帧浏览器回归脚本 `scripts/verify-s6-firstframe.mjs` 在 `1440×900` 与 `1280×800` 下全量实测通过。
+> **审计闭环**：先后经独立红队 Opus 5.5 五轮独立红队审阅（v1 `VERDICT_8a10811.md` `B1`–`B8`；v2 `VERDICT_e3b81fb.md` `N1`–`N3`；v3 `VERDICT_cf61579.md` 首帧空白/左栏过渡；v5 `VERDICT_8b6c42b.md` 1 项阻断 `BLK-1` + 10 项主要 `MAJ-1`–`MAJ-10` + 7 项次要 `MIN-1`–`MIN-7`），现已**全部彻底闭环**，并通过四套无盲区真机浏览器门禁（`npm run gate:browser`，含 Company #3 全 ID 重命名变异构建实测）及 Opus v5 原版对抗探针全量回放复核。
 
 ---
 
@@ -13,12 +13,12 @@
 | 检查项 | 命令 | 实测结果 | 预算 / 要求 |
 |---|---|---|---|
 | TypeScript 类型检查 | `npm run typecheck` | **PASS**（0 错误） | 0 错误 |
-| 全量单元测试（Stage 1 + Stage 2） | `npm test` | **66 / 66 PASS**（7 套测试，含 `1280/1440/1920` `< 1px` 配准、空间穿透与 Esc 全栈、S6 `$10.44B` 单位防回退、B3/B8 与 BL-01/02/03 负向变异） | 全部通过 |
-| Stage 1 六道核心门禁（`A-13`–`A-18`） | `npm run gate:stage1` | **9,830 条断言 PASS**，耗时 **~1,450 ms** | `< 2000 ms` |
-| Vite 生产构建 | `npm run build` | **PASS**（2,267+ 模块；`dist/` 零 `node:*` 导入、零凭据） | 0 错误 |
-| 真机浏览器三大合约门禁 | `npm run gate:browser` | **PASS**（`verify-s6-firstframe` 12/12 `0.000–0.010px` + `verify-spatial-drilldown` 全层 3D 点击穿透/Esc 逆栈/转台拖拽 + `verify-visual-craft` 42 视口 0 叠字 / S6 `8.4%–12.7%` 充实度） | 全部通过 |
+| 全量单元测试（Stage 1 + Stage 2） | `npm test` | **69 / 69 PASS**（7 套测试，含 `1280/1440/1920` `< 1px` 配准、空间穿透与 Esc 全栈、S6 显式 `cost_display_unit` 跨币种格式化、Company #3 全 ID 重命名泛化、A-01 零硬编码与 `toNonIndexed` 守卫） | 全部通过 |
+| Stage 1 六道核心门禁（`A-13`–`A-18`） | `npm run gate:stage1` | **9,830 条断言 PASS**，耗时 **~1,470 ms** | `< 2000 ms` |
+| Vite 生产构建 | `npm run build` | **PASS**（2,268 模块；`dist/` 零 `node:*` 导入、零凭据） | 0 错误 |
+| 真机浏览器四大加固门禁 | `npm run gate:browser` | **PASS**（`verify-s6-firstframe` 12/12 `0.000–0.010px` 非自证 `domDelta 0.00–0.02px` + 45°旋转/纯3D/折痕下卡片；`verify-spatial-drilldown` 24/24 重置胶囊/真推镜运动/8×5 零兜底悬停网格/全局 `ctrl+wheel`；`verify-visual-craft` 84 视口 0 截断/0 旋转碰撞/S6 纯零件 15.9%–27.96% + 真 8-BFS/S2 逐字节确定性；`verify-company3-generalization` Company #3 零引擎改动变异全绿） | 全部通过 |
 | Stage 1 估值真值零漂移 | `gate:stage1` + Chrome `window.__anatomia` | **SpaceX**：基线 **`$129.73`** / 联合期望 **`$184.97`**（交互项 `-0.44`）<br>**蜜雪集团**：基线 **`415.31 HKD`** / 联合期望 **`416.72 HKD`**（交互项 `-0.38`） | 与 Stage 1 签发值逐位一致 |
-| 浏览器实测健康度 | Headless Chrome CDP 全链路实测 | `consoleErrors: 0`、`uncaughtExceptions: 0`、`http404Count: 0`、`hasNaNInDom: false` | 零报错、零 404、零 NaN |
+| 浏览器与 Opus v5 探针复核健康度 | Headless Chrome CDP + Opus v5 原版探针全量回放（138 截图 + 交互/泄漏/确定性/顶栏） | `consoleErrors: 0`、`uncaughtExceptions: 0`、`http404Count: 0`、`toNonIndexedWarnings: 0`、`hasNaNInDom: false`、138/138 截屏 0 截断 0 碰撞、3×45 压力循环 GL 对象 0 泄漏 | 零报错、零告警、零 404、零 NaN |
 
 ---
 
@@ -45,7 +45,10 @@
   - **S2 产业链条**：升级为 15 类参数化 FT 编辑部等距工业剖面建筑群（锯齿洁净室晶圆厂、热压罐、Megabay 总装厂房、1GW 液冷算力集群、大咖 6 基地锯齿厂房与发酵罐群、上岛 31+9 高架冷库与冷藏车队等）+ 四侧零交叉 `LeaderLineOverlay`；
   - **S3 同业对比**：SpaceX 升级为 7 型全球火箭 1:1 多部件参数化 CAD 总成 + SCMP `0–120m` 游标龙门架 + 悬停实时切换的 `2.6x` Bartosz 动力舱剖视放大镜；蜜雪升级为 `1m×1m` 建筑平面比例尺上 5 品牌 1:1 剖面店型（28㎡ 快取档口 vs 165㎡ 红斜纹重租第三空间）；
   - **S5 规模运转 & S6 单点模型**：SpaceX S5 升级为双轨助推器周转输送环、Mechazilla 捕获塔、猛禽 3 试车台与多层 `vintage()` 资产架；蜜雪 S5 升级为 32/16 齿啮合行星开店-回本齿轮组、双店型对比亭、大咖制杯工厂与高架冷链仓（配 1px 正交引出线）；S6 修复 `$10.44B` 单位格式化并升级 6 胶囊专属精密剖面画作与 `SECTION A-A` 蓝图制图框（`25%` 爆炸态画幅占比提升 2.3x–3.2x 至 `8.44%–12.66%`）；
-  - **空间穿透、Esc 逆栈与正交转台检视**：全层支持悬停工业四角准星+参数遥测卡、`> 5px` 拖拽旋转正交转台（配 `"视角复位"`，不误触点击、不劫持垂直滚轮）、点击 3D 模型触发 ~380ms 光学推镜（`S3→S4` 冻结比例尺铭牌；`S5→S6` 保持 `< 0.01px` 450ms Blueprint Morph）逐层钻取 `S1→S2→S3→S4→S5→S6` 及 `Esc` 全栈逐级退回 `S6→S5→S4→S3→S2→S1`。
+  - **Opus v5 独立红队全项闭环（`VERDICT_8b6c42b.md`: `BLK-1`, `MAJ-1..10`, `MIN-1..7`）**：
+  - **`BLK-1` 单核泛化彻底收口**：`scene.json` Schema 新增 `s1.terrain_zones`、`s2.stage_band_labels`/`facility_archetype`、`s3.peers[].cad_profile`、`s5.drilldown_hotspots[].station_archetype`、`s6.parts[].illustration_kind` 与 `cost_display_unit`，彻底清除引擎侧一切 SpaceX/蜜雪字面 ID 分支；蜜雪 S1 天花板实时绑定 DSL 驱动（覆盖 `d_ceiling_stores_tier12 = 20000` 实时显示 `20,000 / 20,000 家`）；Company #3 全量 ID 重命名变异构建零引擎改动全绿通过；
+  - **`MAJ-1`–`MAJ-9` 体验与工艺闭环**：`视角复位` 迁入顶栏零遮挡（`24/24` 全宽全层可达）+ 双击画布空白复位；`LeaderLineOverlay` 与 S3 铭牌改用可变高度自然换行实现 `1280/1440/1920` 0 截断与 7/7 火箭列精准对中；S2 按视口走廊动态缩放相机并配 `StageTelemetryOverlay` 零重叠避让；全 3D 层悬停网格 0 通用兜底命中；S5 折痕下卡片钻取同步归零 `scrollTop`；S4 冻结 S3 立面条升级 `1280×176` 高 DPR 宽幅展示（`791×82px`）+ 容器 CSS 像素 1:1 平衡桑基（有效字号 `16–29px`、0 SVG 文字碰撞）；S5 重构 7 类参数化 Bartosz CAD 工位；S6 拆分 `s6-backdrop-canvas` 与纯零件 `s6-cutaway-canvas`（纯零件占版率 `15.9%–27.96%`，真实像素 8-BFS 精确切件）；
+  - **`MAJ-10` & `MIN-1`–`MIN-7` 门禁与细节闭环**：消除全部假绿盲区并新增第 4 套门禁 `scripts/verify-company3-generalization.mjs`；S2 双加载 PNG 逐字节一致（`382,712 === 382,712`）；全局 `ctrl+wheel` 拦截、指针感知转场点击冷却（`spanclick` 双公司均停在 S2）、S3 高空/S6 真实零件 AABB 引线绕行、S6 显式单位端到端透传、`toNonIndexed()` 0 告警、以及 Pack 驱动 S2 地面分区标题全部落地。
 
 ---
 
@@ -98,14 +101,14 @@
 ## 五、交付物清单与本地复现方式
 
 ```bash
-# 1. 类型检查 + 全量 66 条单测 + Stage 1 六道门禁 (9,830 断言)
+# 1. 类型检查 + 全量 69 条单测 + Stage 1 六道门禁 (9,830 断言)
 npm run typecheck && npm test && npm run gate:stage1
 
-# 2. 生产包构建、真机 Headless Chrome 全链路三大门禁套件与本地预览
+# 2. 生产包构建、真机 Headless Chrome 全链路四大门禁套件（含 Company #3 变异实测）与本地预览
 npm run build
 npm run gate:browser
 npx vite preview --host 127.0.0.1 --port 4173
 ```
 
-- 源码核心新增/重构目录：`src/stage2/`、`src/schema/browserLoader.ts`、`web/`、`tests/stage2-pipeline.test.ts`、`scripts/verify-s6-firstframe.mjs`
-- 红队复验截屏与指标落盘目录（仓库外）：`D:\Project\_dev_relay\20261225_anatomia_v2_stage2\screenshots_v4_firstframe\`
+- 源码核心新增/重构目录：`src/stage2/`、`src/schema/`、`web/`、`tests/stage2-pipeline.test.ts`、`scripts/verify-s6-firstframe.mjs`、`scripts/verify-spatial-drilldown.mjs`、`scripts/verify-visual-craft.mjs`、`scripts/verify-company3-generalization.mjs`
+- 独立红队 v5 复核与截屏目录（仓库外）：`D:\Project\_dev_relay\20261225_anatomia_v2_stage2\_opus_probes_v5_recheck\`

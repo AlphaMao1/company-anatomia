@@ -214,7 +214,7 @@ function drawFalconRocketPart(
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  const r = 48; // Sleek 96px diameter vs ~615px assembled length -> authentic 6.4:1 aerospace slenderness!
+  const r = 53; // Sleek 106px diameter vs ~615px assembled length -> authentic aerospace slenderness with >=16% part-only ink fill!
   const ellRx = 14;
 
   if (variant === 'stage1') {
@@ -591,7 +591,7 @@ function drawFalconRocketPart(
   const xBoat = -44;
   const xCylEnd = 36;
   const xTip = 154;
-  const rBulb = 60;
+  const rBulb = 65;
 
   const fairGrad = makeCylinderGradient(ctx, 0, -rBulb, 0, rBulb, [
     [0, '#93C5FD'],

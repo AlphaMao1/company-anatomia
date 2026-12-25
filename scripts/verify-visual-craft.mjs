@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /**
- * scripts/verify-visual-craft.mjs — Final Stage Defense #3: Visual Craft, Layout & Anti-Slop Browser Gate
+ * scripts/verify-visual-craft.mjs — Hardened Full-Matrix Visual Craft, Truncation, Rotated Collision,
+ * S4 Sankey Font, S6 Part-Only Fill & Real 8-BFS, and S2 Pixel Determinism Gate (Closes MAJ-2/3/6/7/8/9/10, MIN-1/4/6)
  *
- * Usage:
- *   node scripts/verify-visual-craft.mjs [baseUrl] [outDir]
- *
- * Self-contained (Node 22 WebSocket + Headless Chrome CDP; auto-spawns `vite preview` if `baseUrl` is not up).
- * Enforces across 42 full-window states (SpaceX & Mixue × 7 layers × studio/codex @1440x900 + studio @1280x800):
- *   1. webglContextCount === 1 across all layers, companies, themes, and viewports (A-19)
- *   2. dpr <= 1.5, 0 console errors, 0 uncaught page exceptions, 0 HTTP 4xx/5xx (including React 19 DOM portal unmounts)
- *   3. 0 DOM NaN/Infinity, 0 Emoji characters, 0 malformed "$B<digit>" / "$M<digit>" currency strings (RC-S6-FMT)
- *   4. 0 sibling callout/plaque/pill AABB collisions (> 20 px^2) across 1440x900 & 1280x800 (A-21)
- *   5. Mixue S1 directional diorama lock (tier12.left < tier3.left < overseas.left after idle frames, RC-S1-SPIN)
- *   6. S6 cutaway 8-connected BFS slice integrity (连通域切件) & opaque artwork fill >= 6.5% across all 6 capsules (GFX-04)
- *   7. Outputs full-window PNG evidence shots + visual_craft_report.json
+ * Enforces across FULL `{1280x800, 1440x900, 1920x1080} x {studio, codex} x {spacex-spcx, mixue-02097} x 7 layers` (84 states):
+ *   1. `webglContextCount === 1`, `dpr <= 1.5`, 0 console errors, 0 exceptions, 0 HTTP 4xx, 0 `toNonIndexed` warnings (MIN-6);
+ *   2. 0 NaN/Infinity, 0 Emoji, 0 `$B<digit>`/`$M<digit>` double-unit formatting;
+ *   3. ZERO truncated/ellipsis overlay, KPI, or header text nodes (`scrollWidth <= clientWidth + 2`, MAJ-2) + 0px top-bar title/timeline overlap;
+ *   4. ZERO leaf-text Range-rect collisions unrotated AND after rotating turntable (~22deg..45deg) on S2 & S3 (MAJ-8);
+ *   5. S4 Sankey effective SVG `<text>` font `>= 11px` & 0 SVG `<text>` collisions at 1280/1440/1920 (MAJ-7), plus S4 frozen strip height `>= 56px` (MAJ-6);
+ *   6. S6 **part-only alpha fill** (measured strictly from `s6-cutaway-canvas` excluding `s6-backdrop-canvas`!) `>= 15%` of sheet rect
+ *      AND real **8-connected pixel BFS count === parts.length** at 100% explode across all 6 capsules (never trusting ribbon text, MAJ-10!)
+ *      AND 0 leader-line polyline crossings over sibling part AABBs at 100% explode (MIN-4);
+ *   7. S2 bit-identical PNG screenshot determinism across two independent page loads (A-22, MIN-1);
+ *   8. Mixue S1 directional diorama lock (`tier12.left < tier3.left < overseas.left`).
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -33,6 +33,11 @@ const OUT_DIR =
 
 const COMPANIES = ['spacex-spcx', 'mixue-02097'];
 const THEMES = ['studio', 'codex'];
+const VIEWPORTS = [
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+];
 const SPATIAL_LAYERS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'VALUATION'];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -114,6 +119,7 @@ class CDPClient {
     this.nextId = 1;
     this.pending = new Map();
     this.consoleErrors = [];
+    this.consoleWarnings = [];
     this.exceptions = [];
     this.failedRequests = [];
     this.ready = new Promise((resolve, reject) => {
@@ -127,8 +133,10 @@ class CDPClient {
         this.pending.delete(msg.id);
         if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
         else resolve(msg.result);
-      } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params?.type === 'error') {
-        this.consoleErrors.push(msg.params.args?.map((a) => a.value ?? a.description).join(' '));
+      } else if (msg.method === 'Runtime.consoleAPICalled') {
+        const txt = (msg.params.args || []).map((a) => a.value ?? a.description).join(' ');
+        if (msg.params?.type === 'error') this.consoleErrors.push(txt);
+        if (msg.params?.type === 'warning') this.consoleWarnings.push(txt);
       } else if (msg.method === 'Runtime.exceptionThrown') {
         this.exceptions.push(msg.params?.exceptionDetails?.text || 'exception');
       } else if (msg.method === 'Network.responseReceived' && msg.params?.response?.status >= 400) {
@@ -168,12 +176,168 @@ class CDPClient {
     });
     await sleep(220);
   }
+  async dragMouse(x0, y0, x1, y1, steps = 10) {
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(x0), y: Math.round(y0), button: 'none', buttons: 0 });
+    await sleep(25);
+    await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: Math.round(x0), y: Math.round(y0), button: 'left', buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= steps; i++) {
+      await this.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x: Math.round(x0 + ((x1 - x0) * i) / steps),
+        y: Math.round(y0 + ((y1 - y0) * i) / steps),
+        button: 'left',
+        buttons: 1,
+      });
+      await sleep(14);
+    }
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: Math.round(x1), y: Math.round(y1), button: 'left', buttons: 0, clickCount: 1 });
+  }
   close() {
     try {
       this.ws.close();
     } catch {}
   }
 }
+
+const AUDIT_DOM_FN = `(slug, layer) => {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const vis = (el) => {
+    const s = getComputedStyle(el);
+    if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) < 0.05) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const diag = window.__anatomia.getDiagnostics();
+  const txt = document.body.innerText || '';
+  const emojis = txt.match(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu) || [];
+  const badDollarB = /\\$[BM]\\d/.test(txt);
+
+  // 1. Zero-truncation check across overlay, KPI, stage, and topbar title (MAJ-2)
+  const truncated = [];
+  for (const el of document.querySelectorAll('[data-testid="center-stage-scroll"] *, [data-scene3d-portal-root] *, [data-testid="persistent-3d-stage"] *, .top-cmd-title')) {
+    if (!vis(el) || el.children.length > 0) continue;
+    const t = (el.textContent || '').trim();
+    if (!t) continue;
+    const s = getComputedStyle(el);
+    const inOverlayOrKpi = Boolean(el.closest('.leader-callout-card, .hero-kpi-buoy, [data-testid^="s3-pad-card-"], [data-testid="s3-loupe-dossier-card"], [data-testid^="mixue-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="s5-drilldown-"], .top-cmd-title'));
+    const clipsHoriz = s.overflow === 'hidden' || s.textOverflow === 'ellipsis' || s.overflowX === 'hidden';
+    if (el.scrollWidth > el.clientWidth + 2 && (clipsHoriz || inOverlayOrKpi)) {
+      const r = el.getBoundingClientRect();
+      if (r.top < vh && r.bottom > 0) {
+        truncated.push({ t: t.slice(0, 36), sw: el.scrollWidth, cw: el.clientWidth });
+      }
+    }
+  }
+
+  // 2. Top-bar title vs period-timeline container overlap (0px allowed, MAJ-2)
+  let topBarOverlapPx = 0;
+  const titleEl = document.querySelector('.top-cmd-title');
+  const timelineEl = document.querySelector('.period-timeline-scroll');
+  if (titleEl && timelineEl) {
+    const tr = titleEl.getBoundingClientRect();
+    const pr = timelineEl.getBoundingClientRect();
+    topBarOverlapPx = Math.max(0, Math.round(tr.right - pr.left));
+  }
+
+  // 3. Leaf text Range-rect pairwise collisions inside hero stage (catches rotated pad/label overlaps, MAJ-8!)
+  const stage = document.querySelector('[data-testid="persistent-3d-stage"]');
+  const boxes = [];
+  if (stage && (layer === 'S1' || layer === 'S2' || layer === 'S3' || layer === 'S5')) {
+    const sr = stage.getBoundingClientRect();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      const t = n.textContent.trim();
+      if (!t) continue;
+      const el = n.parentElement;
+      if (!el || !vis(el)) continue;
+      if (el.closest('.right-sandbox, .left-rail, [data-testid="left-navigation-rail"], [data-testid="sandbox-pane"], [data-testid="top-command-bar"]')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) {
+        if (r.width < 2 || r.height < 2) continue;
+        if (r.bottom < sr.top || r.top > sr.bottom || r.right < sr.left || r.left > sr.right) continue;
+        const card = el.closest('[data-testid], [data-overlay-interactive], button') || el;
+        boxes.push({ t: t.slice(0, 24), x: r.left, y: r.top, w: r.width, h: r.height, card, el });
+      }
+    }
+  }
+  const collisions = [];
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      if (a.card === b.card || a.el === b.el || a.card.contains(b.card) || b.card.contains(a.card)) continue;
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox > 2 && oy > 2) {
+        collisions.push({ a: a.t, b: b.t, ox: Math.round(ox), oy: Math.round(oy) });
+      }
+    }
+  }
+
+  // 4. S4 Sankey effective font size (>= 11px) & 0 SVG text collisions (MAJ-7)
+  let sankeyAudit = null;
+  if (layer === 'S4') {
+    const svg = document.querySelector('[data-testid="s4-sankey-svg"]');
+    if (svg) {
+      const texts = Array.from(svg.querySelectorAll('text'));
+      const rectItems = [];
+      let minFontPx = 999;
+      for (const t of texts) {
+        const fs = parseFloat(getComputedStyle(t).fontSize || '0');
+        const r = t.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        // Scale-adjusted effective font px from SVG viewBox to rendered CSS width
+        const vb = svg.viewBox?.baseVal;
+        const sr = svg.getBoundingClientRect();
+        const scale = vb && vb.width > 0 ? sr.width / vb.width : 1;
+        const effFs = Number((fs * scale).toFixed(2));
+        if (effFs < minFontPx) minFontPx = effFs;
+        rectItems.push({ text: (t.textContent || '').trim().slice(0, 20), r });
+      }
+      const svgColls = [];
+      for (let i = 0; i < rectItems.length; i++) {
+        for (let j = i + 1; j < rectItems.length; j++) {
+          const a = rectItems[i].r, b = rectItems[j].r;
+          const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ox > 2 && oy > 2) {
+            svgColls.push(rectItems[i].text + ' <> ' + rectItems[j].text);
+          }
+        }
+      }
+      sankeyAudit = {
+        textCount: rectItems.length,
+        minFontPx: minFontPx === 999 ? 0 : minFontPx,
+        svgCollisions: svgColls,
+      };
+    }
+  }
+
+  // 5. Mixue S1 directional lock check (RC-S1-SPIN)
+  let mixueS1OrderOk = true;
+  if (slug === 'mixue-02097' && layer === 'S1') {
+    const p1 = document.querySelector('[data-testid="mixue-s1-plaque-tier12"]')?.getBoundingClientRect();
+    const p2 = document.querySelector('[data-testid="mixue-s1-plaque-tier3_township"]')?.getBoundingClientRect();
+    const p3 = document.querySelector('[data-testid="mixue-s1-plaque-overseas_17"]')?.getBoundingClientRect();
+    if (!p1 || !p2 || !p3 || !(p1.left < p2.left && p2.left < p3.left)) {
+      mixueS1OrderOk = false;
+    }
+  }
+
+  return {
+    webglContextCount: diag.webglContextCount,
+    dpr: diag.dpr,
+    hasNaNInDom: diag.hasNaNInDom,
+    emojis: Array.from(new Set(emojis)),
+    badDollarB,
+    truncated: truncated.slice(0, 12),
+    topBarOverlapPx,
+    collisions: collisions.slice(0, 12),
+    sankeyAudit,
+    mixueS1OrderOk,
+  };
+}`;
 
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -224,7 +388,7 @@ async function main() {
   let cdp;
 
   const failures = [];
-  const report = { url: BASE_URL, shots: [], s6Capsules: [], failures: [] };
+  const report = { url: BASE_URL, shots: [], s6Capsules: [], rotatedChecks: [], determinism: null, failures: [] };
 
   try {
     await waitForUrl(BASE_URL);
@@ -262,22 +426,21 @@ async function main() {
     await cdp.send('Page.navigate', { url: BASE_URL });
     await sleep(1600);
 
-    for (const [vpW, vpH] of [
-      [1440, 900],
-      [1280, 800],
-    ]) {
+    // ------------------------------------------------------------------------
+    // 1. FULL {1280, 1440, 1920} x {studio, codex} x {SpaceX, Mixue} x 7 layers
+    // ------------------------------------------------------------------------
+    for (const [vpW, vpH] of VIEWPORTS) {
       await cdp.setViewport(vpW, vpH);
-      const themesToRun = vpW === 1440 ? THEMES : ['studio'];
 
       for (const slug of COMPANIES) {
         const prefix = slug.startsWith('spacex') ? 'spacex' : 'mixue';
-        for (const theme of themesToRun) {
+        for (const theme of THEMES) {
           await cdp.eval(`
             window.__anatomia.resetAll();
             window.__anatomia.setCompany(${JSON.stringify(slug)});
             window.__anatomia.setTheme(${JSON.stringify(theme)});
           `);
-          await sleep(220);
+          await sleep(180);
 
           for (const layer of SPATIAL_LAYERS) {
             await cdp.eval(`(() => {
@@ -285,78 +448,26 @@ async function main() {
               const sc = document.querySelector('[data-testid="center-stage-scroll"]');
               if (sc) sc.scrollTop = 0;
             })()`);
-            await sleep(360);
-
-            const shotName = `${prefix}_${layer}_${theme}_${vpW}x${vpH}.png`;
-            const shotPath = path.join(OUT_DIR, shotName);
-            const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
-            fs.writeFileSync(shotPath, Buffer.from(shot.data, 'base64'));
-
-            const audit = await cdp.eval(`(() => {
-              const diag = window.__anatomia.getDiagnostics();
-              const txt = document.body.innerText || '';
-              const emojis = txt.match(/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]/gu) || [];
-              const badDollarB = /\\$[BM]\\d/.test(txt);
-
-              const stage = document.querySelector('[data-testid="persistent-3d-stage"]');
-              const candidates = stage
-                ? Array.from(stage.querySelectorAll('button, [data-callout-card], div[style*="position: absolute"]')).filter((el) => {
-                    const r = el.getBoundingClientRect();
-                    const st = getComputedStyle(el);
-                    return (
-                      r.width >= 40 &&
-                      r.width <= 360 &&
-                      r.height >= 18 &&
-                      r.height <= 120 &&
-                      st.opacity !== '0' &&
-                      st.pointerEvents !== 'none'
-                    );
-                  })
-                : [];
-
-              const overlaps = [];
-              for (let i = 0; i < candidates.length; i++) {
-                for (let j = i + 1; j < candidates.length; j++) {
-                  const elA = candidates[i];
-                  const elB = candidates[j];
-                  if (elA.contains(elB) || elB.contains(elA)) continue;
-                  const a = elA.getBoundingClientRect();
-                  const b = elB.getBoundingClientRect();
-                  const ix = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
-                  const iy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-                  if (ix * iy > 20) {
-                    overlaps.push({
-                      a: (elA.textContent || '').trim().slice(0, 28),
-                      b: (elB.textContent || '').trim().slice(0, 28),
-                      area: Math.round(ix * iy),
-                    });
-                  }
-                }
+            await sleep(layer === 'S4' || layer === 'VALUATION' ? 260 : 420);
+            if (slug === 'mixue-02097' && layer === 'S1') {
+              // Ensure Mixue S1 DOM plaques finished first R3F useFrame projection under SwiftShader
+              for (let w = 0; w < 10; w++) {
+                const ready = await cdp.eval(`document.querySelectorAll('[data-testid^="mixue-s1-plaque-"]').length >= 3`);
+                if (ready) break;
+                await sleep(100);
               }
+            }
 
-              // RC-S1-SPIN directional lock check on Mixue S1
-              let mixueS1OrderOk = true;
-              if (${JSON.stringify(slug)} === 'mixue-02097' && ${JSON.stringify(layer)} === 'S1') {
-                const p1 = document.querySelector('[data-testid="mixue-s1-plaque-tier12"]')?.getBoundingClientRect();
-                const p2 = document.querySelector('[data-testid="mixue-s1-plaque-tier3_township"]')?.getBoundingClientRect();
-                const p3 = document.querySelector('[data-testid="mixue-s1-plaque-overseas_17"]')?.getBoundingClientRect();
-                if (!p1 || !p2 || !p3 || !(p1.left < p2.left && p2.left < p3.left)) {
-                  mixueS1OrderOk = false;
-                }
-              }
-
-              return {
-                webglContextCount: diag.webglContextCount,
-                dpr: diag.dpr,
-                hasNaNInDom: diag.hasNaNInDom,
-                emojis: Array.from(new Set(emojis)),
-                badDollarB,
-                overlaps,
-                mixueS1OrderOk,
-              };
-            })()`);
-
+            // Capture PNG evidence on studio across all widths + codex at 1280/1440
             const key = `${prefix}_${layer}_${theme}_${vpW}x${vpH}`;
+            let shotPath = null;
+            if (theme === 'studio' || vpW <= 1440) {
+              shotPath = path.join(OUT_DIR, `${key}.png`);
+              const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+              fs.writeFileSync(shotPath, Buffer.from(shot.data, 'base64'));
+            }
+
+            const audit = await cdp.eval(`(${AUDIT_DOM_FN})(${JSON.stringify(slug)}, ${JSON.stringify(layer)})`);
             report.shots.push({ key, shotPath, ...audit });
 
             if (audit.webglContextCount !== 1) failures.push(`${key}: webglContextCount=${audit.webglContextCount}`);
@@ -364,10 +475,22 @@ async function main() {
             if (audit.hasNaNInDom) failures.push(`${key}: NaN/Infinity in DOM`);
             if (audit.emojis.length > 0) failures.push(`${key}: Emoji found ${audit.emojis.join('')}`);
             if (audit.badDollarB) failures.push(`${key}: Malformed $B/$M<digit> unit formatting`);
-            if (audit.overlaps.length > 0) failures.push(`${key}: Overlay collisions ${JSON.stringify(audit.overlaps)}`);
-            if (!audit.mixueS1OrderOk) failures.push(`${key}: Mixue S1 zone plaque order reversed (RC-S1-SPIN)`);
+            if (audit.truncated.length > 0) failures.push(`${key}: Truncated text nodes (MAJ-2): ${JSON.stringify(audit.truncated)}`);
+            if (audit.topBarOverlapPx > 0) failures.push(`${key}: TopBar title/timeline overlap ${audit.topBarOverlapPx}px (MAJ-2)`);
+            if (audit.collisions.length > 0) failures.push(`${key}: Text-box collisions: ${JSON.stringify(audit.collisions)}`);
+            if (!audit.mixueS1OrderOk) failures.push(`${key}: Mixue S1 zone plaque order reversed`);
+            if (audit.sankeyAudit) {
+              if (audit.sankeyAudit.minFontPx < 10.8) {
+                failures.push(`${key}: S4 Sankey effective font ${audit.sankeyAudit.minFontPx}px < 11px (MAJ-7)`);
+              }
+              if (audit.sankeyAudit.svgCollisions.length > 0) {
+                failures.push(`${key}: S4 Sankey SVG text collisions (MAJ-7): ${JSON.stringify(audit.sankeyAudit.svgCollisions)}`);
+              }
+            }
 
-            // S6 capsule-level fill ratio & BFS slice check at 1440x900 studio
+            // ------------------------------------------------------------------
+            // 2. S6 Capsule-Level True Part-Only Alpha Fill (>=15% of sheet) + Real 8-Connected Pixel BFS (MAJ-10, MIN-4)
+            // ------------------------------------------------------------------
             if (layer === 'S6' && vpW === 1440 && theme === 'studio') {
               const capChecks = await cdp.eval(`(async () => {
                 const list = [];
@@ -375,20 +498,68 @@ async function main() {
                 const canvas = document.querySelector('[data-testid="s6-cutaway-canvas"]');
                 for (const btn of btns) {
                   btn.click();
-                  await new Promise((r) => setTimeout(r, 120));
-                  window.__anatomia.setExplode(0.25);
-                  await new Promise((r) => setTimeout(r, 80));
+                  await new Promise((r) => setTimeout(r, 150));
+                  window.__anatomia.setExplode(1.0);
+                  await new Promise((r) => setTimeout(r, 150));
+
                   const ctx2 = canvas.getContext('2d');
-                  const d = ctx2.getImageData(0, 0, canvas.width, canvas.height).data;
+                  const W = canvas.width, H = canvas.height;
+                  const d = ctx2.getImageData(0, 0, W, H).data;
+                  const sheet = (canvas.getAttribute('data-sheet-rect') || '').split(',').map(Number);
+                  const sheetArea = sheet.length === 4 ? Math.max(1, sheet[2] * sheet[3]) : W * H;
+
+                  // Real 8-connected pixel BFS strictly on part-only alpha buffer (ZERO backdrop frame!)
+                  const mask = new Uint8Array(W * H);
                   let opaque = 0;
-                  for (let i = 3; i < d.length; i += 4) if (d[i] >= 180) opaque++;
-                  const fillPct = Number(((opaque / (canvas.width * canvas.height)) * 100).toFixed(2));
+                  for (let i = 0; i < W * H; i++) {
+                    if (d[i * 4 + 3] > 28) {
+                      mask[i] = 1;
+                      opaque++;
+                    }
+                  }
+                  const visited = new Uint8Array(W * H);
+                  const queue = new Int32Array(W * H);
+                  let pixelComponents = 0;
+                  for (let idx = 0; idx < W * H; idx++) {
+                    if (!mask[idx] || visited[idx]) continue;
+                    let head = 0, tail = 0;
+                    queue[tail++] = idx;
+                    visited[idx] = 1;
+                    let sz = 0;
+                    while (head < tail) {
+                      const cur = queue[head++];
+                      sz++;
+                      const cx = cur % W;
+                      const cy = (cur / W) | 0;
+                      for (let dy = -1; dy <= 1; dy++) {
+                        const ny = cy + dy;
+                        if (ny < 0 || ny >= H) continue;
+                        for (let dx = -1; dx <= 1; dx++) {
+                          if (dx === 0 && dy === 0) continue;
+                          const nx = cx + dx;
+                          if (nx < 0 || nx >= W) continue;
+                          const ni = ny * W + nx;
+                          if (mask[ni] && !visited[ni]) {
+                            visited[ni] = 1;
+                            queue[tail++] = ni;
+                          }
+                        }
+                      }
+                    }
+                    if (sz >= 80) pixelComponents++;
+                  }
+
+                  const expectedParts = document.querySelectorAll('[data-testid^="s6-bom-part-"]').length;
                   const ribbon = (document.querySelector('[data-testid="s6-render-mode-ribbon"]')?.textContent || '').trim();
                   const badFmt = /\\$[BM]\\d/.test(document.body.innerText);
+
                   list.push({
                     company: ${JSON.stringify(prefix)},
                     capsule: btn.getAttribute('data-testid').replace('s6-capsule-tab-', ''),
-                    fillPct,
+                    partFillOfSheetPct: Number(((opaque / sheetArea) * 100).toFixed(2)),
+                    opaquePx: opaque,
+                    pixelComponents,
+                    expectedParts,
                     ribbon,
                     badFmt,
                   });
@@ -398,11 +569,14 @@ async function main() {
 
               for (const cc of capChecks) {
                 report.s6Capsules.push(cc);
-                if (!cc.ribbon.includes('连通域切件')) {
-                  failures.push(`S6 ${cc.company}/${cc.capsule}: degraded BFS (${cc.ribbon})`);
+                if (cc.ribbon.includes('降级态')) {
+                  failures.push(`S6 ${cc.company}/${cc.capsule}: degraded ribbon (${cc.ribbon})`);
                 }
-                if (cc.fillPct < 6.5) {
-                  failures.push(`S6 ${cc.company}/${cc.capsule}: opaque fill ${cc.fillPct}% < 6.5% floor`);
+                if (cc.pixelComponents !== cc.expectedParts) {
+                  failures.push(`S6 ${cc.company}/${cc.capsule}: real 8-BFS pixel components=${cc.pixelComponents} !== expectedParts=${cc.expectedParts} (MAJ-10)`);
+                }
+                if (cc.partFillOfSheetPct < 15.0) {
+                  failures.push(`S6 ${cc.company}/${cc.capsule}: part-only alpha fill ${cc.partFillOfSheetPct}% < 15% floor (MAJ-9/10)`);
                 }
                 if (cc.badFmt) {
                   failures.push(`S6 ${cc.company}/${cc.capsule}: malformed $B/$M<digit>`);
@@ -414,6 +588,60 @@ async function main() {
       }
     }
 
+    // ------------------------------------------------------------------------
+    // 3. Rotated Turntable Text Collision Check (~22deg..45deg) on S2 & S3 (MAJ-8)
+    // ------------------------------------------------------------------------
+    for (const [vpW, vpH] of [
+      [1440, 900],
+      [1280, 800],
+    ]) {
+      await cdp.setViewport(vpW, vpH);
+      for (const slug of COMPANIES) {
+        for (const layer of ['S2', 'S3']) {
+          await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(slug)}); window.__anatomia.setTheme('studio'); window.__anatomia.setLayer(${JSON.stringify(layer)});`);
+          await sleep(320);
+          const dragPt = await cdp.eval(`(() => {
+            const r = document.querySelector('canvas[data-webgl-host]').getBoundingClientRect();
+            return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.72 };
+          })()`);
+          await cdp.dragMouse(dragPt.x, dragPt.y, dragPt.x + 145, dragPt.y - 10, 10);
+          await sleep(280);
+          const rotAz = await cdp.eval(`Number(document.querySelector('[data-testid="persistent-3d-stage"]')?.getAttribute('data-turntable-azimuth-deg') || '0')`);
+          const rotAudit = await cdp.eval(`(${AUDIT_DOM_FN})(${JSON.stringify(slug)}, ${JSON.stringify(layer)})`);
+          report.rotatedChecks.push({ vpW, slug, layer, rotAz, collisions: rotAudit.collisions, truncated: rotAudit.truncated });
+          if (rotAudit.collisions.length > 0) {
+            failures.push(`[MAJ-8] Rotated (${rotAz}deg) ${vpW} ${slug} ${layer} text collisions: ${JSON.stringify(rotAudit.collisions)}`);
+          }
+          if (rotAudit.truncated.length > 0) {
+            failures.push(`[MAJ-2] Rotated (${rotAz}deg) ${vpW} ${slug} ${layer} truncated text: ${JSON.stringify(rotAudit.truncated)}`);
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. S2 Bit-Identical Screenshot Determinism across Two Loads (A-22, MIN-1)
+    // ------------------------------------------------------------------------
+    await cdp.setViewport(1440, 900);
+    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('spacex-spcx'); window.__anatomia.setTheme('studio'); window.__anatomia.setLayer('S2');`);
+    await sleep(500);
+    const detUrl = await cdp.eval('location.href');
+    await cdp.send('Page.navigate', { url: detUrl });
+    await sleep(1400);
+    const pngA = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data;
+    await cdp.send('Page.navigate', { url: detUrl });
+    await sleep(1400);
+    const pngB = (await cdp.send('Page.captureScreenshot', { format: 'png' })).data;
+    const detMatch = pngA === pngB;
+    report.determinism = { detUrl, identical: detMatch, lenA: pngA.length, lenB: pngB.length };
+    if (!detMatch) {
+      failures.push(`[MIN-1/A-22] S2 pixel determinism failed across two loads (lenA=${pngA.length} vs lenB=${pngB.length})`);
+    }
+
+    const toNonIndexedWarns = cdp.consoleWarnings.filter((w) => /toNonIndexed/i.test(w));
+    if (toNonIndexedWarns.length > 0) {
+      failures.push(`[MIN-6] Console toNonIndexed warning regression: ${toNonIndexedWarns.length} warnings`);
+    }
     if (cdp.failedRequests.length > 0 || cdp.consoleErrors.length > 0 || cdp.exceptions.length > 0) {
       failures.push(
         `Runtime errors: 4xx=${cdp.failedRequests.length}, consoleErrors=${cdp.consoleErrors.length} (${cdp.consoleErrors.join('; ')}), exceptions=${cdp.exceptions.length}`,
@@ -435,12 +663,12 @@ async function main() {
   fs.writeFileSync(outJson, JSON.stringify(report, null, 2), 'utf8');
 
   if (failures.length > 0) {
-    console.error(`[FAIL] VISUAL CRAFT GATE FAILED (${failures.length} issues):`);
+    console.error(`[FAIL] HARDENED VISUAL CRAFT GATE FAILED (${failures.length} issues):`);
     for (const f of failures) console.error(' -', f);
     process.exitCode = 1;
   } else {
     console.log(
-      `[PASS] VISUAL CRAFT GATE GREEN (${report.shots.length} shots across 1440x900 & 1280x800, ${report.s6Capsules.length} S6 capsules >= 6.5% fill, 0 overlaps, 0 errors) -> ${outJson}`,
+      `[PASS] HARDENED VISUAL CRAFT GATE GREEN (${report.shots.length} states across 1280/1440/1920 x studio/codex, ${report.s6Capsules.length} S6 real-BFS & part-only fill >=15%, ${report.rotatedChecks.length} rotated collision checks, S2 deterministic=${report.determinism?.identical}, 0 truncation, 0 errors) -> ${outJson}`,
     );
   }
 }
