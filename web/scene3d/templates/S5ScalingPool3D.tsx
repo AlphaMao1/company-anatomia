@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createRoot, Root } from 'react-dom/client';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -225,6 +226,39 @@ function makeCanvas2D(w: number, h: number): HTMLCanvasElement | OffscreenCanvas
   return new OffscreenCanvas(w, h);
 }
 
+function useS5DomLeaderOverlay(
+  stageHostEl: HTMLElement | null,
+  content: React.ReactNode,
+): void {
+  const rootRef = useRef<Root | null>(null);
+
+  useLayoutEffect(() => {
+    if (!stageHostEl || typeof document === 'undefined') return undefined;
+    const hostDiv = document.createElement('div');
+    hostDiv.setAttribute('data-testid', 's5-hotspot-leader-stems-host');
+    hostDiv.style.position = 'absolute';
+    hostDiv.style.inset = '0';
+    hostDiv.style.pointerEvents = 'none';
+    hostDiv.style.zIndex = '10';
+    stageHostEl.appendChild(hostDiv);
+    const root = createRoot(hostDiv);
+    rootRef.current = root;
+    return () => {
+      rootRef.current = null;
+      queueMicrotask(() => {
+        try {
+          root.unmount();
+        } catch {}
+        hostDiv.remove();
+      });
+    };
+  }, [stageHostEl]);
+
+  useLayoutEffect(() => {
+    rootRef.current?.render(<>{content}</>);
+  });
+}
+
 /**
  * Parameterizes a stadium-oval mechanical conveyor rail track centered at `(cx, cz)`
  * with semicircle radius `radius` and straight Z-run half-length `halfStraightZ`.
@@ -288,14 +322,28 @@ function estimateReticlePillWidthPx(label: string): number {
 }
 
 const PREFERRED_PILL_UV_OFFSET_BY_ANCHOR: Readonly<Record<string, readonly [number, number]>> = {
-  // SpaceX 4-quadrant editorial separation around the 3D machine complexes (zero model occlusion!)
-  raptor_ffsc_chamber: [-0.11, -0.145],
-  sat_phased_array: [0.02, -0.135],
-  stage1_merlin_octaweb: [-0.12, 0.175],
+  // SpaceX 4-quadrant editorial separation: Raptor directly above green test stand, Starlink above rack!
+  raptor_ffsc_chamber: [-0.015, -0.155],
+  sat_phased_array: [0.035, -0.14],
+  stage1_merlin_octaweb: [-0.125, 0.175],
   ai_gb300_liquid_rack: [0.045, 0.195],
   // Mixue diagonal separation: store comparison lower-left apron, single cup snugly above DaKa cup straw!
   store_front_ice_bar: [-0.135, 0.18],
-  cup_fresh_fruit_syrup: [-0.015, -0.112],
+  cup_fresh_fruit_syrup: [-0.015, -0.115],
+};
+
+/**
+ * Exact 3D visual callout-target coordinates inside each station (so the 1px pointer hairline
+ * lands dead-center on the Raptor 3 engine powerhead, Mechazilla booster, V3 satellite bus,
+ * Colossus GB300 pod, Mixue 28 sqm storefront awning, and Mixue DaKa cutaway beverage cup!).
+ */
+const VISUAL_LEADER_TARGET_BY_ANCHOR: Readonly<Record<string, readonly [number, number, number]>> = {
+  stage1_merlin_octaweb: [-3.4, 1.35, 1.1],
+  raptor_ffsc_chamber: [-3.4, 1.32, -1.5],
+  sat_phased_array: [1.4, 1.72, -1.4],
+  ai_gb300_liquid_rack: [4.0, 1.45, 0.65],
+  store_front_ice_bar: [-3.65, 1.08, 0.68],
+  cup_fresh_fruit_syrup: [2.44, 1.42, -0.96],
 };
 
 function resolveNonCollidingHotspotUvs(
@@ -391,9 +439,7 @@ const S5_DECK_W = 13.6;
 const S5_DECK_D = 8.4;
 
 function buildS5BlueprintDeckTexture(
-  isAerospace: boolean,
   palette: ThemePalette,
-  bindings: Readonly<Record<string, number>>,
 ): THREE.CanvasTexture | null {
   if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') {
     return null;
@@ -410,7 +456,7 @@ function buildS5BlueprintDeckTexture(
   ctx.fillStyle = palette.surfaceBg;
   ctx.fillRect(0, 0, W, H);
 
-  // Fine orthographic drafting grid
+  // Pure Orthographic Blueprint Grid (ZERO ground text so 3D meshes NEVER occlude or smudge typography!)
   ctx.strokeStyle = palette.border;
   ctx.lineWidth = 1.1;
   const step = 64;
@@ -425,115 +471,53 @@ function buildS5BlueprintDeckTexture(
   }
   ctx.stroke();
 
+  // Major 256px blueprint grid rulings
+  ctx.strokeStyle = palette.gridLine;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let gx = 256; gx < W; gx += 256) {
+    ctx.moveTo(gx, 24);
+    ctx.lineTo(gx, H - 24);
+  }
+  for (let gy = 256; gy < H; gy += 256) {
+    ctx.moveTo(24, gy);
+    ctx.lineTo(W - 24, gy);
+  }
+  ctx.stroke();
+
   if (palette.showHatchAndVitruvian) {
     ctx.save();
     ctx.strokeStyle = palette.borderStrong;
     ctx.setLineDash([8, 6]);
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(wx(-3.4), wz(-0.15), 330, 0, Math.PI * 2);
+    ctx.arc(wx(-3.4), wz(-0.15), 320, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  // Outer blueprint frame
+  // Outer double blueprint frame
   ctx.strokeStyle = palette.borderStrong;
   ctx.lineWidth = 3.2;
   ctx.strokeRect(18, 18, W - 36, H - 36);
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(28, 28, W - 56, H - 56);
 
-  // Divider line between Zone I (Mechanical Turnaround / Flywheel) and Zone II (Stratified Vintage Racks)
+  // Dashed engineering zone divider between Zone I (Turnaround / Flywheel) and Zone II (Vintage Racks)
   const divX = wx(-0.55);
   ctx.save();
   ctx.strokeStyle = palette.primary;
   ctx.setLineDash([12, 8]);
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(divX, 42);
-  ctx.lineTo(divX, H - 42);
+  ctx.moveTo(divX, 36);
+  ctx.lineTo(divX, H - 36);
   ctx.stroke();
   ctx.restore();
 
-  // Zone Headers
-  ctx.fillStyle = palette.ink;
-  ctx.font = '700 23px "JetBrains Mono", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.textAlign = 'left';
-  if (isAerospace) {
-    const fleet = (bindings.active_fleet_boosters ?? 24.5).toFixed(1);
-    const launches = Math.round(bindings.annual_total_launches ?? 319);
-    ctx.fillText(
-      `I. 发射-筷子捕获-翻修闭环周转轨 (${fleet}枚机队 · ${launches}发/年)`,
-      44,
-      58,
-    );
-    ctx.fillText(
-      'II. 多资产 vintage(capex, life) 年度折旧分层机架阵列',
-      divX + 28,
-      58,
-    );
-
-    // Station engineering callout plates on floor deck
-    const drawPlate = (xU: number, zU: number, tag: string, title: string, accent: string) => {
-      const px = wx(xU);
-      const pz = wz(zU);
-      ctx.fillStyle = palette.subtleBg;
-      ctx.fillRect(px - 165, pz - 32, 330, 64);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(px - 165, pz - 32, 330, 64);
-      ctx.fillStyle = accent;
-      ctx.font = '700 16px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(tag, px, pz - 8);
-      ctx.fillStyle = palette.ink;
-      ctx.font = '700 19px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText(title, px, pz + 20);
-    };
-
-    drawPlate(-3.4, 2.75, 'PAD-A · MECHAZILLA GANTRY', '发射与筷子捕获塔台', palette.primary);
-    drawPlate(-3.4, -2.95, 'BAY-B · ENGINE REFURB', '猛禽3整备与试车工位', palette.profit);
-    drawPlate(1.4, -2.85, 'VINTAGE 01 · 5Y LEO SHELLS', '在轨卫星批次折旧架', palette.primary);
-    drawPlate(4.1, 2.45, 'VINTAGE 02 · 4Y GB300 RACKS', 'Colossus 液冷超算池', palette.warning);
-    drawPlate(1.45, 3.25, 'VINTAGE 03 · PAD & CRYO', '发射工位与液氧甲烷罐区', palette.profit);
-  } else {
-    const stores = Math.round(bindings.global_active_stores ?? 67443).toLocaleString();
-    const mult = (bindings.flywheel_open_mult ?? 1.0).toFixed(2);
-    ctx.fillText(
-      `I. 滞后回本门店扩张行星齿轮飞轮 (${stores}家 · 复投倍率 ${mult}x)`,
-      44,
-      58,
-    );
-    ctx.fillText(
-      'II. 大咖六大智能基地 & 上岛31+9国冷链 vintage() 折旧阵列',
-      divX + 28,
-      58,
-    );
-
-    const drawPlate = (xU: number, zU: number, tag: string, title: string, accent: string) => {
-      const px = wx(xU);
-      const pz = wz(zU);
-      ctx.fillStyle = palette.subtleBg;
-      ctx.fillRect(px - 178, pz - 32, 356, 64);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(px - 178, pz - 32, 356, 64);
-      ctx.fillStyle = accent;
-      ctx.font = '700 16px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(tag, px, pz - 8);
-      ctx.fillStyle = palette.ink;
-      ctx.font = '700 19px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText(title, px, pz + 20);
-    };
-
-    drawPlate(-3.4, 2.7, 'GATE-01 · 28㎡ VS TIER-1', '下沉标准店 vs 高租店剖面台', palette.primary);
-    drawPlate(-3.4, -2.9, 'GOVERNOR · PAYBACK t-1', '老加盟商回本复投调速齿轮', palette.profit);
-    drawPlate(1.8, -2.75, 'VINTAGE 01 · DAKA 6 BASES', '大咖六大基地与单杯灌装塔', palette.primary);
-    drawPlate(4.1, 2.75, 'VINTAGE 02 · 31+9 COLD HUB', '上岛高架冷库与冷链车队', palette.profit);
-  }
-
-  // Printed schematic busbars linking Zone I turnaround output into Zone II vintage asset cohorts
+  // Clean schematic busbars linking Zone I turnaround output into Zone II vintage asset cohorts
   ctx.strokeStyle = palette.primary;
-  ctx.lineWidth = 3.0;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
   ctx.moveTo(wx(-1.4), wz(-0.15));
   ctx.lineTo(wx(0.15), wz(-0.15));
@@ -555,6 +539,15 @@ function buildS5BlueprintDeckTexture(
 // Main S5 Scaling Pool Component (SpaceX Aerospace & Mixue Retail Systems)
 // ============================================================================
 
+interface S5CalloutLeaderStem {
+  readonly hotspotId: string;
+  readonly pillX: number;
+  readonly pillY: number;
+  readonly targetX: number;
+  readonly targetY: number;
+  readonly visible: boolean;
+}
+
 export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
   spec,
   bindings,
@@ -565,9 +558,17 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
   onTriggerDrilldown,
   onProjectedHotspots,
 }) => {
+  const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const lastHashRef = useRef<string>('');
+  const lastStemHashRef = useRef<string>('');
+  const [leaderStems, setLeaderStems] = useState<readonly S5CalloutLeaderStem[]>([]);
+
+  const stageHostEl = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    return (gl.domElement.closest('[data-testid="persistent-3d-stage"]') as HTMLElement | null) ?? gl.domElement.parentElement;
+  }, [gl]);
 
   const isAerospace = spec.template_id === 'fleet_turnaround_and_vintage_pool_3d';
 
@@ -608,6 +609,7 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
   }, [spec.drilldown_hotspots]);
 
   useFrame(() => {
+    camera.updateMatrixWorld();
     const tmp = new THREE.Vector3();
     const rawItems: Array<{
       hotspotId: string;
@@ -641,11 +643,75 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
       lastHashRef.current = hash;
       onProjectedHotspots(resolved);
     }
+
+    // Fix #15-4: Compute exact 1px SVG pointer stems from live DOM reticle pills to exact 3D station targets!
+    if (stageHostEl && typeof document !== 'undefined') {
+      const hostRect = stageHostEl.getBoundingClientRect();
+      const W = Math.max(1, size.width);
+      const H = Math.max(1, size.height);
+      const nextStems: S5CalloutLeaderStem[] = [];
+
+      for (const hs of spec.drilldown_hotspots) {
+        const tgtLocal =
+          VISUAL_LEADER_TARGET_BY_ANCHOR[hs.anchor_part_id] ??
+          hotspotAnchors3D.get(hs.hotspot_id);
+        if (!tgtLocal) continue;
+        tmp.set(tgtLocal[0], tgtLocal[1], tgtLocal[2]);
+        tmp.applyEuler(new THREE.Euler(0, S5_ROOT_ROTATION_Y, 0));
+        tmp.y += S5_ROOT_OFFSET_Y;
+        tmp.project(camera);
+        const targetX = Math.round(((tmp.x + 1) * 0.5) * W);
+        const targetY = Math.round(((1 - tmp.y) * 0.5) * H);
+
+        const pillEl = stageHostEl.querySelector(
+          `[data-testid="s5-drilldown-${hs.hotspot_id}"]`,
+        ) as HTMLElement | null;
+        if (!pillEl) {
+          nextStems.push({
+            hotspotId: hs.hotspot_id,
+            pillX: targetX,
+            pillY: targetY,
+            targetX,
+            targetY,
+            visible: false,
+          });
+          continue;
+        }
+        const pr = pillEl.getBoundingClientRect();
+        const pLeft = pr.left - hostRect.left;
+        const pRight = pr.right - hostRect.left;
+        const pTop = pr.top - hostRect.top;
+        const pBot = pr.bottom - hostRect.top;
+        const pMidY = (pTop + pBot) * 0.5;
+
+        // Attach stem cleanly to top or bottom edge of pill facing the 3D station target
+        const pillX = Math.round(
+          Math.max(pLeft + 14, Math.min(pRight - 14, targetX)),
+        );
+        const pillY = Math.round(targetY >= pMidY ? pBot : pTop);
+        nextStems.push({
+          hotspotId: hs.hotspot_id,
+          pillX,
+          pillY,
+          targetX,
+          targetY,
+          visible: pr.width > 0 && pr.height > 0,
+        });
+      }
+
+      const stemHash = nextStems
+        .map((s) => `${s.hotspotId}:${s.visible ? 1 : 0}:${s.pillX},${s.pillY}->${s.targetX},${s.targetY}`)
+        .join('|');
+      if (stemHash !== lastStemHashRef.current) {
+        lastStemHashRef.current = stemHash;
+        setLeaderStems(nextStems);
+      }
+    }
   });
 
   const deckTexture = useMemo(
-    () => buildS5BlueprintDeckTexture(isAerospace, palette, bindings),
-    [isAerospace, palette, bindings],
+    () => buildS5BlueprintDeckTexture(palette),
+    [palette],
   );
 
   const baseAssets = useMemo(() => {
@@ -671,6 +737,47 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
       deckTexture?.dispose();
     };
   }, [deckTexture]);
+
+  const s5StemsNode = leaderStems.some((s) => s.visible) ? (
+    <svg
+      data-testid="s5-hotspot-leader-stems"
+      width={size.width}
+      height={size.height}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+      }}
+    >
+      {leaderStems.map((st) => {
+        if (!st.visible) return null;
+        const isHi = hoveredHotspotId === st.hotspotId;
+        const stroke = isHi ? palette.primary : palette.outlineInk;
+        const elbowY = Math.round(st.pillY + (st.targetY - st.pillY) * 0.45);
+        return (
+          <g key={st.hotspotId} opacity={isHi ? 1.0 : 0.84}>
+            <polyline
+              points={`${st.pillX},${st.pillY} ${st.pillX},${elbowY} ${st.targetX},${elbowY} ${st.targetX},${st.targetY}`}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={isHi ? 1.65 : 1.15}
+            />
+            <circle
+              cx={st.targetX}
+              cy={st.targetY}
+              r={5.2}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={1.0}
+            />
+            <circle cx={st.targetX} cy={st.targetY} r={2.6} fill={palette.primary} />
+          </g>
+        );
+      })}
+    </svg>
+  ) : null;
+
+  useS5DomLeaderOverlay(stageHostEl, s5StemsNode);
 
   return (
     <group position={[0, S5_ROOT_OFFSET_Y, 0]} rotation={[0, S5_ROOT_ROTATION_Y, 0]}>

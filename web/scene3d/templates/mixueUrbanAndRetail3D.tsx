@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createRoot, Root } from 'react-dom/client';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { z } from 'zod';
 import { S3PeerArenaSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
@@ -114,6 +115,45 @@ function createCanvas2D(w: number, h: number): HTMLCanvasElement | OffscreenCanv
     return c;
   }
   return new OffscreenCanvas(w, h);
+}
+
+/**
+ * Safely renders razor-sharp native DOM overlays onto `[data-testid="persistent-3d-stage"]`
+ * via a dedicated `react-dom/client` root (never returning DOM elements into R3F's Three.js reconciler!).
+ */
+function useStageDomOverlay(
+  stageHostEl: HTMLElement | null,
+  testId: string,
+  zIndex: number,
+  content: React.ReactNode,
+): void {
+  const rootRef = useRef<Root | null>(null);
+
+  useLayoutEffect(() => {
+    if (!stageHostEl || typeof document === 'undefined') return undefined;
+    const hostDiv = document.createElement('div');
+    hostDiv.setAttribute('data-testid', testId);
+    hostDiv.style.position = 'absolute';
+    hostDiv.style.inset = '0';
+    hostDiv.style.pointerEvents = 'none';
+    hostDiv.style.zIndex = String(zIndex);
+    stageHostEl.appendChild(hostDiv);
+    const root = createRoot(hostDiv);
+    rootRef.current = root;
+    return () => {
+      rootRef.current = null;
+      queueMicrotask(() => {
+        try {
+          root.unmount();
+        } catch {}
+        hostDiv.remove();
+      });
+    };
+  }, [stageHostEl, testId, zIndex]);
+
+  useLayoutEffect(() => {
+    rootRef.current?.render(<>{content}</>);
+  });
 }
 
 /**
@@ -235,38 +275,19 @@ function buildMixueS1SurveyTexture(
     ctx.restore();
   }
 
-  // Double hairline survey frame
+  // Double hairline survey frame (PURE VECTOR CARTOGRAPHY — ZERO ground text to prevent 3D mesh occlusion!)
   ctx.strokeStyle = palette.borderStrong;
   ctx.lineWidth = 3;
   ctx.strokeRect(18, 18, W - 36, H - 36);
   ctx.lineWidth = 1.2;
   ctx.strokeRect(28, 28, W - 56, H - 56);
 
-  // Top & Bottom Survey Title Ribbons
-  ctx.fillStyle = palette.ink;
-  ctx.font = '700 24px "JetBrains Mono", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(
-    'SCALE 10^7 m · 中国全线级(含30,000乡镇)与海外17国门店渗透地形沙盘',
-    48,
-    60,
-  );
-  ctx.textAlign = 'right';
-  ctx.fillStyle = palette.primary;
-  const totalActive = Math.round(zones.reduce((acc, z) => acc + z.activeStores, 0));
-  const totalCeiling = zones.reduce((acc, z) => acc + z.ceiling, 0);
-  ctx.fillText(
-    `GLOBAL ACTIVE: ${totalActive.toLocaleString()} / SAM ${totalCeiling.toLocaleString()} STORES (${((totalActive / totalCeiling) * 100).toFixed(1)}%)`,
-    W - 48,
-    60,
-  );
-
-  // Per-zone topographic & cartographic graphics
+  // Per-zone topographic & cartographic graphics (pure clean rulings, zero occluded text)
   zones.forEach((zone) => {
     const x0 = wx(zone.xCenter - zone.plateW * 0.5);
     const x1 = wx(zone.xCenter + zone.plateW * 0.5);
-    const z0 = wz(-zone.plateD * 0.5 + 0.15);
-    const z1 = wz(zone.plateD * 0.5 + 0.15);
+    const z0 = wz(-zone.plateD * 0.5 - 0.1);
+    const z1 = wz(zone.plateD * 0.5 - 0.1);
     const zw = x1 - x0;
     const zh = z1 - z0;
     const zcx = (x0 + x1) * 0.5;
@@ -290,7 +311,7 @@ function buildMixueS1SurveyTexture(
       ctx.lineWidth = 2.0;
       for (const rFrac of [0.18, 0.31, 0.44, 0.58]) {
         ctx.beginPath();
-        ctx.ellipse(zcx, zcy - 20, zw * rFrac, zh * rFrac * 0.68, 0, 0, Math.PI * 2);
+        ctx.ellipse(zcx, zcy, zw * rFrac, zh * rFrac * 0.68, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       // Urban river channel
@@ -308,7 +329,7 @@ function buildMixueS1SurveyTexture(
         ctx.beginPath();
         ctx.ellipse(
           zcx + Math.sin(c) * 18,
-          zcy - 10,
+          zcy,
           zw * (0.12 + c * 0.085),
           zh * (0.09 + c * 0.068),
           0.18 * c,
@@ -324,8 +345,8 @@ function buildMixueS1SurveyTexture(
       for (let sp = 0; sp < 8; sp++) {
         const ang = (sp / 8) * Math.PI * 2;
         ctx.beginPath();
-        ctx.moveTo(zcx, zcy - 10);
-        ctx.lineTo(zcx + Math.cos(ang) * zw * 0.52, zcy - 10 + Math.sin(ang) * zh * 0.45);
+        ctx.moveTo(zcx, zcy);
+        ctx.lineTo(zcx + Math.cos(ang) * zw * 0.52, zcy + Math.sin(ang) * zh * 0.45);
         ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -337,7 +358,6 @@ function buildMixueS1SurveyTexture(
       ctx.fillRect(x0, z0, zw, zh);
       ctx.globalAlpha = 1;
 
-      // Stylised archipelagic landmass contours
       ctx.fillStyle = palette.surfaceBg;
       ctx.strokeStyle = palette.outlineInk;
       ctx.lineWidth = 2.0;
@@ -354,7 +374,6 @@ function buildMixueS1SurveyTexture(
         ctx.stroke();
       }
 
-      // Maritime shipping dashed routes
       ctx.strokeStyle = zone.accentHex;
       ctx.setLineDash([10, 7]);
       ctx.lineWidth = 2.4;
@@ -367,59 +386,7 @@ function buildMixueS1SurveyTexture(
       ctx.setLineDash([]);
     }
     ctx.restore();
-
-    // Crisp Front Apron Architectural Titleplate & Penetration Bar
-    const penPct = Math.min(199, (zone.activeStores / zone.ceiling) * 100);
-    const cardH = 128;
-    const cardY = z1 - cardH - 12;
-    ctx.fillStyle = palette.surfaceBg;
-    ctx.globalAlpha = 0.95;
-    ctx.fillRect(x0 + 14, cardY, zw - 28, cardH);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = zone.accentHex;
-    ctx.lineWidth = 2.4;
-    ctx.strokeRect(x0 + 14, cardY, zw - 28, cardH);
-
-    ctx.fillStyle = zone.accentHex;
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(zone.codeLabel, x0 + 28, cardY + 30);
-
-    ctx.textAlign = 'right';
-    ctx.fillText(`${penPct.toFixed(1)}% SAM`, x1 - 28, cardY + 30);
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = palette.ink;
-    ctx.font = '700 24px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText(zone.titleCn, x0 + 28, cardY + 62);
-
-    ctx.fillStyle = palette.inkSecondary;
-    ctx.font = '600 19px "JetBrains Mono", "PingFang SC", sans-serif';
-    ctx.fillText(
-      `${Math.round(zone.activeStores).toLocaleString()} / ${zone.ceiling.toLocaleString()} 家`,
-      x0 + 28,
-      cardY + 92,
-    );
-
-    // Progress gauge bar
-    const barX = x0 + 28;
-    const barY = cardY + 104;
-    const barW = zw - 56;
-    ctx.fillStyle = palette.border;
-    ctx.fillRect(barX, barY, barW, 12);
-    ctx.fillStyle = zone.accentHex;
-    ctx.fillRect(barX, barY, barW * Math.min(1, zone.activeStores / zone.ceiling), 12);
   });
-
-  // Bottom engineering scale ruler
-  ctx.fillStyle = palette.inkMuted;
-  ctx.font = '600 19px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(
-    'FT TOPOGRAPHIC PENETRATION TABLE · SOLID CLUSTERS = ACTIVE NETWORK | LOW FOOTPRINTS = REMAINING SAM HEADROOM',
-    48,
-    H - 42,
-  );
 
   const tex = new THREE.CanvasTexture(canvas as HTMLCanvasElement);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -428,75 +395,32 @@ function buildMixueS1SurveyTexture(
   return tex;
 }
 
-/**
- * Builds a high-DPI sRGB CanvasTexture for an inclined architectural museum lectern placard
- * so zone titles, store counts & penetration gauges read at 100% razor sharpness without
- * grazing-angle floor foreshortening!
- */
-function buildZoneLecternPlacardTexture(
-  zone: UrbanZoneSpec,
-  palette: ThemePalette,
-): THREE.CanvasTexture | null {
-  if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') {
-    return null;
-  }
-  const W = 640;
-  const H = 176;
-  const canvas = createCanvas2D(W, H);
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
-  if (!ctx) return null;
-
-  ctx.fillStyle = palette.surfaceBg;
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = zone.accentHex;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, W - 6, H - 6);
-
-  // Top accent header bar
-  ctx.fillStyle = zone.accentSoftHex;
-  ctx.fillRect(6, 6, W - 12, 46);
-
-  const penPct = Math.min(199, (zone.activeStores / zone.ceiling) * 100);
-  ctx.fillStyle = zone.accentHex;
-  ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(zone.codeLabel, 20, 37);
-  ctx.textAlign = 'right';
-  ctx.fillText(`渗透 ${penPct.toFixed(1)}%`, W - 20, 37);
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = palette.ink;
-  ctx.font = '700 32px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(zone.titleCn, 20, 92);
-
-  ctx.fillStyle = palette.inkSecondary;
-  ctx.font = '700 24px "JetBrains Mono", "PingFang SC", sans-serif';
-  ctx.fillText(
-    `${Math.round(zone.activeStores).toLocaleString()} / ${zone.ceiling.toLocaleString()} 店`,
-    20,
-    130,
-  );
-
-  // Crisp penetration progress bar
-  const bx = 20;
-  const by = 146;
-  const bw = W - 40;
-  ctx.fillStyle = palette.border;
-  ctx.fillRect(bx, by, bw, 14);
-  ctx.fillStyle = zone.accentHex;
-  ctx.fillRect(bx, by, bw * Math.min(1, zone.activeStores / zone.ceiling), 14);
-
-  const tex = new THREE.CanvasTexture(canvas as HTMLCanvasElement);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
+interface ProjectedZonePlaque {
+  readonly id: UrbanZoneSpec['id'];
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly cardLeft: number;
+  readonly cardTop: number;
+  readonly cardW: number;
 }
 
 export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
   bindings,
   palette,
 }) => {
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const innerRef = useRef<THREE.Group | null>(null);
+  const swayTimeRef = useRef<number>(0);
+  const lastPlaqueHashRef = useRef<string>('');
+  const [plaques, setPlaques] = useState<readonly ProjectedZonePlaque[]>([]);
+
+  const stageHostEl = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    return (gl.domElement.closest('[data-testid="persistent-3d-stage"]') as HTMLElement | null) ?? gl.domElement.parentElement;
+  }, [gl]);
+
   const tier12 = bindings.tier12_store_pillars ?? 25019;
   const tier3 = bindings.tier3_township_store_pillars ?? 34590;
   const overseas = bindings.overseas_store_pillars ?? 4378;
@@ -514,7 +438,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
         plateD: 7.5,
         activeStores: tier12,
         ceiling: 33000,
-        maxH: 2.62,
+        maxH: 2.55,
         accentHex: palette.warning,
         accentSoftHex: palette.warningSoft,
       },
@@ -529,7 +453,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
         plateD: 7.7,
         activeStores: tier3,
         ceiling: 55000,
-        maxH: 3.22,
+        maxH: 3.12,
         accentHex: palette.primary,
         accentSoftHex: palette.primarySoft,
       },
@@ -544,7 +468,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
         plateD: 7.5,
         activeStores: overseas,
         ceiling: 16000,
-        maxH: 2.48,
+        maxH: 2.42,
         accentHex: palette.profit,
         accentSoftHex: palette.profitSoft,
       },
@@ -553,10 +477,6 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
   );
 
   const deckTexture = useMemo(() => buildMixueS1SurveyTexture(zones, palette), [zones, palette]);
-  const placardTextures = useMemo(
-    () => zones.map((z) => buildZoneLecternPlacardTexture(z, palette)),
-    [zones, palette],
-  );
 
   useEffect(() => {
     return () => {
@@ -564,11 +484,73 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
     };
   }, [deckTexture]);
 
-  useEffect(() => {
-    return () => {
-      placardTextures.forEach((t) => t?.dispose());
-    };
-  }, [placardTextures]);
+  // Fix #15-1: Prevent directional Mixue S1 survey table from spinning 180-deg backwards over time!
+  // Counter-cancels parent's unbounded globe spin and applies a gentle +-1.1 deg architectural sway,
+  // plus projects front-apron 3D anchors to razor-sharp native DOM plaques!
+  useFrame((_, delta) => {
+    const g = innerRef.current;
+    if (!g) return;
+    const BASE_ISO_Y = -0.58;
+    const parentRotY = g.parent ? g.parent.rotation.y : BASE_ISO_Y;
+    if (Math.abs(parentRotY - BASE_ISO_Y) > 1e-5) {
+      swayTimeRef.current += delta;
+      g.rotation.y = BASE_ISO_Y - parentRotY + Math.sin(swayTimeRef.current * 0.65) * 0.019;
+    } else {
+      g.rotation.y = 0;
+    }
+    g.updateMatrixWorld(true);
+
+    const W = Math.max(480, size.width);
+    const H = Math.max(360, size.height);
+    const cardW = Math.min(208, Math.max(168, Math.floor((W - 64) / 3.4)));
+    const cardH = 68;
+    const tmp = new THREE.Vector3();
+
+    camera.updateMatrixWorld();
+    const raw = zones.map((z) => {
+      tmp.set(z.xCenter, 0.32, 3.15);
+      tmp.applyMatrix4(g.matrixWorld);
+      tmp.project(camera);
+      const ax = Math.round(((tmp.x + 1) * 0.5) * W);
+      const ay = Math.round(((1 - tmp.y) * 0.5) * H);
+      return { z, ax, ay };
+    });
+
+    // Place plaques cleanly below the front plinth edge with guaranteed horizontal separation
+    const sorted = [...raw].sort((a, b) => a.ax - b.ax);
+    const minGap = 12;
+    const lefts = sorted.map((it) =>
+      Math.max(14, Math.min(W - cardW - 14, Math.round(it.ax - cardW * 0.5))),
+    );
+    for (let i = 1; i < lefts.length; i++) {
+      if (lefts[i]! < lefts[i - 1]! + cardW + minGap) {
+        lefts[i] = lefts[i - 1]! + cardW + minGap;
+      }
+    }
+    if (lefts[lefts.length - 1]! > W - cardW - 14) {
+      lefts[lefts.length - 1] = W - cardW - 14;
+      for (let i = lefts.length - 2; i >= 0; i--) {
+        if (lefts[i]! > lefts[i + 1]! - cardW - minGap) {
+          lefts[i] = Math.max(14, lefts[i + 1]! - cardW - minGap);
+        }
+      }
+    }
+
+    const next: ProjectedZonePlaque[] = sorted.map((it, idx) => ({
+      id: it.z.id,
+      anchorX: it.ax,
+      anchorY: it.ay,
+      cardLeft: lefts[idx]!,
+      cardTop: Math.min(H - cardH - 10, Math.max(it.ay + 14, H - cardH - 18)),
+      cardW,
+    }));
+
+    const hash = next.map((p) => `${p.id}:${p.anchorX},${p.anchorY},${p.cardLeft},${p.cardTop}`).join('|');
+    if (hash !== lastPlaqueHashRef.current) {
+      lastPlaqueHashRef.current = hash;
+      setPlaques(next);
+    }
+  });
 
   // Build merged architectural DraftingMesh geometries (ZERO bare meshLambertMaterial bars!)
   const builtGeos = useMemo(() => {
@@ -752,9 +734,6 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
     const deckPlaneGeo = new THREE.PlaneGeometry(13.8, 9.0);
     deckPlaneGeo.rotateX(-Math.PI / 2);
 
-    const lecternPlaneGeo = new THREE.PlaneGeometry(3.45, 0.95);
-    const lecternBackingGeo = normalizeGeoForMerge(new THREE.BoxGeometry(3.52, 1.0, 0.08));
-
     return {
       baseGeo: mergeBucket(baseParts),
       facadeGeo: mergeBucket(facadeBodies),
@@ -763,8 +742,6 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
       tier3CrownGeo: mergeBucket(crownByZone.tier3_township),
       overseasCrownGeo: mergeBucket(crownByZone.overseas_17),
       deckPlaneGeo,
-      lecternPlaneGeo,
-      lecternBackingGeo,
       samWireSegments: new Float32Array(samWirePts),
     };
   }, [zones]);
@@ -778,13 +755,110 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
       builtGeos.tier3CrownGeo.dispose();
       builtGeos.overseasCrownGeo.dispose();
       builtGeos.deckPlaneGeo.dispose();
-      builtGeos.lecternPlaneGeo.dispose();
-      builtGeos.lecternBackingGeo.dispose();
     };
   }, [builtGeos]);
 
+  const s1OverlayNode =
+    plaques.length > 0 ? (
+      <>
+        <svg
+          width={size.width}
+          height={size.height}
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+        >
+          {plaques.map((p) => {
+            const zone = zones.find((z) => z.id === p.id);
+            if (!zone) return null;
+            const cardMidX = p.cardLeft + p.cardW * 0.5;
+            const elbowY = Math.round((p.anchorY + p.cardTop) * 0.5);
+            return (
+              <g key={p.id}>
+                <polyline
+                  points={`${cardMidX},${p.cardTop} ${cardMidX},${elbowY} ${p.anchorX},${elbowY} ${p.anchorX},${p.anchorY}`}
+                  fill="none"
+                  stroke={zone.accentHex}
+                  strokeWidth={1.15}
+                />
+                <circle cx={p.anchorX} cy={p.anchorY} r={2.6} fill={zone.accentHex} />
+              </g>
+            );
+          })}
+        </svg>
+
+        {plaques.map((p) => {
+          const zone = zones.find((z) => z.id === p.id);
+          if (!zone) return null;
+          const penPct = Math.min(199, (zone.activeStores / zone.ceiling) * 100);
+          return (
+            <div
+              key={p.id}
+              data-testid={`mixue-s1-plaque-${p.id}`}
+              style={{
+                position: 'absolute',
+                left: p.cardLeft,
+                top: p.cardTop,
+                width: p.cardW,
+                padding: '5px 9px 6px',
+                boxSizing: 'border-box',
+                backgroundColor: 'color-mix(in srgb, var(--surface) 95%, transparent)',
+                border: `1px solid ${zone.accentHex}`,
+                borderTop: `2.5px solid ${zone.accentHex}`,
+                borderRadius: 'var(--radius-control)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 4,
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>
+                  {zone.titleCn}
+                </span>
+                <span
+                  className="tabular-nums-mono"
+                  style={{ fontSize: 11.5, fontWeight: 700, color: zone.accentHex }}
+                >
+                  {penPct.toFixed(1)}%
+                </span>
+              </div>
+              <div
+                className="tabular-nums-mono"
+                style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink-secondary)' }}
+              >
+                {Math.round(zone.activeStores).toLocaleString()} / {zone.ceiling.toLocaleString()} 家
+              </div>
+              <div
+                style={{
+                  height: 4,
+                  backgroundColor: 'var(--border)',
+                  borderRadius: 2,
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${Math.min(100, penPct)}%`,
+                    height: '100%',
+                    backgroundColor: zone.accentHex,
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </>
+    ) : null;
+
+  useStageDomOverlay(stageHostEl, 'mixue-s1-dom-plaques', 7, s1OverlayNode);
+
   return (
-    <group position={[0, -1.82, 0]}>
+    <group ref={innerRef} position={[0, -1.92, 0]}>
       {/* Stepped Architectural Survey Plinth */}
       <DraftingMesh
         geometry={builtGeos.baseGeo}
@@ -848,31 +922,6 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
         linewidthPx={1.15}
         opacity={0.78}
       />
-
-      {/* Inclined Architectural Museum Lectern Placards (Zero Grazing Foreshortening!) */}
-      {zones.map((z, idx) => {
-        const tex = placardTextures[idx];
-        if (!tex) return null;
-        return (
-          <group
-            key={z.id}
-            position={[z.xCenter, 0.72, 3.55]}
-            rotation={[-0.78, 0, 0]}
-          >
-            <DraftingMesh
-              geometry={builtGeos.lecternBackingGeo}
-              position={[0, 0, -0.045]}
-              fillHex={palette.surfaceBg}
-              outlineHex={palette.outlineInk}
-              creaseHex={palette.creaseInk}
-              outlineThicknessPx={1.1}
-            />
-            <mesh geometry={builtGeos.lecternPlaneGeo} position={[0, 0, 0.005]}>
-              <meshBasicMaterial map={tex} toneMapped={false} />
-            </mesh>
-          </group>
-        );
-      })}
     </group>
   );
 };
@@ -900,21 +949,20 @@ interface StorePlacement {
   readonly isHeavyLoss: boolean;
 }
 
-/** 1 world unit = 2.52 meters -> generous museum-scale 1:1 floorplans filling ~76% of S3 viewport */
-const S3_METERS_PER_UNIT = 2.52;
-const S3_BOARD_W_U = 19.2;
-const S3_BOARD_D_U = 9.4;
+/** 1 world unit = 2.62 meters -> true 1:1 floorplans with clean breathing room above native DOM plaques */
+const S3_METERS_PER_UNIT = 2.62;
+const S3_BOARD_W_U = 18.6;
+const S3_BOARD_D_U = 7.8;
 
 function buildMixueS3FloorplanDeckTexture(
   placements: readonly StorePlacement[],
   palette: ThemePalette,
-  selectedPeerId: string | null,
 ): THREE.CanvasTexture | null {
   if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') {
     return null;
   }
   const W = 2048;
-  const H = 1024;
+  const H = 860;
   const canvas = createCanvas2D(W, H);
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
   if (!ctx) return null;
@@ -927,167 +975,75 @@ function buildMixueS3FloorplanDeckTexture(
   ctx.fillStyle = palette.surfaceBg;
   ctx.fillRect(0, 0, W, H);
 
-  // 1m x 1m fine architectural floorplan grid
+  // 1m x 1m fine architectural floorplan grid (PURE RULED DRAFTING GRID — ZERO floor text!)
   ctx.strokeStyle = palette.border;
-  ctx.lineWidth = 1.0;
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   for (let xm = 1; xm < S3_BOARD_W_U * S3_METERS_PER_UNIT; xm += 1) {
     const px = xm * pxPerMeterX;
-    ctx.moveTo(px, 24);
-    ctx.lineTo(px, H - 24);
+    ctx.moveTo(px, 20);
+    ctx.lineTo(px, H - 20);
   }
   for (let zm = 1; zm < S3_BOARD_D_U * S3_METERS_PER_UNIT; zm += 1) {
     const pz = zm * pxPerMeterZ;
-    ctx.moveTo(24, pz);
-    ctx.lineTo(W - 24, pz);
+    ctx.moveTo(20, pz);
+    ctx.lineTo(W - 20, pz);
   }
   ctx.stroke();
 
   // 5m x 5m major metric grid
   ctx.strokeStyle = palette.gridLine;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
   for (let xm = 5; xm < S3_BOARD_W_U * S3_METERS_PER_UNIT; xm += 5) {
     const px = xm * pxPerMeterX;
-    ctx.moveTo(px, 24);
-    ctx.lineTo(px, H - 24);
+    ctx.moveTo(px, 20);
+    ctx.lineTo(px, H - 20);
   }
   for (let zm = 5; zm < S3_BOARD_D_U * S3_METERS_PER_UNIT; zm += 5) {
     const pz = zm * pxPerMeterZ;
-    ctx.moveTo(24, pz);
-    ctx.lineTo(W - 24, pz);
+    ctx.moveTo(20, pz);
+    ctx.lineTo(W - 20, pz);
   }
   ctx.stroke();
 
-  // Outer blueprint frame
+  // Outer double blueprint frame
   ctx.strokeStyle = palette.borderStrong;
   ctx.lineWidth = 3.2;
-  ctx.strokeRect(16, 16, W - 32, H - 32);
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(24, 24, W - 48, H - 48);
 
-  // Header Scale Legend Bar
-  ctx.fillStyle = palette.ink;
-  ctx.font = '700 23px "JetBrains Mono", "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(
-    'SCMP 1:1 ARCHITECTURAL FLOORPLAN SCALE (GRID = 1.0m × 1.0m) · 28㎡ 高效快取档口 vs 165㎡ 商场重租第三空间',
-    42,
-    54,
-  );
-
-  // Visual 5m graphic scale bar in top-right corner
-  const bar5mW = 5 * pxPerMeterX;
-  const sbX = W - 46 - bar5mW;
-  const sbY = 36;
-  ctx.fillStyle = palette.outlineInk;
-  ctx.fillRect(sbX, sbY, bar5mW * 0.5, 10);
-  ctx.strokeStyle = palette.outlineInk;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(sbX, sbY, bar5mW, 10);
-  ctx.font = '700 17px "JetBrains Mono", monospace';
-  ctx.textAlign = 'right';
-  ctx.fillText('0     2.5m    5.0m (1:1)', W - 46, sbY + 30);
-
-  // Dimension extension lines & front promenade brand titleplates for each store
+  // Clean architectural dimension tick brackets around each store footprint (zero occluded text!)
   placements.forEach((pl) => {
     const xL = wx(pl.cxU - pl.wU * 0.5);
     const xR = wx(pl.cxU + pl.wU * 0.5);
     const zBack = wz(pl.czU - pl.dU * 0.5);
     const zFront = wz(pl.czU + pl.dU * 0.5);
-    const isSel = selectedPeerId === pl.peer.id;
-
     const accent = pl.peer.is_subject_company
       ? palette.primary
       : pl.isHeavyLoss
         ? palette.danger
         : palette.profit;
 
-    // Top frontage width dimension bracket (<-- 4.2m -->)
-    const dimY = zBack - 22;
+    // Frontage & depth architectural extension hairlines
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(xL, zBack - 6);
-    ctx.lineTo(xL, dimY - 8);
-    ctx.moveTo(xR, zBack - 6);
-    ctx.lineTo(xR, dimY - 8);
-    ctx.moveTo(xL + 4, dimY);
-    ctx.lineTo(xR - 4, dimY);
+    ctx.moveTo(xL, zFront + 6);
+    ctx.lineTo(xL, zFront + 24);
+    ctx.moveTo(xR, zFront + 6);
+    ctx.lineTo(xR, zFront + 24);
+    ctx.moveTo(xL, zFront + 16);
+    ctx.lineTo(xR, zFront + 16);
+
+    ctx.moveTo(xR + 6, zBack);
+    ctx.lineTo(xR + 22, zBack);
+    ctx.moveTo(xR + 6, zFront);
+    ctx.lineTo(xR + 22, zFront);
+    ctx.moveTo(xR + 14, zBack);
+    ctx.lineTo(xR + 14, zFront);
     ctx.stroke();
-
-    ctx.fillStyle = palette.surfaceBg;
-    const wText = `${pl.widthM.toFixed(1)}m`;
-    ctx.fillRect((xL + xR) * 0.5 - 40, dimY - 13, 80, 24);
-    ctx.fillStyle = accent;
-    ctx.font = '700 19px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(wText, (xL + xR) * 0.5, dimY + 6);
-
-    // Side depth dimension label (6.7m .. 13.8m)
-    const sideX = xR + 18;
-    ctx.strokeStyle = palette.inkMuted;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(xR + 4, zBack);
-    ctx.lineTo(sideX + 4, zBack);
-    ctx.moveTo(xR + 4, zFront);
-    ctx.lineTo(sideX + 4, zFront);
-    ctx.moveTo(sideX, zBack);
-    ctx.lineTo(sideX, zFront);
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(sideX + 16, (zBack + zFront) * 0.5);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = palette.inkSecondary;
-    ctx.font = '700 17px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${pl.depthM.toFixed(1)}m`, 0, 0);
-    ctx.restore();
-
-    // Front Promenade Architectural Nameplate Card (bold high-legibility SCMP placard)
-    const cardW = Math.max(248, xR - xL + 36);
-    const cardX = (xL + xR) * 0.5 - cardW * 0.5;
-    const cardY = zFront + 22;
-    const cardH = 136;
-
-    ctx.fillStyle = isSel ? palette.primarySoft : palette.surfaceBg;
-    ctx.fillRect(cardX, cardY, cardW, cardH);
-    ctx.strokeStyle = isSel ? palette.primary : accent;
-    ctx.lineWidth = isSel ? 4.2 : 2.8;
-    ctx.strokeRect(cardX, cardY, cardW, cardH);
-
-    // Top tinted band
-    ctx.fillStyle = pl.peer.is_subject_company
-      ? palette.primarySoft
-      : pl.isHeavyLoss
-        ? palette.dangerSoft
-        : palette.profitSoft;
-    ctx.fillRect(cardX + 3, cardY + 3, cardW - 6, 44);
-
-    // Brand Name + Area Badge
-    ctx.fillStyle = accent;
-    ctx.font = '700 25px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(
-      `${pl.peer.company_name} · ${pl.areaSqm}㎡`,
-      cardX + cardW * 0.5,
-      cardY + 35,
-    );
-
-    const storesCount = Math.round(pl.peer.capacity_metric_value.value ?? 0).toLocaleString();
-    const cupPrice = (pl.peer.unit_price_or_cost_value.value ?? 0).toFixed(1);
-    ctx.fillStyle = palette.ink;
-    ctx.font = '700 22px "JetBrains Mono", "PingFang SC", sans-serif';
-    ctx.fillText(`¥${cupPrice}/杯 · ${storesCount}店`, cardX + cardW * 0.5, cardY + 78);
-
-    ctx.fillStyle = pl.isHeavyLoss ? palette.danger : palette.inkSecondary;
-    ctx.font = '700 19px "PingFang SC", "Microsoft YaHei", sans-serif';
-    const roleTag = pl.peer.is_subject_company
-      ? '自产65% · 零闲置坪效王'
-      : pl.isHeavyLoss
-        ? '78%座位闲置 · 重租亏损反例'
-        : `自产${Math.round(pl.peer.reusable_or_self_owned_ratio * 100)}% · 加盟鲜果茶`;
-    ctx.fillText(roleTag, cardX + cardW * 0.5, cardY + 114);
   });
 
   const tex = new THREE.CanvasTexture(canvas as HTMLCanvasElement);
@@ -1274,13 +1230,33 @@ function buildCutawayStoreInteriorGeometries(pl: StorePlacement): CutawayStoreMe
   };
 }
 
+interface ProjectedStorePlaque {
+  readonly peerId: string;
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly cardLeft: number;
+  readonly cardTop: number;
+  readonly cardW: number;
+}
+
 export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
   spec,
   palette,
   selectedPeerId,
   onSelectPeer,
 }) => {
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const boardGroupRef = useRef<THREE.Group | null>(null);
+  const lastPlaqueHashRef = useRef<string>('');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [storePlaques, setStorePlaques] = useState<readonly ProjectedStorePlaque[]>([]);
+
+  const stageHostEl = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    return (gl.domElement.closest('[data-testid="persistent-3d-stage"]') as HTMLElement | null) ?? gl.domElement.parentElement;
+  }, [gl]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
@@ -1291,7 +1267,7 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
   }, [hoveredId]);
 
   const placements: readonly StorePlacement[] = useMemo(() => {
-    const gapU = 0.86;
+    const gapU = 0.84;
     const raw = spec.peers.map((peer) => {
       const areaSqm = peer.physical_height_or_area_m;
       const widthM = peer.physical_width_or_diameter_m;
@@ -1312,9 +1288,7 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
     const totalSpanU =
       raw.reduce((acc, it) => acc + it.wU, 0) + gapU * Math.max(0, raw.length - 1);
     let cursor = -totalSpanU * 0.5;
-    // Align rear building facades along a clean architectural street setback line (`zBack = -2.75u`),
-    // while keeping 165 sqm deep mall store centered cleanly on the ruled 1m x 1m site deck!
-    const rearDatumZ = -3.15;
+    const rearDatumZ = -2.85;
 
     return raw.map((it) => {
       const cxU = cursor + it.wU * 0.5;
@@ -1345,8 +1319,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
   }, [placements]);
 
   const deckTexture = useMemo(
-    () => buildMixueS3FloorplanDeckTexture(placements, palette, selectedPeerId),
-    [placements, palette, selectedPeerId],
+    () => buildMixueS3FloorplanDeckTexture(placements, palette),
+    [placements, palette],
   );
 
   useEffect(() => {
@@ -1363,10 +1337,215 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
     };
   }, [deckTexture]);
 
-  // Tilted at true 30 deg isometric presentation angle toward S3's [0, 1.2, 18.0] orthographic camera
-  // so 1:1 floor areas (28 sqm vs 165 sqm) & cutaway interiors open up in crystal-clear axonometric projection!
+  // Project each 3D storefront front-plinth anchor into crisp native DOM plaques with 0px overlap!
+  useFrame(() => {
+    const g = boardGroupRef.current;
+    if (!g) return;
+    g.updateMatrixWorld(true);
+
+    const W = Math.max(480, size.width);
+    const H = Math.max(360, size.height);
+    const count = Math.max(1, placements.length);
+    const minGap = 8;
+    const cardW = Math.min(158, Math.max(122, Math.floor((W - 28 - minGap * (count - 1)) / count)));
+    const cardH = 66;
+    const tmp = new THREE.Vector3();
+
+    camera.updateMatrixWorld();
+    const raw = placements.map((pl) => {
+      tmp.set(pl.cxU, 0.08, pl.czU + pl.dU * 0.5 + 0.08);
+      tmp.applyMatrix4(g.matrixWorld);
+      tmp.project(camera);
+      return {
+        pl,
+        ax: Math.round(((tmp.x + 1) * 0.5) * W),
+        ay: Math.round(((1 - tmp.y) * 0.5) * H),
+      };
+    });
+
+    const lefts = raw.map((r) =>
+      Math.max(12, Math.min(W - cardW - 12, Math.round(r.ax - cardW * 0.5))),
+    );
+    for (let i = 1; i < lefts.length; i++) {
+      if (lefts[i]! < lefts[i - 1]! + cardW + minGap) {
+        lefts[i] = lefts[i - 1]! + cardW + minGap;
+      }
+    }
+    if (lefts[lefts.length - 1]! > W - cardW - 12) {
+      lefts[lefts.length - 1] = W - cardW - 12;
+      for (let i = lefts.length - 2; i >= 0; i--) {
+        if (lefts[i]! > lefts[i + 1]! - cardW - minGap) {
+          lefts[i] = Math.max(12, lefts[i + 1]! - cardW - minGap);
+        }
+      }
+    }
+
+    const rowTop = H - cardH - 12;
+    const next: ProjectedStorePlaque[] = raw.map((r, idx) => ({
+      peerId: r.pl.peer.id,
+      anchorX: r.ax,
+      anchorY: r.ay,
+      cardLeft: lefts[idx]!,
+      cardTop: rowTop,
+      cardW,
+    }));
+
+    const hash = next.map((p) => `${p.peerId}:${p.anchorX},${p.anchorY},${p.cardLeft}`).join('|');
+    if (hash !== lastPlaqueHashRef.current) {
+      lastPlaqueHashRef.current = hash;
+      setStorePlaques(next);
+    }
+  });
+
+  const s3OverlayNode =
+    storePlaques.length > 0 ? (
+      <>
+        <div
+          className="tabular-nums-mono"
+          style={{
+            position: 'absolute',
+            right: 18,
+            top: 140,
+            padding: '3px 9px',
+            fontSize: 11,
+            fontWeight: 600,
+            color: 'var(--ink-secondary)',
+            backgroundColor: 'color-mix(in srgb, var(--surface) 94%, transparent)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: 'var(--radius-pill)',
+          }}
+        >
+          SCMP 1:1 建筑平面比例尺 · 细格 1.0m × 1.0m · 粗格 5.0m × 5.0m
+        </div>
+
+        <svg
+          width={size.width}
+          height={size.height}
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+        >
+          {storePlaques.map((sp) => {
+            const pl = placements.find((x) => x.peer.id === sp.peerId);
+            if (!pl) return null;
+            const accent = pl.peer.is_subject_company
+              ? palette.primary
+              : pl.isHeavyLoss
+                ? palette.danger
+                : palette.profit;
+            const isHi = selectedPeerId === sp.peerId || hoveredId === sp.peerId;
+            const cardMidX = sp.cardLeft + sp.cardW * 0.5;
+            const elbowY = Math.round((sp.anchorY + sp.cardTop) * 0.55);
+            return (
+              <g key={sp.peerId}>
+                <polyline
+                  points={`${cardMidX},${sp.cardTop} ${cardMidX},${elbowY} ${sp.anchorX},${elbowY} ${sp.anchorX},${sp.anchorY}`}
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth={isHi ? 1.6 : 1.1}
+                />
+                <circle cx={sp.anchorX} cy={sp.anchorY} r={2.6} fill={accent} />
+              </g>
+            );
+          })}
+        </svg>
+
+        {storePlaques.map((sp) => {
+          const pl = placements.find((x) => x.peer.id === sp.peerId);
+          if (!pl) return null;
+          const { peer, areaSqm, widthM, depthM, isHeavyLoss } = pl;
+          const accent = peer.is_subject_company
+            ? palette.primary
+            : isHeavyLoss
+              ? palette.danger
+              : palette.profit;
+          const isHi = selectedPeerId === sp.peerId || hoveredId === sp.peerId;
+          const storesCount = Math.round(peer.capacity_metric_value.value ?? 0).toLocaleString();
+          const cupPrice = (peer.unit_price_or_cost_value.value ?? 0).toFixed(1);
+
+          return (
+            <div
+              key={sp.peerId}
+              data-testid={`mixue-s3-plaque-${sp.peerId}`}
+              onMouseEnter={() => setHoveredId(peer.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              onClick={() => onSelectPeer(selectedPeerId === peer.id ? null : peer.id)}
+              style={{
+                position: 'absolute',
+                left: sp.cardLeft,
+                top: sp.cardTop,
+                width: sp.cardW,
+                padding: '5px 7px',
+                boxSizing: 'border-box',
+                pointerEvents: 'auto',
+                cursor: 'pointer',
+                backgroundColor: isHi
+                  ? 'var(--prussian-soft)'
+                  : 'color-mix(in srgb, var(--surface) 95%, transparent)',
+                border: `1px solid ${isHi ? accent : 'var(--border-strong)'}`,
+                borderTop: `2.5px solid ${accent}`,
+                borderRadius: 'var(--radius-control)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 4,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    color: 'var(--ink)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {peer.company_name}
+                </span>
+                <span
+                  className="tabular-nums-mono"
+                  style={{ fontSize: 11.5, fontWeight: 700, color: accent, flexShrink: 0 }}
+                >
+                  {areaSqm}㎡
+                </span>
+              </div>
+              <div
+                className="tabular-nums-mono"
+                style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--ink-secondary)' }}
+              >
+                {widthM.toFixed(1)}×{depthM.toFixed(1)}m · ¥{cupPrice}
+              </div>
+              <div
+                className="tabular-nums-mono"
+                style={{
+                  fontSize: 10,
+                  fontWeight: 600,
+                  color: isHeavyLoss ? 'var(--danger)' : 'var(--ink-muted)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {isHeavyLoss
+                  ? `${storesCount}店 · 重租亏损反例`
+                  : `${storesCount}店 · 自产${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`}
+              </div>
+            </div>
+          );
+        })}
+      </>
+    ) : null;
+
+  useStageDomOverlay(stageHostEl, 'mixue-s3-dom-plaques', 7, s3OverlayNode);
+
   return (
-    <group position={[0, -0.82, 0]} rotation={[0.58, -0.22, 0]}>
+    <group ref={boardGroupRef} position={[0, -0.35, 0]} rotation={[0.56, -0.2, 0]}>
       {/* Architectural Drafting Presentation Board Plinth */}
       <DraftingMesh
         geometry={boardAssets.boardPlinthGeo}
