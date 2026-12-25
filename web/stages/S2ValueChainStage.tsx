@@ -207,10 +207,21 @@ const MarginCaptureBarSvg: React.FC<{
   summary,
 }) => {
   const w = 880;
-  const h = 220;
+  const h = 236;
   const padLeft = 72;
-  const padBottom = 46; // >= 36px per design-system rule
+  const padBottom = 60; // >= 36px per design-system rule, 2-line axis labels + conclusion
   const padTop = 24;
+
+  const splitTwoLines = (label: string): readonly [string, string | null] => {
+    const parenIdx = label.indexOf('（');
+    if (parenIdx > 0 && parenIdx < label.length - 1) {
+      return [label.slice(0, parenIdx).trim(), label.slice(parenIdx).trim()];
+    }
+    if (label.length <= 20) return [label, null];
+    return [label.slice(0, 20), label.slice(20)];
+  };
+  const [outLine1, outLine2] = splitTwoLines(outsourcedLabel);
+  const [intLine1, intLine2] = splitTwoLines(integratedLabel);
   const plotH = h - padTop - padBottom;
   const maxY = Math.max(1, outsourcedVal, integratedVal) * 1.18;
   const yScale = scaleLinear().domain([0, maxY]).range([padTop + plotH, padTop]);
@@ -293,9 +304,14 @@ const MarginCaptureBarSvg: React.FC<{
       >
         {formatMoneyInScale(outsourcedVal, scale, currency, 2)}
       </text>
-      <text x={b1X + barW / 2} y={yZero + 20} textAnchor="middle" fill="var(--ink)" fontSize={12} fontWeight={600}>
-        {outsourcedLabel.slice(0, 22)}
+      <text x={b1X + barW / 2} y={yZero + 18} textAnchor="middle" fill="var(--ink)" fontSize={12} fontWeight={600}>
+        {outLine1}
       </text>
+      {outLine2 && (
+        <text x={b1X + barW / 2} y={yZero + 33} textAnchor="middle" fill="var(--ink-secondary)" fontSize={11}>
+          {outLine2}
+        </text>
+      )}
 
       {/* Connector Line showing eliminated markup */}
       <line
@@ -329,9 +345,14 @@ const MarginCaptureBarSvg: React.FC<{
       >
         {formatMoneyInScale(integratedVal, scale, currency, 2)}
       </text>
-      <text x={b2X + barW / 2} y={yZero + 20} textAnchor="middle" fill="var(--ink)" fontSize={12} fontWeight={600}>
-        {integratedLabel.slice(0, 22)}
+      <text x={b2X + barW / 2} y={yZero + 18} textAnchor="middle" fill="var(--ink)" fontSize={12} fontWeight={600}>
+        {intLine1}
       </text>
+      {intLine2 && (
+        <text x={b2X + barW / 2} y={yZero + 33} textAnchor="middle" fill="var(--ink-secondary)" fontSize={11}>
+          {intLine2}
+        </text>
+      )}
 
       {/* Saving Callout */}
       <text x={padLeft} y={h - 6} fill="var(--verdigris)" fontSize={12} fontWeight={600}>

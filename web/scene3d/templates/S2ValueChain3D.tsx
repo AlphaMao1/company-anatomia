@@ -1,13 +1,36 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame, useThree } from '@react-three/fiber';
+import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { z } from 'zod';
 import { S2ValueChainSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
 import { LeaderCalloutItem } from '../../components/common/LeaderLineOverlay.js';
+import {
+  PlacedArchitecturalSite,
+  compileS2ArchitecturalBoard,
+} from './s2/conduitRouter.js';
+import { createS2BlueprintDeckTexture } from './s2/blueprintDeckTexture.js';
 
 type S2SceneSpec = z.infer<typeof S2ValueChainSceneSchema>;
+
+export interface S2HoverTelemetryPayload {
+  readonly id: string;
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly metricText: string;
+  readonly badgeText?: string;
+  readonly targetLayer: 'S3';
+  readonly drilldownHint: string;
+  readonly worldFocusPoint: readonly [number, number, number];
+}
+
+export interface S2DrilldownPayload {
+  readonly sourceLayer: 'S2';
+  readonly targetLayer: 'S3';
+  readonly worldFocusPoint?: readonly [number, number, number];
+  readonly entityId?: string;
+}
 
 export interface S2ValueChain3DProps {
   readonly spec: S2SceneSpec;
@@ -17,15 +40,24 @@ export interface S2ValueChain3DProps {
   readonly onHoverEntity: (id: string | null) => void;
   readonly onProjectedCallouts: (items: readonly LeaderCalloutItem[]) => void;
   readonly animateIdle: boolean;
+  readonly onSelectEntity?: (id: string) => void;
+  readonly onHoverTelemetry?: (telemetry: S2HoverTelemetryPayload | null) => void;
+  readonly onDrilldown?: (request: S2DrilldownPayload) => void;
+  readonly shouldSuppressClick?: () => boolean;
 }
 
+const BOARD_YAW_RAD = -0.34;
+const BOARD_SCALE = 1.02;
+const BOARD_ORIGIN: readonly [number, number, number] = [0, -0.78, 0.24];
+
 /**
- * FT Visual Journalism-grade Isometric Value Chain (`ft_isometric_supply_chain_3d`, B-02):
- * - Arranges Upstream Suppliers (left terrace) -> Midstream Vertical Core (elevated center hall) ->
- *   Downstream Offtake Customers (right terrace) with true orthographic isometric clarity;
- * - Binds live model metrics (`bindings`) to core hall elevation & flow pulse speed;
- * - Draws tier-1 solid & tier-2 dashed conduits (omitting tier-3 reference-only per contract);
- * - Projects exact 3D building rooftop anchor points to normalized 2D viewport UVs for 1px edge-docked leader lines.
+ * FT Visual Journalism-grade Isometric Supply-Chain & Architectural Cutaway System (`ft_isometric_supply_chain_3d`, B-02, B-01):
+ * - ZERO toy primitive blocks: compiles every supply-chain entity into a multi-part isometric architectural
+ *   cutaway complex via `archetypeTaxonomy` + `industrialComplexes`;
+ * - Combines a 2048×1280 high-resolution FT Blueprint Site-Plan Ground Deck (`y=0`, engraved zone cartouches,
+ *   survey coordinate grid, directional viaduct chevrons, dual-skin `studio`/`codex` rendering) with three
+ *   stepped 3D architectural plinths, steel pipe-rack viaducts, and `relation_strength × evidence_confidence` conduits;
+ * - Projects exact dock-tailored 3D architectural anchor points into zero-crossing 4-side edge-docked 1px leader lines.
  */
 export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
   spec,
@@ -35,122 +67,191 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
   onHoverEntity,
   onProjectedCallouts,
   animateIdle,
+  onSelectEntity,
+  onHoverTelemetry,
+  onDrilldown,
+  shouldSuppressClick,
 }) => {
-  // Derive live core hall scale & pulse speed from model bindings (e.g. Mixue goods_gross_margin_pct / SpaceX integrated cost)
-  const coreHeightScale = useMemo(() => {
-    const vals = Object.values(bindings).filter((v) => Number.isFinite(v) && v > 0);
-    if (vals.length === 0) return 1.0;
-    const primary = vals[0]!;
-    // Normalize percentage (e.g. 30..45%) or unit cost ($1..5M) into clean [0.75, 1.45] elevation band
-    if (primary > 15 && primary <= 100) {
-      return Math.min(1.45, Math.max(0.75, 0.55 + (primary / 100) * 1.4));
-    }
-    return Math.min(1.45, Math.max(0.75, 1.35 - Math.min(0.6, primary * 0.08)));
-  }, [bindings]);
   const camera = useThree((s) => s.camera);
-  const pulseRef = useRef<number>(0);
-  const beadsGroupRef = useRef<THREE.Group | null>(null);
-  const lastProjectionHashRef = useRef<string>('');
+  const invalidate = useThree((s) => s.invalidate);
 
-  const { entityPositions, conduits } = useMemo(() => {
-    const up = spec.entities.filter((e) => e.stage === 'upstream');
-    const mid = spec.entities.filter((e) => e.stage === 'midstream_core');
-    const down = spec.entities.filter((e) => e.stage === 'downstream');
+  const [pinnedEntityId, setPinnedEntityId] = useState<string | null>(null);
+  const activeEntityId = hoveredEntityId ?? pinnedEntityId;
 
-    const posMap = new Map<string, [number, number, number]>();
-
-    const placeColumn = (
-      list: typeof spec.entities,
-      xCoord: number,
-      yBase: number,
-      zSpan: number,
-    ) => {
-      const count = list.length;
-      list.forEach((ent, idx) => {
-        const z = count === 1 ? 0 : -zSpan / 2 + (idx / (count - 1)) * zSpan;
-        posMap.set(ent.id, [xCoord, yBase, z]);
-      });
-    };
-
-    placeColumn(up, -5.4, 0.45, Math.min(8.6, Math.max(3.6, (up.length - 1) * 1.65)));
-    placeColumn(mid, 0.0, 0.85, Math.min(4.8, Math.max(2.2, (mid.length - 1) * 2.6)));
-    placeColumn(down, 5.4, 0.45, Math.min(7.2, Math.max(3.2, (down.length - 1) * 2.2)));
-
-    // Build conduits for tier1 & tier2 edges (tier3 benchmark edges never draw lines per schema!)
-    const builtConduits = spec.edges
-      .filter((edge) => edge.relation_strength !== 'tier3')
-      .map((edge) => {
-        const from = posMap.get(edge.from_entity_id);
-        const to = posMap.get(edge.to_entity_id);
-        if (!from || !to) return null;
-        return {
-          edge,
-          from,
-          to,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-
-    return { entityPositions: posMap, conduits: builtConduits };
+  useEffect(() => {
+    setPinnedEntityId(null);
   }, [spec]);
-
-  const terraceGeo = useMemo(() => new THREE.BoxGeometry(3.4, 0.28, 9.8), []);
-  const coreTerraceGeo = useMemo(() => new THREE.BoxGeometry(3.9, 0.56, 7.2), []);
-  const supBuildingGeo = useMemo(() => new THREE.BoxGeometry(1.45, 0.82, 1.05), []);
-  const supSiloGeo = useMemo(() => new THREE.CylinderGeometry(0.24, 0.24, 0.95, 16), []);
-  const coreHallGeo = useMemo(() => new THREE.BoxGeometry(2.35, 1.35, 1.85), []);
-  const coreRoofBayGeo = useMemo(() => new THREE.BoxGeometry(2.15, 0.32, 0.48), []);
-  const custTowerGeo = useMemo(() => new THREE.BoxGeometry(1.5, 1.05, 1.15), []);
-  const beadGeo = useMemo(() => new THREE.SphereGeometry(0.11, 10, 10), []);
 
   useEffect(() => {
     return () => {
-      terraceGeo.dispose();
-      coreTerraceGeo.dispose();
-      supBuildingGeo.dispose();
-      supSiloGeo.dispose();
-      coreHallGeo.dispose();
-      coreRoofBayGeo.dispose();
-      custTowerGeo.dispose();
-      beadGeo.dispose();
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = 'auto';
+      }
     };
-  }, [
-    terraceGeo,
-    coreTerraceGeo,
-    supBuildingGeo,
-    supSiloGeo,
-    coreHallGeo,
-    coreRoofBayGeo,
-    custTowerGeo,
-    beadGeo,
-  ]);
+  }, []);
+
+  // Derive live core vertical-integration elevation & pulse tempo from sandbox bindings
+  const coreHeightScale = useMemo(() => {
+    const outBenchmark = spec.margin_capture_comparison.outsourced_unit_cost.value ?? 1;
+    const integratedVal = bindings['integrated_unit_cost'];
+    const marginPct = bindings['goods_gross_margin_pct'];
+
+    if (typeof integratedVal === 'number' && Number.isFinite(integratedVal) && outBenchmark > 1e-6) {
+      const ratio = Math.min(1.15, Math.max(0.05, integratedVal / outBenchmark));
+      return Math.min(1.22, Math.max(0.88, 1.15 - ratio * 0.28));
+    }
+    if (typeof marginPct === 'number' && Number.isFinite(marginPct)) {
+      const normPct = marginPct > 1 ? marginPct / 100 : marginPct;
+      return Math.min(1.22, Math.max(0.88, 0.78 + normPct * 0.9));
+    }
+    const vals = Object.values(bindings).filter((v) => Number.isFinite(v) && v > 0);
+    if (vals.length === 0) return 1.0;
+    const primary = vals[0]!;
+    if (primary > 15 && primary <= 100) {
+      return Math.min(1.22, Math.max(0.88, 0.72 + (primary / 100) * 0.95));
+    }
+    return Math.min(1.22, Math.max(0.88, 1.16 - Math.min(0.3, primary * 0.05)));
+  }, [bindings, spec.margin_capture_comparison.outsourced_unit_cost.value]);
+
+  const board = useMemo(() => compileS2ArchitecturalBoard(spec), [spec]);
+
+  useEffect(() => {
+    return () => {
+      board.dispose();
+    };
+  }, [board]);
+
+  // High-res 2048×1280 FT Blueprint Site-Plan Ground Deck Texture (dual-skin Studio/Codex)
+  const blueprintDeckTex = useMemo(
+    () => createS2BlueprintDeckTexture(palette),
+    [palette],
+  );
+
+  useEffect(() => {
+    return () => {
+      blueprintDeckTex?.dispose();
+    };
+  }, [blueprintDeckTex]);
+
+  const deckPlaneGeo = useMemo(() => new THREE.PlaneGeometry(13.8, 9.1), []);
+  const carrierBodyGeo = useMemo(() => new THREE.BoxGeometry(0.17, 0.07, 0.09), []);
+  const hitUnitBoxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+
+  useEffect(() => {
+    return () => {
+      deckPlaneGeo.dispose();
+      carrierBodyGeo.dispose();
+      hitUnitBoxGeo.dispose();
+    };
+  }, [deckPlaneGeo, carrierBodyGeo, hitUnitBoxGeo]);
+
+  // Gentle 22fps demand-invalidation pulse driver when animateIdle is active (keeps frameloop="demand" invariant!)
+  useEffect(() => {
+    if (!animateIdle) return undefined;
+    const timer = window.setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        invalidate();
+      }
+    }, 45);
+    return () => window.clearInterval(timer);
+  }, [animateIdle, invalidate]);
+
+  useEffect(() => {
+    invalidate();
+  }, [activeEntityId, palette, coreHeightScale, blueprintDeckTex, invalidate]);
+
+  const boardGroupRef = useRef<THREE.Group | null>(null);
+  const carriersGroupRef = useRef<THREE.Group | null>(null);
+  const pulsePhaseRef = useRef<number>(0.24);
+  const lastProjectionHashRef = useRef<string>('');
+
+  const connectedEdgeIds = useMemo(() => {
+    if (!activeEntityId) return null;
+    const set = new Set<string>();
+    for (const c of board.conduits) {
+      if (
+        c.edge.from_entity_id === activeEntityId ||
+        c.edge.to_entity_id === activeEntityId
+      ) {
+        set.add(c.edge.id);
+      }
+    }
+    return set;
+  }, [activeEntityId, board.conduits]);
+
+  const totalCarrierSlots = useMemo(
+    () =>
+      board.conduits.flatMap((c, cIdx) =>
+        Array.from({ length: c.carrierCount }, (_, k) => ({
+          key: `${c.edge.id}_carrier_${k}`,
+          conduitIndex: cIdx,
+          slotOffset: k / c.carrierCount,
+          conduit: c,
+        })),
+      ),
+    [board.conduits],
+  );
 
   useFrame((_, delta) => {
-    if (animateIdle && beadsGroupRef.current) {
-      pulseRef.current = (pulseRef.current + delta * (0.35 * coreHeightScale)) % 1;
-      const children = beadsGroupRef.current.children;
-      conduits.forEach((c, idx) => {
-        const child = children[idx];
-        if (!child) return;
-        const t = (pulseRef.current + idx * 0.17) % 1;
-        const x = c.from[0] + (c.to[0] - c.from[0]) * t;
-        const y = c.from[1] + (c.to[1] - c.from[1]) * t + Math.sin(t * Math.PI) * 0.35 + 0.3;
-        const z = c.from[2] + (c.to[2] - c.from[2]) * t;
-        child.position.set(x, y, z);
+    if (animateIdle) {
+      const clampedDt = Math.min(0.08, delta > 0 ? delta : 0.042);
+      pulsePhaseRef.current = (pulsePhaseRef.current + clampedDt * 0.22 * coreHeightScale) % 1;
+    }
+
+    if (carriersGroupRef.current) {
+      const children = carriersGroupRef.current.children;
+      const tmpTangent = new THREE.Vector3();
+      const xAxis = new THREE.Vector3(1, 0, 0);
+      const tmpQuat = new THREE.Quaternion();
+
+      totalCarrierSlots.forEach((slot, idx) => {
+        const mesh = children[idx];
+        if (!mesh) return;
+        const basePhase = animateIdle ? pulsePhaseRef.current : 0.26;
+        const t = (basePhase + slot.slotOffset + slot.conduitIndex * 0.137) % 1;
+        const pt = slot.conduit.curve.getPointAt(t);
+        slot.conduit.curve.getTangentAt(t, tmpTangent);
+        if (tmpTangent.lengthSq() > 1e-6) {
+          tmpTangent.normalize();
+          tmpQuat.setFromUnitVectors(xAxis, tmpTangent);
+          mesh.quaternion.copy(tmpQuat);
+        }
+        mesh.position.set(pt.x, pt.y + 0.025, pt.z);
       });
     }
 
-    // Project 3D anchors to normalized [0,1]×[0,1] viewport space for crisp 1px leader lines
+    const grp = boardGroupRef.current;
+    if (!grp) return;
+    grp.updateMatrixWorld(false);
+
     const tmpVec = new THREE.Vector3();
     const projected: LeaderCalloutItem[] = [];
-    for (const ent of spec.entities) {
-      const pos = entityPositions.get(ent.id);
-      if (!pos) continue;
-      const roofOffset = ent.stage === 'midstream_core' ? 1.45 : 0.95;
-      tmpVec.set(pos[0], pos[1] + roofOffset, pos[2]);
+
+    for (const site of board.sites) {
+      const ent = site.entity;
+      const isCore = ent.stage === 'midstream_core';
+      const yScale = isCore ? site.scale * coreHeightScale : site.scale;
+
+      tmpVec.set(
+        site.position[0] + site.calloutAnchorLocal[0] * site.scale,
+        site.position[1] + site.calloutAnchorLocal[1] * yScale,
+        site.position[2] + site.calloutAnchorLocal[2] * site.scale,
+      );
+      tmpVec.applyMatrix4(grp.matrixWorld);
       tmpVec.project(camera);
+
       const u = (tmpVec.x + 1) * 0.5;
       const v = (1 - tmpVec.y) * 0.5;
+      const isHighlighted = activeEntityId === ent.id;
+      const isRelated =
+        activeEntityId !== null &&
+        !isHighlighted &&
+        board.conduits.some(
+          (c) =>
+            (c.edge.from_entity_id === activeEntityId && c.edge.to_entity_id === ent.id) ||
+            (c.edge.to_entity_id === activeEntityId && c.edge.from_entity_id === ent.id),
+        );
+
       projected.push({
         id: ent.id,
         title: ent.ticker_or_code ? `${ent.name} (${ent.ticker_or_code})` : ent.name,
@@ -158,8 +259,8 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         metricBadge: `${Math.round(ent.evidence_confidence.score * 100)}%`,
         anchorUv: [u, v],
         dockSide: ent.leader_line_dock_side,
-        active: hoveredEntityId === ent.id,
-        dimmed: hoveredEntityId !== null && hoveredEntityId !== ent.id,
+        active: isHighlighted,
+        dimmed: activeEntityId !== null && !isHighlighted && !isRelated,
         accentColor:
           ent.stage === 'midstream_core'
             ? palette.primary
@@ -170,7 +271,10 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     }
 
     const hash = projected
-      .map((p) => `${p.id}:${p.anchorUv[0].toFixed(3)},${p.anchorUv[1].toFixed(3)}:${p.active}`)
+      .map(
+        (p) =>
+          `${p.id}:${p.anchorUv[0].toFixed(3)},${p.anchorUv[1].toFixed(3)}:${p.active}:${p.dimmed}`,
+      )
       .join('|');
     if (hash !== lastProjectionHashRef.current) {
       lastProjectionHashRef.current = hash;
@@ -178,150 +282,397 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
     }
   });
 
+  const computeSiteWorldFocus = useCallback(
+    (site: PlacedArchitecturalSite): readonly [number, number, number] => {
+      const v = new THREE.Vector3(
+        site.position[0] * BOARD_SCALE,
+        (site.position[1] + 0.55) * BOARD_SCALE,
+        site.position[2] * BOARD_SCALE,
+      );
+      v.applyAxisAngle(new THREE.Vector3(0, 1, 0), BOARD_YAW_RAD);
+      v.add(new THREE.Vector3(BOARD_ORIGIN[0], BOARD_ORIGIN[1], BOARD_ORIGIN[2]));
+      return [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))];
+    },
+    [],
+  );
+
+  const handleSitePointerOver = useCallback(
+    (e: ThreeEvent<PointerEvent>, site: PlacedArchitecturalSite) => {
+      e.stopPropagation();
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = 'pointer';
+      }
+      const ent = site.entity;
+      onHoverEntity(ent.id);
+      onHoverTelemetry?.({
+        id: ent.id,
+        title: ent.ticker_or_code ? `${ent.name} (${ent.ticker_or_code})` : ent.name,
+        subtitle: `${ent.country_or_region} · ${ent.role_summary}`,
+        metricText: ent.contract_or_share_detail,
+        badgeText: `${ent.evidence_confidence.level.toUpperCase()} ${Math.round(
+          ent.evidence_confidence.score * 100,
+        )}%`,
+        targetLayer: 'S3',
+        drilldownHint: '点击钻取 → 03 同业对比',
+        worldFocusPoint: computeSiteWorldFocus(site),
+      });
+    },
+    [onHoverEntity, onHoverTelemetry, computeSiteWorldFocus],
+  );
+
+  const handleSitePointerOut = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = 'auto';
+      }
+      onHoverEntity(null);
+      onHoverTelemetry?.(null);
+    },
+    [onHoverEntity, onHoverTelemetry],
+  );
+
+  const handleSiteClick = useCallback(
+    (e: ThreeEvent<MouseEvent>, site: PlacedArchitecturalSite) => {
+      if (shouldSuppressClick?.()) return;
+      if (onDrilldown) {
+        e.stopPropagation();
+        onDrilldown({
+          sourceLayer: 'S2',
+          targetLayer: 'S3',
+          worldFocusPoint: computeSiteWorldFocus(site),
+          entityId: site.entity.id,
+        });
+        return;
+      }
+      setPinnedEntityId((prev) => (prev === site.entity.id ? null : site.entity.id));
+      onSelectEntity?.(site.entity.id);
+    },
+    [shouldSuppressClick, onDrilldown, computeSiteWorldFocus, onSelectEntity],
+  );
+
+  const cutawayShadowHex = palette.id === 'codex' ? '#D4C9B4' : '#CBD5E1';
+  const secondaryRoofHex = palette.id === 'codex' ? '#E2D9C5' : '#E2E8F0';
+
   return (
-    <group rotation={[0, -0.52, 0]} position={[0, -0.4, 0]}>
-      {/* Three Isometric Value-Chain Terraces */}
-      <DraftingMesh
-        geometry={terraceGeo}
-        position={[-5.4, 0.14, 0]}
-        fillHex={palette.surfaceBg}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.gridLine}
-      />
-      <DraftingMesh
-        geometry={coreTerraceGeo}
-        position={[0, 0.28, 0]}
-        fillHex={palette.primarySoft}
-        outlineHex={palette.primary}
-        creaseHex={palette.primary}
-      />
-      <DraftingMesh
-        geometry={terraceGeo}
-        position={[5.4, 0.14, 0]}
-        fillHex={palette.surfaceBg}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.gridLine}
-      />
+    <group
+      ref={boardGroupRef}
+      rotation={[0, BOARD_YAW_RAD, 0]}
+      position={[BOARD_ORIGIN[0], BOARD_ORIGIN[1], BOARD_ORIGIN[2]]}
+      scale={BOARD_SCALE}
+    >
+      {/* 0. High-Res FT Editorial Blueprint Site-Plan Ground Deck (y = 0.005) */}
+      {blueprintDeckTex && (
+        <mesh
+          geometry={deckPlaneGeo}
+          position={[0, 0.005, 0.14]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <meshBasicMaterial map={blueprintDeckTex} transparent depthWrite={false} />
+        </mesh>
+      )}
 
-      {/* Entity Architectural Modules */}
-      {spec.entities.map((ent) => {
-        const pos = entityPositions.get(ent.id);
-        if (!pos) return null;
-        const isHovered = hoveredEntityId === ent.id;
+      {/* 1. Three Stepped Architectural Zone Plinths */}
+      {board.upstreamPlinthSecondaryGeo && (
+        <DraftingMesh
+          geometry={board.upstreamPlinthSecondaryGeo}
+          fillHex={secondaryRoofHex}
+          outlineHex={palette.outlineInk}
+          creaseHex={palette.borderStrong}
+          outlineThicknessPx={1.1}
+        />
+      )}
+      {board.upstreamPlinthShellGeo && (
+        <DraftingMesh
+          geometry={board.upstreamPlinthShellGeo}
+          fillHex={palette.surfaceBg}
+          outlineHex={palette.outlineInk}
+          creaseHex={palette.gridLine}
+          outlineThicknessPx={1.2}
+        />
+      )}
 
-        if (ent.stage === 'midstream_core') {
-          const hallH = 1.35 * coreHeightScale;
-          return (
-            <group key={ent.id} position={pos}>
-              <DraftingMesh
-                geometry={coreHallGeo}
-                position={[0, hallH * 0.5, 0]}
-                scale={[1, coreHeightScale, 1]}
-                fillHex={isHovered ? palette.primary : palette.surfaceBg}
-                outlineHex={palette.outlineInk}
-                creaseHex={palette.primary}
-                outlineThicknessPx={1.5}
-                onPointerOver={() => onHoverEntity(ent.id)}
-                onPointerOut={() => onHoverEntity(null)}
-              />
-              {[-0.52, 0, 0.52].map((rz, ri) => (
-                <DraftingMesh
-                  key={ri}
-                  geometry={coreRoofBayGeo}
-                  position={[0, hallH + 0.16, rz]}
-                  fillHex={palette.primary}
-                  outlineHex={palette.outlineInk}
-                  creaseHex={palette.creaseInk}
-                  outline={false}
-                />
-              ))}
-            </group>
-          );
-        }
+      {board.corePlinthAccentGeo && (
+        <DraftingMesh
+          geometry={board.corePlinthAccentGeo}
+          fillHex={palette.primarySoft}
+          outlineHex={palette.primary}
+          creaseHex={palette.primary}
+          outlineThicknessPx={1.25}
+        />
+      )}
+      {board.corePlinthShellGeo && (
+        <DraftingMesh
+          geometry={board.corePlinthShellGeo}
+          fillHex={palette.surfaceBg}
+          outlineHex={palette.primary}
+          creaseHex={palette.primary}
+          outlineThicknessPx={1.4}
+        />
+      )}
 
-        if (ent.stage === 'upstream') {
-          return (
-            <group key={ent.id} position={pos}>
-              <DraftingMesh
-                geometry={supBuildingGeo}
-                position={[0, 0.41, 0]}
-                fillHex={isHovered ? palette.primarySoft : palette.subtleBg}
-                outlineHex={palette.outlineInk}
-                creaseHex={palette.creaseInk}
-                onPointerOver={() => onHoverEntity(ent.id)}
-                onPointerOut={() => onHoverEntity(null)}
-              />
-              <DraftingMesh
-                geometry={supSiloGeo}
-                position={[-0.42, 0.62, 0.25]}
-                fillHex={palette.surfaceBg}
-                outlineHex={palette.outlineInk}
-                creaseHex={palette.creaseInk}
-                outline={false}
-              />
-            </group>
-          );
-        }
+      {board.downstreamPlinthSecondaryGeo && (
+        <DraftingMesh
+          geometry={board.downstreamPlinthSecondaryGeo}
+          fillHex={secondaryRoofHex}
+          outlineHex={palette.outlineInk}
+          creaseHex={palette.borderStrong}
+          outlineThicknessPx={1.1}
+        />
+      )}
+      {board.downstreamPlinthShellGeo && (
+        <DraftingMesh
+          geometry={board.downstreamPlinthShellGeo}
+          fillHex={palette.surfaceBg}
+          outlineHex={palette.outlineInk}
+          creaseHex={palette.profit}
+          outlineThicknessPx={1.2}
+        />
+      )}
+
+      {/* Isometric Blueprint Datum Coordinate Grid & Survey Crosshairs on Plinth Decks */}
+      <lineSegments geometry={board.blueprintGridLinesGeo}>
+        <lineBasicMaterial
+          color={palette.borderStrong}
+          transparent
+          opacity={palette.id === 'codex' ? 0.52 : 0.46}
+        />
+      </lineSegments>
+
+      {/* Inter-Zone Pipe-Rack Viaduct Trestles & Automated Core Conveyor Skybridge */}
+      {board.skybridgeDeckGeo && (
+        <DraftingMesh
+          geometry={board.skybridgeDeckGeo}
+          fillHex={palette.primarySoft}
+          outlineHex={palette.primary}
+          creaseHex={palette.primary}
+          outlineThicknessPx={1.1}
+        />
+      )}
+      {board.trestleAndSkybridgeTrussGeo && (
+        <DraftingMesh
+          geometry={board.trestleAndSkybridgeTrussGeo}
+          fillHex={palette.creaseInk}
+          outlineHex={palette.outlineInk}
+          creaseHex={palette.creaseInk}
+          outline={false}
+          creaseAngleDeg={22}
+        />
+      )}
+
+      {/* 2. Multi-Part Architectural Cutaway Complexes */}
+      {board.sites.map((site) => (
+        <ArchitecturalSiteComplexView
+          key={site.entity.id}
+          site={site}
+          palette={palette}
+          secondaryRoofHex={secondaryRoofHex}
+          cutawayShadowHex={cutawayShadowHex}
+          coreHeightScale={coreHeightScale}
+          isActive={activeEntityId === site.entity.id}
+          isDimmed={
+            activeEntityId !== null &&
+            activeEntityId !== site.entity.id &&
+            !board.conduits.some(
+              (c) =>
+                (c.edge.from_entity_id === activeEntityId &&
+                  c.edge.to_entity_id === site.entity.id) ||
+                (c.edge.to_entity_id === activeEntityId &&
+                  c.edge.from_entity_id === site.entity.id),
+            )
+          }
+          hitUnitBoxGeo={hitUnitBoxGeo}
+          onPointerOver={handleSitePointerOver}
+          onPointerOut={handleSitePointerOut}
+          onClick={handleSiteClick}
+        />
+      ))}
+
+      {/* 3. Orthogonal-Isometric Supply & Offtake Conduit Arteries (`relation_strength × evidence_confidence`) */}
+      {board.conduits.map((c) => {
+        const isConnected = connectedEdgeIds ? connectedEdgeIds.has(c.edge.id) : false;
+        const isDimmed = connectedEdgeIds !== null && !isConnected;
+        const baseColor = c.isCustomerOfftake ? palette.profit : palette.primary;
+        const opacity = isDimmed
+          ? 0.16
+          : isConnected
+            ? 0.96
+            : c.isTier1
+              ? 0.8
+              : 0.65;
 
         return (
-          <group key={ent.id} position={pos}>
-            <DraftingMesh
-              geometry={custTowerGeo}
-              position={[0, 0.52, 0]}
-              fillHex={isHovered ? palette.profitSoft : palette.surfaceBg}
-              outlineHex={palette.outlineInk}
-              creaseHex={palette.profit}
-              onPointerOver={() => onHoverEntity(ent.id)}
-              onPointerOut={() => onHoverEntity(null)}
-            />
-          </group>
-        );
-      })}
-
-      {/* Supply & Offtake Conduit Beams */}
-      {conduits.map(({ edge, from, to }) => {
-        const start = new THREE.Vector3(from[0], from[1] + 0.36, from[2]);
-        const end = new THREE.Vector3(to[0], to[1] + 0.36, to[2]);
-        const mid = start.clone().lerp(end, 0.5);
-        const dir = end.clone().sub(start);
-        const len = dir.length();
-        const quat = new THREE.Quaternion().setFromUnitVectors(
-          new THREE.Vector3(0, 1, 0),
-          dir.clone().normalize(),
-        );
-        const eul = new THREE.Euler().setFromQuaternion(quat);
-        const isTier1 = edge.relation_strength === 'tier1';
-        const isCustomer = edge.relation_type === 'customer_offtake';
-        return (
-          <mesh
-            key={edge.id}
-            position={[mid.x, mid.y, mid.z]}
-            rotation={[eul.x, eul.y, eul.z]}
-          >
-            <cylinderGeometry args={[isTier1 ? 0.045 : 0.026, isTier1 ? 0.045 : 0.026, len, 8]} />
-            <meshBasicMaterial
-              color={isCustomer ? palette.profit : palette.primary}
-              transparent
-              opacity={isTier1 ? 0.72 : 0.42}
-            />
+          <mesh key={c.edge.id} geometry={c.tubeGeo}>
+            <meshBasicMaterial color={baseColor} transparent opacity={opacity} />
           </mesh>
         );
       })}
 
-      {/* Animated Material & Capital Flow Pulse Beads */}
-      <group ref={beadsGroupRef}>
-        {conduits.map(({ edge }) => (
-          <mesh key={edge.id} geometry={beadGeo}>
-            <meshBasicMaterial
-              color={
-                edge.relation_type === 'customer_offtake'
-                  ? palette.profit
-                  : palette.primary
-              }
-            />
-          </mesh>
-        ))}
+      {/* 4. Tangentially-Oriented Directional Logistics & Capital Flow Carriers */}
+      <group ref={carriersGroupRef}>
+        {totalCarrierSlots.map((slot) => {
+          const isConnected = connectedEdgeIds
+            ? connectedEdgeIds.has(slot.conduit.edge.id)
+            : false;
+          const isDimmed = connectedEdgeIds !== null && !isConnected;
+          const color = slot.conduit.isCustomerOfftake ? palette.profit : palette.primary;
+          return (
+            <mesh
+              key={slot.key}
+              geometry={carrierBodyGeo}
+              scale={isConnected ? 1.25 : 1.0}
+            >
+              <meshBasicMaterial
+                color={color}
+                transparent={isDimmed}
+                opacity={isDimmed ? 0.18 : 1.0}
+              />
+            </mesh>
+          );
+        })}
       </group>
+    </group>
+  );
+};
+
+interface ArchitecturalSiteComplexViewProps {
+  readonly site: PlacedArchitecturalSite;
+  readonly palette: ThemePalette;
+  readonly secondaryRoofHex: string;
+  readonly cutawayShadowHex: string;
+  readonly coreHeightScale: number;
+  readonly isActive: boolean;
+  readonly isDimmed: boolean;
+  readonly hitUnitBoxGeo: THREE.BufferGeometry;
+  readonly onPointerOver: (e: ThreeEvent<PointerEvent>, site: PlacedArchitecturalSite) => void;
+  readonly onPointerOut: (e: ThreeEvent<PointerEvent>) => void;
+  readonly onClick: (e: ThreeEvent<MouseEvent>, site: PlacedArchitecturalSite) => void;
+}
+
+const ArchitecturalSiteComplexView: React.FC<ArchitecturalSiteComplexViewProps> = ({
+  site,
+  palette,
+  secondaryRoofHex,
+  cutawayShadowHex,
+  coreHeightScale,
+  isActive,
+  isDimmed,
+  hitUnitBoxGeo,
+  onPointerOver,
+  onPointerOut,
+  onClick,
+}) => {
+  const { entity, complex, position, scale } = site;
+  const isCore = entity.stage === 'midstream_core';
+  const isDownstream = entity.stage === 'downstream';
+
+  const yScale = isCore ? scale * coreHeightScale : scale;
+  const stageAccent = isDownstream ? palette.profit : palette.primary;
+  const stageAccentSoft = isDownstream ? palette.profitSoft : palette.primarySoft;
+  const outlineColor = isActive
+    ? stageAccent
+    : isCore
+      ? palette.primary
+      : palette.outlineInk;
+  const outlineWidth = isActive ? 1.85 : isCore ? 1.35 : 1.18;
+  const partOpacity = isDimmed ? 0.42 : 1.0;
+  const shellFill = isActive ? stageAccentSoft : palette.surfaceBg;
+
+  const [hw, hh, hd] = complex.hitBoxSize;
+
+  return (
+    <group
+      position={[position[0], position[1], position[2]]}
+      scale={[scale, yScale, scale]}
+    >
+      <mesh
+        geometry={hitUnitBoxGeo}
+        position={[0, hh * 0.5, 0]}
+        scale={[hw, hh, hd]}
+        onPointerOver={(e) => onPointerOver(e, site)}
+        onPointerOut={onPointerOut}
+        onClick={(e) => onClick(e, site)}
+      >
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      {complex.shellGeo && (
+        <DraftingMesh
+          geometry={complex.shellGeo}
+          fillHex={shellFill}
+          outlineHex={outlineColor}
+          creaseHex={isCore ? palette.primary : palette.creaseInk}
+          outlineThicknessPx={outlineWidth}
+          opacity={partOpacity}
+        />
+      )}
+
+      {complex.secondaryGeo && (
+        <DraftingMesh
+          geometry={complex.secondaryGeo}
+          fillHex={secondaryRoofHex}
+          outlineHex={outlineColor}
+          creaseHex={palette.creaseInk}
+          outlineThicknessPx={outlineWidth * 0.9}
+          opacity={partOpacity}
+        />
+      )}
+
+      {complex.cutawayGeo && (
+        <DraftingMesh
+          geometry={complex.cutawayGeo}
+          fillHex={cutawayShadowHex}
+          outlineHex={outlineColor}
+          creaseHex={palette.creaseInk}
+          outline={false}
+          opacity={partOpacity}
+        />
+      )}
+
+      {complex.accentGeo && (
+        <DraftingMesh
+          geometry={complex.accentGeo}
+          fillHex={stageAccent}
+          outlineHex={outlineColor}
+          creaseHex={palette.outlineInk}
+          outline={false}
+          opacity={partOpacity}
+        />
+      )}
+
+      {complex.accentSoftGeo && (
+        <DraftingMesh
+          geometry={complex.accentSoftGeo}
+          fillHex={stageAccentSoft}
+          outlineHex={outlineColor}
+          creaseHex={stageAccent}
+          outline={false}
+          opacity={partOpacity}
+        />
+      )}
+
+      {complex.warmAccentGeo && (
+        <DraftingMesh
+          geometry={complex.warmAccentGeo}
+          fillHex={palette.warning}
+          outlineHex={outlineColor}
+          creaseHex={palette.outlineInk}
+          outline={false}
+          opacity={partOpacity}
+        />
+      )}
+
+      {complex.fineTrussGeo && (
+        <DraftingMesh
+          geometry={complex.fineTrussGeo}
+          fillHex={palette.creaseInk}
+          outlineHex={outlineColor}
+          creaseHex={isActive ? stageAccent : palette.outlineInk}
+          outline={false}
+          creaseAngleDeg={20}
+          opacity={partOpacity}
+        />
+      )}
     </group>
   );
 };
