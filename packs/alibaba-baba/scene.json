@@ -1,0 +1,1000 @@
+{
+  "schema_version": "2.2.0",
+  "default_theme": "modern_blueprint",
+  "min_desktop_viewport_px": 1280,
+  "s1_market_space": {
+    "template_id": "city_tier_density_terrain_3d",
+    "template_params": {
+      "max_instanced_count": 14000,
+      "primary_scale_label": "10^6 m 阿里云智算并网 × 中国电商 GMV × 跨境出海三维空间",
+      "continuous_idle_rotation": true
+    },
+    "five_axis_boundary": {
+      "product_scope": "中国核心电商撮合/闪购、公有云 IaaS/通义 AI MaaS 与跨境数字商业",
+      "geography": "中国内地全线城市 + 东南亚/土耳其/欧洲/中东跨境与海外云节点",
+      "customer_segment": "千万级入驻品牌商户、88VIP 高频消费群与政企/开发者 AI 算力客户",
+      "time_basis": "单年度合并营业收入与物理装机口径（FY24A–FY31E）",
+      "unit_basis": "CNY (亿元/年) · 智算并网 (MW) · 生态 GMV (万亿元)"
+    },
+    "funnel_stages": [
+      {
+        "id": "tam_narrative",
+        "tier": "NARRATIVE_TAM",
+        "label": "广义中国数字商业与全球 AI 云叙事总盘 (180,000 亿元)",
+        "dsl_expression": "180000",
+        "physical_bottleneck_note": "含实物社零线下全口径与海外超大规模云，需按平台货币化率去水分",
+        "source_id": "SRC-BABA-INDUSTRY-PEERS-2026"
+      },
+      {
+        "id": "tam_audited",
+        "tier": "AUDITED_TAM",
+        "label": "去水分可触达平台变现与公有云服务 TAM (32,000 亿元)",
+        "dsl_expression": "32000",
+        "physical_bottleneck_note": "剔除商品本金，仅保留电商佣金广告、直营毛利盘、中国公有云及跨境平台费",
+        "source_id": "SRC-BABA-INDUSTRY-PEERS-2026"
+      },
+      {
+        "id": "sam_serviceable",
+        "tier": "SAM",
+        "label": "物理电力与 GMV 天花板对应可服务市场 SAM",
+        "dsl_expression": "d_cloud_power_ceiling_mw * d_cloud_rev_per_mw + d_china_gmv_ceiling_trillion * d_cmr_take_rate_pct + d_aidc_ceiling_revenue",
+        "physical_bottleneck_note": "受东数西算 5,200 MW 供电并网指标与国内 13.5 万亿线上 GMV 上限双重约束",
+        "source_id": "SRC-BABA-MODEL-CALIBRATION"
+      },
+      {
+        "id": "som_captured",
+        "tier": "SOM",
+        "label": "阿里巴巴集团沙盘实时捕获合并营收 SOM",
+        "dsl_expression": "consolidated_revenue",
+        "physical_bottleneck_note": "由淘天 Take Rate、阿里云智算爬坡与 AIDC 出海实时联动并扣除分部内消",
+        "source_id": "SRC-BABA-SEC-20F-FY26"
+      }
+    ],
+    "visual_bindings": [
+      {
+        "visual_prop": "cloud_mw_active",
+        "dsl_expression": "c_cloud_active_mw",
+        "unit_display": "MW"
+      },
+      {
+        "visual_prop": "cloud_mw_ceiling",
+        "dsl_expression": "d_cloud_power_ceiling_mw",
+        "unit_display": "MW"
+      },
+      {
+        "visual_prop": "china_gmv_active",
+        "dsl_expression": "c_china_ecom_gmv * 10",
+        "unit_display": "千亿GMV"
+      },
+      {
+        "visual_prop": "china_gmv_ceiling",
+        "dsl_expression": "d_china_gmv_ceiling_trillion * 10",
+        "unit_display": "千亿GMV"
+      },
+      {
+        "visual_prop": "aidc_rev_active",
+        "dsl_expression": "rev_aidc",
+        "unit_display": "亿元"
+      },
+      {
+        "visual_prop": "aidc_rev_ceiling",
+        "dsl_expression": "d_aidc_ceiling_revenue",
+        "unit_display": "亿元"
+      }
+    ],
+    "terrain_zones": [
+      {
+        "zone_id": "zone_ai_cloud_grid",
+        "code_label": "01 · AI CLOUD",
+        "title": "阿里云智算与通义 MaaS",
+        "subtitle": "3,800亿基建与液冷并网扩张",
+        "stores_visual_prop": "cloud_mw_active",
+        "ceiling_visual_prop": "cloud_mw_ceiling",
+        "accent_tone": "amber",
+        "terrain_archetype": "metro_towers",
+        "unit_label": "MW"
+      },
+      {
+        "zone_id": "zone_china_ecom",
+        "code_label": "02 · CHINA ECOM",
+        "title": "淘天核心电商与即时零售",
+        "subtitle": "8.15万亿GMV底座×全站推广",
+        "stores_visual_prop": "china_gmv_active",
+        "ceiling_visual_prop": "china_gmv_ceiling",
+        "accent_tone": "cobalt",
+        "terrain_archetype": "township_shophouses",
+        "unit_label": "千亿GMV"
+      },
+      {
+        "zone_id": "zone_global_aidc",
+        "code_label": "03 · GLOBAL AIDC",
+        "title": "阿里国际数字商业出海",
+        "subtitle": "Choice托管·Trendyol·Lazada",
+        "stores_visual_prop": "aidc_rev_active",
+        "ceiling_visual_prop": "aidc_rev_ceiling",
+        "accent_tone": "emerald",
+        "terrain_archetype": "overseas_archipelago",
+        "unit_label": "亿元"
+      }
+    ]
+  },
+  "s2_value_chain": {
+    "template_id": "ft_isometric_supply_chain_3d",
+    "stage_band_labels": {
+      "upstream": "上游算力芯片·光模块与东数西算绿电",
+      "midstream": "阿里云通义全栈与淘天双边交易中枢",
+      "downstream": "菜鸟全球履约·品牌商户与政企 AI 客户"
+    },
+    "entities": [
+      {
+        "id": "ent_baba_up_silicon",
+        "name": "英伟达 / 台积电（算力芯片与先进制程）",
+        "ticker_or_code": "NVDA / TSM",
+        "country_or_region": "美国 / 中国台湾",
+        "stage": "upstream",
+        "role_summary": "AI 训练与推理加速卡及自研平头哥芯片先进代工上游",
+        "contract_or_share_detail": "算力硬件占百兆瓦智算中心初始资本开支约 68%，是 3,800 亿基建核心投入项",
+        "leader_line_dock_side": "left",
+        "anchor_slot_id": "up_slot_1",
+        "facility_archetype": "semiconductor_cleanroom_fab",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.92,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26",
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      },
+      {
+        "id": "ent_baba_up_optical",
+        "name": "中际旭创 / 浪潮信息（光模块与液冷整机）",
+        "ticker_or_code": "300308.SZ",
+        "country_or_region": "中国山东 / 苏州",
+        "stage": "upstream",
+        "role_summary": "800G/1.6T 高速光模块、RDMA 交换机与浸没式液冷服务器配套",
+        "contract_or_share_detail": "支撑阿里云万卡智算集群高速互联与 PUE 1.18 超低能耗液冷架构",
+        "leader_line_dock_side": "left",
+        "anchor_slot_id": "up_slot_2",
+        "facility_archetype": "precision_electronics_smt",
+        "evidence_confidence": {
+          "level": "high",
+          "score": 0.85,
+          "source_refs": [
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      },
+      {
+        "id": "ent_baba_up_grid",
+        "name": "国家电网 · 张北/乌兰察布绿电枢纽",
+        "country_or_region": "河北张家口 / 内蒙",
+        "stage": "upstream",
+        "role_summary": "东数西算风光绿电直供与高可靠 220kV 变电接入",
+        "contract_or_share_detail": "自然风冷 + 绿电直采压低单 MW 年化电费至约 0.34 亿元",
+        "leader_line_dock_side": "left",
+        "anchor_slot_id": "up_slot_3",
+        "facility_archetype": "metallurgic_foundry_tankfarm",
+        "evidence_confidence": {
+          "level": "high",
+          "score": 0.86,
+          "source_refs": [
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      },
+      {
+        "id": "ent_baba_mid_cloud",
+        "name": "阿里云智能 · 通义千问 & 平头哥全栈中枢",
+        "ticker_or_code": "09988.HK",
+        "country_or_region": "杭州 / 张北 / 河源",
+        "stage": "midstream_core",
+        "role_summary": "飞天云 OS + 通义 Qwen 开源/闭源大模型 + 自研算力芯片垂直整合",
+        "contract_or_share_detail": "FY26 营收 1,581.32 亿 (+34%)；H1 FY27 加速至 1,094.10 亿 (+49%，Q2 EBITA 率 14.5%)",
+        "leader_line_dock_side": "top",
+        "anchor_slot_id": "mid_core_hub",
+        "facility_archetype": "ai_supercompute_datacenter_1gw",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.98,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26",
+            "SRC-BABA-SEC-6K-H1FY27"
+          ]
+        }
+      },
+      {
+        "id": "ent_baba_mid_ecom",
+        "name": "淘天核心电商 & AIDC 全球交易中枢",
+        "ticker_or_code": "BABA",
+        "country_or_region": "中国杭州西溪",
+        "stage": "midstream_core",
+        "role_summary": "全站推广广告引擎、淘宝闪购即时零售与跨境双边撮合平台",
+        "contract_or_share_detail": "FY26 中国电商营收 5,542.17 亿（其中 CMR 3,438.67 亿）+ AIDC 1,441.70 亿",
+        "leader_line_dock_side": "bottom",
+        "anchor_slot_id": "mid_sub_hub",
+        "facility_archetype": "global_gateway_aviation_terminal",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.98,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26"
+          ]
+        }
+      },
+      {
+        "id": "ent_baba_down_cainiao",
+        "name": "菜鸟全球跨境仓配与即时履约网",
+        "country_or_region": "中国 / 香港 / 列日",
+        "stage": "downstream",
+        "role_summary": "全球 5 日达跨境干线、保税仓与淘天闪购本地履约协同",
+        "contract_or_share_detail": "服务 AliExpress Choice 与天猫超市，与集团形成 895.56 亿元内部生态抵消协同",
+        "leader_line_dock_side": "right",
+        "anchor_slot_id": "down_slot_1",
+        "facility_archetype": "cold_chain_logistics_hub",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.94,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26"
+          ]
+        }
+      },
+      {
+        "id": "ent_baba_down_merchants",
+        "name": "天猫品牌旗舰店与 88VIP 高频消费群",
+        "country_or_region": "中国内地全线城市",
+        "stage": "downstream",
+        "role_summary": "贡献 ~8.15 万亿元表外 GMV 与 3,438.67 亿元高毛利 CMR 广告佣金",
+        "contract_or_share_detail": "88VIP 会员高复购锁定淘天基本盘，承载全站推广货币化提效",
+        "leader_line_dock_side": "right",
+        "anchor_slot_id": "down_slot_2",
+        "facility_archetype": "franchise_streetfront_pavilion",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.92,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26",
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      },
+      {
+        "id": "ent_baba_down_maas",
+        "name": "政企云大客户与通义 MaaS 全球开发者",
+        "country_or_region": "中国 / 东南亚 / 欧洲",
+        "stage": "downstream",
+        "role_summary": "金融、制造、汽车与出海互联网企业 AI 推理与私有云订阅客户",
+        "contract_or_share_detail": "AI 相关产品连续 13 季度三位数增长，Qwen 开源权重下载量居全球前列",
+        "leader_line_dock_side": "right",
+        "anchor_slot_id": "down_slot_3",
+        "facility_archetype": "launch_command_tracking_complex",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.95,
+          "source_refs": [
+            "SRC-BABA-SEC-6K-H1FY27",
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_baba_sil_cloud",
+        "from_entity_id": "ent_baba_up_silicon",
+        "to_entity_id": "ent_baba_mid_cloud",
+        "relation_type": "direct_supply_contract",
+        "label": "AI 训练推理芯片直供",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.92,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26",
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      },
+      {
+        "id": "edge_baba_opt_cloud",
+        "from_entity_id": "ent_baba_up_optical",
+        "to_entity_id": "ent_baba_mid_cloud",
+        "relation_type": "certified_component",
+        "label": "800G 光互联与液冷整机",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "high",
+          "score": 0.85,
+          "source_refs": [
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      },
+      {
+        "id": "edge_baba_grid_cloud",
+        "from_entity_id": "ent_baba_up_grid",
+        "to_entity_id": "ent_baba_mid_cloud",
+        "relation_type": "foundry_or_processing",
+        "label": "东数西算绿电直供",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "high",
+          "score": 0.86,
+          "source_refs": [
+            "SRC-BABA-INDUSTRY-PEERS-2026"
+          ]
+        }
+      },
+      {
+        "id": "edge_baba_cloud_ecom",
+        "from_entity_id": "ent_baba_mid_cloud",
+        "to_entity_id": "ent_baba_mid_ecom",
+        "relation_type": "vertical_self_manufacturing",
+        "label": "内部算力与推荐 AI 赋能",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.96,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26"
+          ]
+        }
+      },
+      {
+        "id": "edge_baba_ecom_cainiao",
+        "from_entity_id": "ent_baba_mid_ecom",
+        "to_entity_id": "ent_baba_down_cainiao",
+        "relation_type": "vertical_self_manufacturing",
+        "label": "跨境与闪购协同履约",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.95,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26"
+          ]
+        }
+      },
+      {
+        "id": "edge_baba_ecom_merchants",
+        "from_entity_id": "ent_baba_mid_ecom",
+        "to_entity_id": "ent_baba_down_merchants",
+        "relation_type": "customer_offtake",
+        "label": "CMR 广告与软件服务变现",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.98,
+          "source_refs": [
+            "SRC-BABA-SEC-20F-FY26"
+          ]
+        }
+      },
+      {
+        "id": "edge_baba_cloud_maas",
+        "from_entity_id": "ent_baba_mid_cloud",
+        "to_entity_id": "ent_baba_down_maas",
+        "relation_type": "customer_offtake",
+        "label": "公有云与 Qwen API 变现",
+        "relation_strength": "tier1",
+        "evidence_confidence": {
+          "level": "verified",
+          "score": 0.96,
+          "source_refs": [
+            "SRC-BABA-SEC-6K-H1FY27"
+          ]
+        }
+      }
+    ],
+    "margin_capture_comparison": {
+      "title": "外采第三方 IDC/算力租赁 vs 阿里云自建液冷智算 100MW 年化成本对比",
+      "outsourced_benchmark_label": "中小云商外租第三方算力机房基准",
+      "outsourced_unit_cost": {
+        "value": 114.5,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 1,
+        "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+        "tag": "industry",
+        "note": "100MW 第三方 IDC 租赁 + 外部模型授权年化总成本约 114.5 亿元"
+      },
+      "integrated_company_label": "阿里云自建绿电液冷 + 飞天 OS 全栈成本",
+      "integrated_cost_dsl_expression": "cluster_100mw_total_cost",
+      "cost_saving_summary": "自建张北/河源液冷园区 + 自研飞天调度与通义开源生态，使百兆瓦全口径年化成本压降至约 88 亿元，截留约 23% 垂直整合成本红利。"
+    },
+    "visual_bindings": [
+      {
+        "visual_prop": "cluster_cash_margin",
+        "dsl_expression": "cluster_100mw_cash_margin_pct",
+        "unit_display": "%"
+      }
+    ]
+  },
+  "s3_peer_arena": {
+    "template_id": "store_format_chessboard_1to1_3d",
+    "metric_ruler_unit": "sqm",
+    "peers": [
+      {
+        "id": "peer_alibaba_baba",
+        "company_name": "阿里巴巴",
+        "product_or_format_name": "阿里云液冷智算模组 + 淘天平台",
+        "ticker": "09988.HK",
+        "is_subject_company": true,
+        "physical_height_or_area_m": 42.0,
+        "physical_width_or_diameter_m": 6.0,
+        "reusable_or_self_owned_ratio": 0.78,
+        "capacity_metric_value": {
+          "value": 1380,
+          "unit": "MW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "unit_price_or_cost_value": {
+          "value": 1.38,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry",
+          "note": "阿里云单 MW 年化产值 1.38 亿元"
+        },
+        "annual_volume_note": "FY26A 合并营收 10,236.7 亿元；中国公有云 IaaS 份额 ~36% 稳居第一，AI 云 H1 FY27 增速达 +49%",
+        "moat_differentiation_note": "国内唯一同时拥有 8 万亿级电商现金牛与全栈 AI 云+通义开源生态的复合巨头"
+      },
+      {
+        "id": "peer_tencent_00700",
+        "company_name": "腾讯控股",
+        "product_or_format_name": "腾讯云智算 + 微信商业生态",
+        "ticker": "00700.HK",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 48.0,
+        "physical_width_or_diameter_m": 6.0,
+        "reusable_or_self_owned_ratio": 0.72,
+        "capacity_metric_value": {
+          "value": 820,
+          "unit": "MW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "unit_price_or_cost_value": {
+          "value": 1.12,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "annual_volume_note": "社交游戏与广告利润率极高，腾讯云聚焦 PaaS 与混元内部场景，公有云 IaaS 份额约 10%",
+        "moat_differentiation_note": "微信社交流量护城河极深，但外部公有云与企业 AI MaaS 规模小于阿里云"
+      },
+      {
+        "id": "peer_volcano_bytedance",
+        "company_name": "字节 · 火山引擎",
+        "product_or_format_name": "豆包 MaaS 智算 + 抖音电商",
+        "ticker": "PRIVATE",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 54.0,
+        "physical_width_or_diameter_m": 6.8,
+        "reusable_or_self_owned_ratio": 0.66,
+        "capacity_metric_value": {
+          "value": 950,
+          "unit": "MW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "unit_price_or_cost_value": {
+          "value": 1.18,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "annual_volume_note": "豆包大模型与抖音内容电商高速扩张，在公有云大模型 API 调用量与阿里云双雄对决",
+        "moat_differentiation_note": "内容算法与推理增速强劲，但政企传统 IaaS 底座与货架搜索复购心智弱于阿里"
+      },
+      {
+        "id": "peer_pdd_holdings",
+        "company_name": "拼多多",
+        "product_or_format_name": "极轻资产纯撮合平台 + Temu",
+        "ticker": "PDD",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 28.0,
+        "physical_width_or_diameter_m": 4.8,
+        "reusable_or_self_owned_ratio": 0.85,
+        "capacity_metric_value": {
+          "value": 340,
+          "unit": "MW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "unit_price_or_cost_value": {
+          "value": 1.45,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "annual_volume_note": "极低人效与纯轻资产广告佣金模式，货币化率高于淘天但缺乏独立公有云第二增长曲线",
+        "moat_differentiation_note": "单点电商运营效率极高，但不具备阿里云 AI 基础设施期权"
+      },
+      {
+        "id": "peer_jd_09618",
+        "company_name": "京东集团",
+        "product_or_format_name": "重资产自营履约仓 + 京东云",
+        "ticker": "09618.HK",
+        "is_subject_company": false,
+        "physical_height_or_area_m": 135.0,
+        "physical_width_or_diameter_m": 10.5,
+        "reusable_or_self_owned_ratio": 0.22,
+        "capacity_metric_value": {
+          "value": 460,
+          "unit": "MW",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "unit_price_or_cost_value": {
+          "value": 0.92,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "annual_volume_note": "1P 自营营收体量过万亿但净利率与毛利率远低于平台撮合与公有云",
+        "moat_differentiation_note": "重资产仓配履约反例对照：高物理占地与低毛利凸显阿里轻撮合 + 重算力组合优势"
+      }
+    ],
+    "visual_bindings": []
+  },
+  "s4_company_ledger": {
+    "template_id": "deterministic_balanced_sankey_2d",
+    "supports_carveout_toggle": true,
+    "carveout_toggle_labels": {
+      "consolidated_label": "合并四大分部全盘口径",
+      "carveout_label": "核心双引擎（淘天中国电商 + 阿里云 AI）"
+    },
+    "off_statement_metric_ids": [
+      "off_bs_china_gmv"
+    ],
+    "visual_bindings": [
+      {
+        "visual_prop": "consolidated_rev_display",
+        "dsl_expression": "consolidated_revenue",
+        "unit_display": "亿元"
+      }
+    ]
+  },
+  "s5_scaling_bridge": {
+    "template_id": "fleet_turnaround_and_vintage_pool_3d",
+    "template_params": {
+      "active_sites_count": 3,
+      "vintage_stack_categories": 3
+    },
+    "drilldown_hotspots": [
+      {
+        "hotspot_id": "hs_baba_ai_cluster",
+        "label": "阿里云 100MW 液冷智算集群 & 百万 Token 剖面",
+        "target_s6_capsule_id": "cap_ai_compute_cluster",
+        "anchor_part_id": "part_gpu_liquid_rack",
+        "station_archetype": "liquid_ai_compute_hall",
+        "pill_offset_uv": [
+          -0.14,
+          0.16
+        ],
+        "leader_target_offset_3d": [
+          0.0,
+          0.35,
+          0.0
+        ]
+      },
+      {
+        "hotspot_id": "hs_baba_ecom_cmr",
+        "label": "单笔淘天 GMV → CMR 货币化漏斗剖面",
+        "target_s6_capsule_id": "cap_ecom_cmr_funnel",
+        "anchor_part_id": "part_ecom_cmr_core",
+        "station_archetype": "planetary_retail_flywheel",
+        "pill_offset_uv": [
+          0.1,
+          -0.14
+        ],
+        "leader_target_offset_3d": [
+          0.0,
+          0.25,
+          0.0
+        ]
+      }
+    ],
+    "visual_bindings": [
+      {
+        "visual_prop": "active_cloud_mw",
+        "dsl_expression": "c_cloud_active_mw",
+        "unit_display": "MW"
+      },
+      {
+        "visual_prop": "server_vintage_da",
+        "dsl_expression": "vintage_da_cloud_servers",
+        "unit_display": "亿元/年"
+      },
+      {
+        "visual_prop": "total_vintage_da",
+        "dsl_expression": "total_vintage_da",
+        "unit_display": "亿元/年"
+      }
+    ]
+  },
+  "s6_unit_economics": {
+    "template_id": "one_shot_exploded_25d_cutaway",
+    "leader_line_safe_side": "left",
+    "auto_collapse_left_rail_px": 60,
+    "capsules": [
+      {
+        "capsule_id": "cap_ai_compute_cluster",
+        "title": "阿里云 100MW 液冷 AI 智算集群 2.5D 爆炸剖面",
+        "subtitle": "拆解绿电储能供电、高密液冷 GPU 机柜折旧与通义 MaaS 调度网关年化成本",
+        "cost_display_unit": "亿元",
+        "master_exploded_sheet_asset": "assets/alibaba-baba/cap_ai_compute_cluster_exploded_master.png",
+        "expected_connected_components": 3,
+        "explode_principal_axis_deg": 31,
+        "bbox_norm": [
+          0.1,
+          0.12,
+          0.8,
+          0.76
+        ],
+        "registration_keypoints": [
+          {
+            "keypoint_id": "kp_ai_top",
+            "label": "供电变电层锚点",
+            "proxy_pos_3d": [
+              1.2031,
+              0.04,
+              3.5274
+            ],
+            "master_uv_2d": [
+              0.24,
+              0.66
+            ]
+          },
+          {
+            "keypoint_id": "kp_ai_mid",
+            "label": "液冷 GPU 机柜中心点",
+            "proxy_pos_3d": [
+              3.3631,
+              1.3,
+              2.4474
+            ],
+            "master_uv_2d": [
+              0.5,
+              0.5038
+            ]
+          },
+          {
+            "keypoint_id": "kp_ai_bot",
+            "label": "换热光互联网关锚点",
+            "proxy_pos_3d": [
+              5.5231,
+              2.56,
+              1.3674
+            ],
+            "master_uv_2d": [
+              0.76,
+              0.3476
+            ]
+          }
+        ],
+        "fallback_dual_hotspots": {
+          "assembled_asset": "assets/alibaba-baba/cap_ai_compute_cluster_assembled.png",
+          "exploded_asset": "assets/alibaba-baba/cap_ai_compute_cluster_exploded.png"
+        },
+        "parts": [
+          {
+            "part_id": "part_power_substation",
+            "label": "东数西算绿电变电与 PUE 1.18 冷却年耗",
+            "depth_sort_order": 0,
+            "explode_offset_uv": [
+              -0.154,
+              0.093
+            ],
+            "leader_anchor_uv": [
+              0.41,
+              0.55
+            ],
+            "outline": true,
+            "illustration_kind": "datacenter_power_megapack",
+            "bom_cost_dsl_expression": "cluster_100mw_power_cost",
+            "reusable_tag": "recurring",
+            "supplier_entity_ids": [
+              "ent_baba_up_grid"
+            ]
+          },
+          {
+            "part_id": "part_gpu_liquid_rack",
+            "label": "高密液冷 GPU 与平头哥算力机柜年化折旧",
+            "depth_sort_order": 1,
+            "explode_offset_uv": [
+              0.0,
+              0.0
+            ],
+            "leader_anchor_uv": [
+              0.5,
+              0.5
+            ],
+            "outline": true,
+            "illustration_kind": "datacenter_liquid_gpu_rack",
+            "bom_cost_dsl_expression": "cluster_100mw_silicon_depr",
+            "reusable_tag": "capex",
+            "supplier_entity_ids": [
+              "ent_baba_up_silicon",
+              "ent_baba_up_optical"
+            ]
+          },
+          {
+            "part_id": "part_thermal_gateway",
+            "label": "飞天 OS 调度、高速光网络与交付运维",
+            "depth_sort_order": 2,
+            "explode_offset_uv": [
+              0.154,
+              -0.093
+            ],
+            "leader_anchor_uv": [
+              0.59,
+              0.45
+            ],
+            "outline": true,
+            "illustration_kind": "datacenter_thermal_gateway",
+            "bom_cost_dsl_expression": "cluster_100mw_network_ops",
+            "reusable_tag": "recurring",
+            "supplier_entity_ids": [
+              "ent_baba_mid_cloud"
+            ]
+          }
+        ],
+        "summary_metrics": [
+          {
+            "visual_prop": "cluster_100mw_annual_rev",
+            "dsl_expression": "cluster_100mw_annual_rev",
+            "unit_display": "亿元/年"
+          },
+          {
+            "visual_prop": "cloud_cluster_payback_years",
+            "dsl_expression": "cloud_cluster_payback_years",
+            "unit_display": "年回本"
+          },
+          {
+            "visual_prop": "token_cost_per_million_cny",
+            "dsl_expression": "token_cost_per_million_cny",
+            "unit_display": "元/百万Token"
+          }
+        ]
+      },
+      {
+        "capsule_id": "cap_ecom_cmr_funnel",
+        "title": "百元淘天电商 GMV → CMR 货币化漏斗 2.5D 剖面",
+        "subtitle": "拆解全站推广广告与 0.6% 软件费（4.25 元）扣除算力风控与闪购补贴后的净留存",
+        "cost_display_unit": "元",
+        "master_exploded_sheet_asset": "assets/alibaba-baba/cap_ecom_cmr_funnel_exploded_master.png",
+        "expected_connected_components": 3,
+        "explode_principal_axis_deg": 31,
+        "bbox_norm": [
+          0.1,
+          0.12,
+          0.8,
+          0.76
+        ],
+        "registration_keypoints": [
+          {
+            "keypoint_id": "kp_ec_top",
+            "label": "前端补贴与权益锚点",
+            "proxy_pos_3d": [
+              1.2031,
+              0.04,
+              3.5274
+            ],
+            "master_uv_2d": [
+              0.24,
+              0.66
+            ]
+          },
+          {
+            "keypoint_id": "kp_ec_mid",
+            "label": "CMR 核心变现中枢点",
+            "proxy_pos_3d": [
+              3.3631,
+              1.3,
+              2.4474
+            ],
+            "master_uv_2d": [
+              0.5,
+              0.5038
+            ]
+          },
+          {
+            "keypoint_id": "kp_ec_bot",
+            "label": "算力支付风控基座点",
+            "proxy_pos_3d": [
+              5.5231,
+              2.56,
+              1.3674
+            ],
+            "master_uv_2d": [
+              0.76,
+              0.3476
+            ]
+          }
+        ],
+        "fallback_dual_hotspots": {
+          "assembled_asset": "assets/alibaba-baba/cap_ecom_cmr_funnel_assembled.png",
+          "exploded_asset": "assets/alibaba-baba/cap_ecom_cmr_funnel_exploded.png"
+        },
+        "parts": [
+          {
+            "part_id": "part_ecom_subsidy",
+            "label": "88VIP 权益与淘宝闪购补贴分摊",
+            "depth_sort_order": 0,
+            "explode_offset_uv": [
+              -0.154,
+              0.093
+            ],
+            "leader_anchor_uv": [
+              0.41,
+              0.55
+            ],
+            "outline": true,
+            "illustration_kind": "retail_fast_pickup_bar",
+            "bom_cost_dsl_expression": "order_100_subsidy_cost",
+            "reusable_tag": "recurring",
+            "supplier_entity_ids": [
+              "ent_baba_down_merchants"
+            ]
+          },
+          {
+            "part_id": "part_ecom_cmr_core",
+            "label": "百元 GMV 净平台毛利留存（全站推广+软件费）",
+            "depth_sort_order": 1,
+            "explode_offset_uv": [
+              0.0,
+              0.0
+            ],
+            "leader_anchor_uv": [
+              0.5,
+              0.5
+            ],
+            "outline": true,
+            "illustration_kind": "generic_machined_assembly",
+            "bom_cost_dsl_expression": "order_100_net_contrib",
+            "reusable_tag": "reusable",
+            "supplier_entity_ids": [
+              "ent_baba_mid_ecom"
+            ]
+          },
+          {
+            "part_id": "part_ecom_tech_infra",
+            "label": "搜索推荐云算力与交易风控清算成本",
+            "depth_sort_order": 2,
+            "explode_offset_uv": [
+              0.154,
+              -0.093
+            ],
+            "leader_anchor_uv": [
+              0.59,
+              0.45
+            ],
+            "outline": true,
+            "illustration_kind": "datacenter_thermal_gateway",
+            "bom_cost_dsl_expression": "order_100_tech_infra_cost",
+            "reusable_tag": "recurring",
+            "supplier_entity_ids": [
+              "ent_baba_mid_cloud"
+            ]
+          }
+        ],
+        "summary_metrics": [
+          {
+            "visual_prop": "order_100_cmr_rev",
+            "dsl_expression": "order_100_cmr_rev",
+            "unit_display": "元/百元GMV"
+          },
+          {
+            "visual_prop": "order_100_net_contrib",
+            "dsl_expression": "order_100_net_contrib",
+            "unit_display": "元净贡献"
+          }
+        ]
+      }
+    ]
+  },
+  "due_diligence_prompts": [
+    {
+      "id": "dd_baba_ai_capex_roi",
+      "title": "3,800 亿 AI 算力 CapEx 是真护城河还是折旧黑洞？",
+      "risk_summary": "FY26 资本开支跳增至 1,260.6 亿、H1 FY27 半年即投 1,181.2 亿；将 GPU 折旧年限下调至 4.5 年并提高单 MW 投资额，压力测试阿里云利润率与集团 FCF。",
+      "linked_valve_ids": [
+        "v_gpu_useful_life_years",
+        "v_gpu_capex_per_mw",
+        "v_prob_capex_overbuild"
+      ],
+      "linked_qualitative_node_id": "q_ai_chip_supply_geopolitics",
+      "source_id": "SRC-BABA-SEC-6K-H1FY27"
+    },
+    {
+      "id": "dd_baba_cmr_take_rate",
+      "title": "淘天 Take Rate 能否在全站推广下稳守 4.25%？",
+      "risk_summary": "测试直播电商与低价平台分流下，淘天 CMR Take Rate 回落至 3.75% 时对集团核心现金牛的利润弹性。",
+      "linked_valve_ids": [
+        "v_cmr_take_rate_pct",
+        "v_china_gmv_target_trillion"
+      ],
+      "linked_qualitative_node_id": "q_quick_commerce_competition",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    },
+    {
+      "id": "dd_baba_quick_commerce_turnaround",
+      "title": "淘宝闪购与即时零售减亏是否具备持续性？",
+      "risk_summary": "FY26 销售费用暴增 1,010 亿元拖累 GAAP EBIT 至 501.5 亿；验证补贴率在 17%–32% 区间变动时的利润弹性。",
+      "linked_valve_ids": [
+        "v_quick_commerce_subsidy_pct",
+        "v_prob_ecom_price_war"
+      ],
+      "linked_qualitative_node_id": "q_quick_commerce_competition",
+      "source_id": "SRC-BABA-SEC-6K-H1FY27"
+    },
+    {
+      "id": "dd_baba_cloud_power_ceiling",
+      "title": "阿里云 AI 推理爆发会否撞上 5,200 MW 绿电并网天花板？",
+      "risk_summary": "将 FY31E 智算目标容量拉高至 6,000+ MW，观察 c_cloud_active_mw 上限约束点亮与通义 Agent 2027 提前拐点的 SOTP 跃迁。",
+      "linked_valve_ids": [
+        "v_cloud_target_mw",
+        "v_cloud_rev_per_mw",
+        "v_qwen_agent_inflection_year",
+        "v_prob_ai_supercycle"
+      ],
+      "source_id": "SRC-BABA-SEC-6K-H1FY27"
+    },
+    {
+      "id": "dd_baba_bridge_and_fx",
+      "title": "净现金 + 蚂蚁股权安全垫与 CNY→HKD 汇率重估空间",
+      "risk_summary": "核验 2,868 亿现金投资与 3,940 亿保守折价非并表股权扣除 2,600 亿债务及 654 亿少数股东权益后的每股港币公允价值。",
+      "linked_valve_ids": [
+        "v_wacc_pct",
+        "v_fx_cny_to_hkd"
+      ],
+      "linked_qualitative_node_id": "q_ant_equity_and_governance",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    }
+  ]
+}

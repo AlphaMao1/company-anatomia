@@ -217,8 +217,8 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
             data-testid="company-switcher"
             style={{
               display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: 4,
+              gridTemplateColumns: `repeat(${Math.min(3, Math.max(1, companies.length))}, minmax(0, 1fr))`,
+              gap: 3,
               backgroundColor: 'var(--subtle)',
               padding: 3,
               borderRadius: 'var(--radius-control)',
@@ -236,17 +236,18 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
                   style={{
                     border: 'none',
                     borderRadius: 'calc(var(--radius-control) - 2px)',
-                    padding: '5px 4px',
-                    fontSize: 11.5,
+                    padding: '5px 2px',
+                    fontSize: companies.length >= 3 ? 10.5 : 11.5,
                     fontWeight: active ? 700 : 500,
                     backgroundColor: active ? 'var(--prussian)' : 'transparent',
                     color: active ? '#FFFFFF' : 'var(--ink-secondary)',
                     cursor: 'pointer',
                     textAlign: 'center',
+                    minWidth: 0,
                   }}
                 >
-                  <div>{c.companyName}</div>
-                  <div className="tabular-nums-mono" style={{ fontSize: 10, opacity: 0.85 }}>
+                  <div style={{ whiteSpace: 'nowrap' }}>{c.companyName}</div>
+                  <div className="tabular-nums-mono" style={{ fontSize: 9.5, opacity: 0.85, whiteSpace: 'nowrap' }}>
                     {c.ticker}
                   </div>
                 </button>
@@ -259,10 +260,12 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
             data-testid="company-switcher"
             className="cmd-btn active"
             style={{ justifyContent: 'center', padding: 0, width: '100%' }}
-            onClick={() =>
-              setCompany(companySlug === 'spacex-spcx' ? 'mixue-02097' : 'spacex-spcx')
-            }
-            title={`当前: ${meta.company_name} (${meta.ticker}) · 点击秒切另一标杆`}
+            onClick={() => {
+              const idx = companies.findIndex((c) => c.slug === companySlug);
+              const next = companies[(idx + 1 + companies.length) % companies.length];
+              if (next) setCompany(next.slug);
+            }}
+            title={`当前: ${meta.company_name} (${meta.ticker}) · 点击循环切换标杆公司`}
           >
             <span className="tabular-nums-mono" style={{ fontSize: 10.5, fontWeight: 700 }}>
               {meta.ticker.split('.')[0]}

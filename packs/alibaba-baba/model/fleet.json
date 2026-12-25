@@ -1,0 +1,185 @@
+{
+  "shard": "fleet",
+  "nodes": [
+    {
+      "id": "cloud_payback_feedback_mult",
+      "kind": "series",
+      "label": "智算集群回本滞后扩产反馈乘数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY24A": {
+          "value": 1.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled"
+        },
+        "FY25A": {
+          "value": 1.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled"
+        },
+        "FY26A": {
+          "value": 1.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled"
+        }
+      },
+      "forecast_expr": "clamp(1.0 + (2.0 - lag(cloud_cluster_payback_years, 1, initial=1.6)) * 0.08, 0.72, 1.18)",
+      "mechanism": "通过 lag(..., 1) 切断同期代数环：若上一年 100MW 集群现金回本快于 2 年则加速扩建，慢于 2 年则自动放缓。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "cloud_desired_mw",
+      "kind": "series",
+      "label": "阿里云未受限目标智算容量 (MW)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "historical_cells": {
+        "FY24A": {
+          "value": 980.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 1100.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY26A": {
+          "value": 1380.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        }
+      },
+      "forecast_expr": "d_cloud_target_mw * cloud_payback_feedback_mult",
+      "mechanism": "目标智算容量经滞后回本反馈调节后送入具名电力天花板约束节点 c_cloud_active_mw。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "china_desired_gmv_trillion",
+      "kind": "series",
+      "label": "淘天未受限目标年度 GMV (万亿元)",
+      "layer": "S1",
+      "unit": "currency",
+      "scale": 1000000000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 7.55,
+          "unit": "currency",
+          "scale": 1000000000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 7.85,
+          "unit": "currency",
+          "scale": 1000000000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY26A": {
+          "value": 8.15,
+          "unit": "currency",
+          "scale": 1000000000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        }
+      },
+      "forecast_expr": "d_china_gmv_target_trillion",
+      "mechanism": "由 FY26A 8.15 万亿元向 FY31E 目标线性爬坡并接受 13.5 万亿元容量边界校验。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "cloud_net_mw_additions",
+      "kind": "series",
+      "label": "阿里云年度净增智算供电装机 (MW)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 90.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 120.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY26A": {
+          "value": 280.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        }
+      },
+      "forecast_expr": "max(0, c_cloud_active_mw - lag(c_cloud_active_mw, 1, initial=1380))",
+      "mechanism": "当年新增并网 MW 规模，直接决定 AI 服务器与智算园区扩张性资本开支。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    }
+  ]
+}
