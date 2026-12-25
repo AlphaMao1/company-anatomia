@@ -1,14 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 /**
- * Edge-docked collision-free 1px engineering leader-line overlay (A-12, A-21, B-02):
- * - Keeps callout typography in crisp native DOM (immune to WebGL DPR downscaling);
- * - Supports 4-side docking (`left` | `right` | `top` | `bottom`) when `forceLeftSideOnly` is false:
- *   * `left` & `right` rails sort monotonically by `anchorY` and transition diagonals strictly inside
- *     the outer gutter corridor before entering the 3D scene horizontally -> MATHEMATICALLY ZERO LINE CROSSINGS!
- *   * `top` & `bottom` center-corridor slots honor midstream core entity `leader_line_dock_side: "top" | "bottom"`
- *     (e.g. SpaceX Core, Mixue Da咖 6 Bases, Shangdao 31+9 Cold Chain) without polluting upstream/downstream columns!
- * - Preserves `forceLeftSideOnly` 100% identically for S6 so leader lines strictly dock away from the right-hand BOM ledger!
+ * Edge-docked collision-free 1px engineering leader-line overlay (A-12, A-21, B-02, MAJ-2, MIN-4):
+ * - Keeps callout typography in crisp native DOM with ZERO single-line ellipsis truncation (clean 2-line wrap);
+ * - Measures actual rendered card heights via `useLayoutEffect` and feeds them into a variable-height
+ *   de-overlap solver so wrapped cards NEVER collide or clip at 1280px / 1440px / 1920px or during turntable drag;
+ * - Supports 4-side docking (`left` | `right` | `top` | `bottom`) for S2 and left-only gutter docking for S6;
+ * - Routes S6 leader lines around the parts union AABB (staggered top/bottom bypass lanes) whenever a horizontal
+ *   ray from the left gutter would otherwise cross an intervening sibling part at 0%..100% explode (`MIN-4`).
  */
 
 export interface LeaderCalloutItem {
@@ -47,33 +46,104 @@ interface PlacedCallout {
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly polyPoints: string;
+  readonly stackBadgeBelow: boolean;
 }
 
-function resolveLinearStack(
+function estimateTextPx(text: string, fontSizePx: number): number {
+  let px = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    px += code > 0x2e80 ? fontSizePx * 1.02 : fontSizePx * 0.6;
+  }
+  return px;
+}
+
+function estimateCardHeight(
+  item: LeaderCalloutItem,
+  cardWidth: number,
+  options: {
+    readonly isLeftOnlyPanel: boolean;
+    readonly stackBadgeBelow: boolean;
+    readonly compact: boolean;
+  },
+): number {
+  const padX = options.compact ? 14 : 16;
+  const padY = options.compact ? 8 : 11;
+  const innerW = Math.max(88, cardWidth - padX);
+  const titleFont = options.compact ? 10 : 11;
+  const titleLineH = options.compact ? 12.8 : 14.2;
+  const subFont = options.compact ? 9.4 : 10;
+  const subLineH = options.compact ? 11.8 : 13;
+
+  const badgeReserve =
+    item.metricBadge && !options.stackBadgeBelow
+      ? Math.min(innerW * 0.42, estimateTextPx(item.metricBadge, 10) + 14)
+      : 0;
+  const titleAvailW = Math.max(64, innerW - badgeReserve);
+  const titleLines = Math.max(1, Math.min(4, Math.ceil(estimateTextPx(item.title, titleFont) / titleAvailW)));
+
+  let h = padY + titleLines * titleLineH;
+  if (item.metricBadge && options.stackBadgeBelow) {
+    h += 17;
+  }
+  if (item.subtitle) {
+    const subLines = Math.max(1, Math.min(3, Math.ceil(estimateTextPx(item.subtitle, subFont) / innerW)));
+    h += 2 + subLines * subLineH;
+  }
+  return Math.ceil(Math.max(36, h));
+}
+
+function resolveVariableLinearStack(
   desiredStarts: readonly number[],
+  spans: readonly number[],
   minPos: number,
   maxPos: number,
-  itemSpan: number,
-  gap: number,
+  baseGap: number,
 ): number[] {
-  if (desiredStarts.length === 0) return [];
-  const step = itemSpan + gap;
-  const xs = desiredStarts.map((d) => Math.max(minPos, Math.min(maxPos - itemSpan, d)));
+  const n = desiredStarts.length;
+  if (n === 0) return [];
+  const totalSpans = spans.reduce((acc, s) => acc + s, 0);
+  const avail = Math.max(1, maxPos - minPos);
+  const gap =
+    n <= 1
+      ? 0
+      : totalSpans + baseGap * (n - 1) <= avail
+        ? baseGap
+        : Math.max(2, Math.floor((avail - totalSpans) / (n - 1)));
 
-  for (let i = 1; i < xs.length; i++) {
-    if (xs[i]! < xs[i - 1]! + step) {
-      xs[i] = xs[i - 1]! + step;
+  const xs = desiredStarts.map((d, i) =>
+    Math.max(minPos, Math.min(maxPos - spans[i]!, d)),
+  );
+
+  for (let i = 1; i < n; i++) {
+    const minNext = xs[i - 1]! + spans[i - 1]! + gap;
+    if (xs[i]! < minNext) {
+      xs[i] = minNext;
     }
   }
-  if (xs[xs.length - 1]! > maxPos - itemSpan) {
-    xs[xs.length - 1] = maxPos - itemSpan;
-    for (let i = xs.length - 2; i >= 0; i--) {
-      if (xs[i]! > xs[i + 1]! - step) {
-        xs[i] = Math.max(minPos, xs[i + 1]! - step);
+
+  if (xs[n - 1]! + spans[n - 1]! > maxPos) {
+    xs[n - 1] = Math.max(minPos, maxPos - spans[n - 1]!);
+    for (let i = n - 2; i >= 0; i--) {
+      const maxPrev = xs[i + 1]! - spans[i]! - gap;
+      if (xs[i]! > maxPrev) {
+        xs[i] = maxPrev;
       }
     }
   }
-  return xs;
+
+  // Clamp top edge if stack overflowed upward and sweep down cleanly
+  if (xs[0]! < minPos) {
+    xs[0] = minPos;
+    for (let i = 1; i < n; i++) {
+      const minNext = xs[i - 1]! + spans[i - 1]! + gap;
+      if (xs[i]! < minNext) {
+        xs[i] = minNext;
+      }
+    }
+  }
+
+  return xs.map((v) => Math.round(v));
 }
 
 export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
@@ -87,28 +157,101 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
   onHoverItem,
   onClickItem,
 }) => {
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const cardElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [measuredHeights, setMeasuredHeights] = useState<Readonly<Record<string, number>>>({});
+  const [liveKpiInsetPx, setLiveKpiInsetPx] = useState<number>(0);
+
+  const isLeftOnlyPanel =
+    forceLeftSideOnly ||
+    (cardWidthOverridePx !== undefined &&
+      items.length > 0 &&
+      items.every((it) => it.dockSide === 'left'));
+
+  const leftCount = useMemo(
+    () => items.filter((it) => isLeftOnlyPanel || it.dockSide === 'left').length,
+    [items, isLeftOnlyPanel],
+  );
+  const compactS2 = !isLeftOnlyPanel && (leftCount >= 5 || widthPx < 760);
+
+  // Measure actual rendered card heights & sibling KPI buoy height so wrapped cards never overlap or clip!
+  useLayoutEffect(() => {
+    const nextHeights: Record<string, number> = {};
+    let changed = false;
+    for (const item of items) {
+      const el = cardElsRef.current.get(item.id);
+      if (!el) continue;
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 10) {
+        nextHeights[item.id] = h;
+        if (Math.abs((measuredHeights[item.id] ?? 0) - h) > 1) {
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      setMeasuredHeights(nextHeights);
+    }
+
+    if (!isLeftOnlyPanel && overlayRef.current) {
+      const hostRect = overlayRef.current.getBoundingClientRect();
+      const scrollEl = overlayRef.current.closest('[data-testid="center-stage-scroll"]');
+      const kpiRow = scrollEl?.querySelector('.hero-kpis-overlay') as HTMLElement | null;
+      if (kpiRow && hostRect.height > 0) {
+        const kr = kpiRow.getBoundingClientRect();
+        const kpiBottomRel = Math.ceil(kr.bottom - hostRect.top + 8);
+        if (kpiBottomRel > 40 && kpiBottomRel < 160 && Math.abs(kpiBottomRel - liveKpiInsetPx) > 1) {
+          setLiveKpiInsetPx(kpiBottomRel);
+        }
+      }
+    }
+  }, [items, widthPx, heightPx, isLeftOnlyPanel, measuredHeights, liveKpiInsetPx]);
+
   const placed = useMemo((): PlacedCallout[] => {
     if (widthPx < 200 || heightPx < 160 || items.length === 0) return [];
 
-    const sideCardWidth =
-      cardWidthOverridePx !== undefined
-        ? cardWidthOverridePx
-        : forceLeftSideOnly
-          ? Math.min(188, Math.max(138, Math.floor(widthPx * 0.34)))
-          : Math.min(198, Math.max(148, Math.floor(widthPx * 0.218)));
-    const centerCardWidth = Math.min(244, Math.max(176, Math.floor(widthPx * 0.27)));
-    const cardHeight = 44;
-    const marginX = 10;
-    // Ensure S2 4-side callouts clear the 4-column top KPI buoy row (even when 2-line KPIs wrap to ~106px)
-    const effectiveTopInsetPx = forceLeftSideOnly
-      ? topSafeInsetPx
-      : Math.max(topSafeInsetPx, 114);
+    const marginX = isLeftOnlyPanel ? (widthPx < 560 ? 6 : 8) : widthPx < 760 ? 8 : 10;
+
+    // Responsive card width sizing:
+    // - On S6 (`isLeftOnlyPanel`): stays cleanly outside the SECTION A-A blueprint frame (`marginX + w < drawLeft`)
+    //   at 1280/1440/1920 while wrapping full titles across 2-3 lines with zero ellipsis truncation;
+    // - On S2 (4-side): reserves central corridor for 3D campus while giving 164..232px width for crisp 2-line wrap.
+    let sideCardWidth: number;
+    if (isLeftOnlyPanel) {
+      if (cardWidthOverridePx !== undefined) {
+        sideCardWidth = Math.min(186, Math.max(142, cardWidthOverridePx + 8));
+      } else {
+        sideCardWidth = Math.min(210, Math.max(144, Math.floor(widthPx * 0.34)));
+      }
+    } else {
+      sideCardWidth =
+        cardWidthOverridePx !== undefined
+          ? cardWidthOverridePx
+          : Math.min(232, Math.max(164, Math.floor(widthPx * 0.235)));
+    }
+
+    const centerCorridorMinX = marginX + sideCardWidth + 10;
+    const centerCorridorMaxX = widthPx - marginX - sideCardWidth - 10;
+    const corridorSpan = Math.max(0, centerCorridorMaxX - centerCorridorMinX);
+    const centerCardWidth = Math.min(352, Math.max(196, Math.floor(corridorSpan - 8)));
+
+    const effectiveTopInsetPx = isLeftOnlyPanel
+      ? widthPx >= 860
+        ? Math.max(topSafeInsetPx, 64)
+        : Math.max(topSafeInsetPx, 46)
+      : Math.max(topSafeInsetPx, liveKpiInsetPx || 86);
+    const effectiveBottomInsetPx = isLeftOnlyPanel
+      ? Math.max(bottomSafeInsetPx, 10)
+      : Math.min(bottomSafeInsetPx, 12);
 
     type RawEntry = {
       item: LeaderCalloutItem;
       side: 'left' | 'right' | 'top' | 'bottom';
       anchorX: number;
       anchorY: number;
+      cardWidth: number;
+      cardHeight: number;
+      stackBadgeBelow: boolean;
     };
 
     const leftBucket: RawEntry[] = [];
@@ -116,20 +259,17 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
     const topBucket: RawEntry[] = [];
     const bottomBucket: RawEntry[] = [];
 
-    const centerCorridorMinX = marginX + sideCardWidth + 14;
-    const centerCorridorMaxX = widthPx - marginX - sideCardWidth - 14;
-    const canFitCenterCards =
-      !forceLeftSideOnly && centerCorridorMaxX - centerCorridorMinX >= centerCardWidth;
+    const canFitCenterCards = !isLeftOnlyPanel && corridorSpan >= 200;
 
     for (const item of items) {
       const ax = Math.max(16, Math.min(widthPx - 16, item.anchorUv[0] * widthPx));
       const ay = Math.max(
         effectiveTopInsetPx + 6,
-        Math.min(heightPx - bottomSafeInsetPx - 6, item.anchorUv[1] * heightPx),
+        Math.min(heightPx - effectiveBottomInsetPx - 6, item.anchorUv[1] * heightPx),
       );
 
       let resolvedSide: 'left' | 'right' | 'top' | 'bottom';
-      if (forceLeftSideOnly) {
+      if (isLeftOnlyPanel) {
         resolvedSide = 'left';
       } else if (item.dockSide === 'top' && canFitCenterCards) {
         resolvedSide = 'top';
@@ -143,7 +283,26 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         resolvedSide = item.anchorUv[0] <= 0.5 ? 'left' : 'right';
       }
 
-      const entry: RawEntry = { item, side: resolvedSide, anchorX: ax, anchorY: ay };
+      const w =
+        resolvedSide === 'top' || resolvedSide === 'bottom' ? centerCardWidth : sideCardWidth;
+      const stackBadgeBelow = isLeftOnlyPanel && w < 196 && Boolean(item.metricBadge);
+      const h =
+        measuredHeights[item.id] ??
+        estimateCardHeight(item, w, {
+          isLeftOnlyPanel,
+          stackBadgeBelow,
+          compact: compactS2,
+        });
+
+      const entry: RawEntry = {
+        item,
+        side: resolvedSide,
+        anchorX: ax,
+        anchorY: ay,
+        cardWidth: w,
+        cardHeight: h,
+        stackBadgeBelow,
+      };
       if (resolvedSide === 'left') leftBucket.push(entry);
       else if (resolvedSide === 'right') rightBucket.push(entry);
       else if (resolvedSide === 'top') topBucket.push(entry);
@@ -156,47 +315,45 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
     bottomBucket.sort((a, b) => a.anchorX - b.anchorX);
 
     const minY = effectiveTopInsetPx;
-    const maxY = Math.max(minY + cardHeight + 10, heightPx - bottomSafeInsetPx);
+    const maxY = Math.max(minY + 60, heightPx - effectiveBottomInsetPx);
 
-    const leftYs = resolveLinearStack(
-      leftBucket.map((e) => e.anchorY - cardHeight / 2),
+    const leftYs = resolveVariableLinearStack(
+      leftBucket.map((e) => e.anchorY - e.cardHeight / 2),
+      leftBucket.map((e) => e.cardHeight),
       minY,
       maxY,
-      cardHeight,
-      5,
+      isLeftOnlyPanel ? 8 : compactS2 ? 4 : 6,
     );
-    const rightYs = resolveLinearStack(
-      rightBucket.map((e) => e.anchorY - cardHeight / 2),
+    const rightYs = resolveVariableLinearStack(
+      rightBucket.map((e) => e.anchorY - e.cardHeight / 2),
+      rightBucket.map((e) => e.cardHeight),
       minY,
       maxY,
-      cardHeight,
       6,
     );
-    const topXs = resolveLinearStack(
-      topBucket.map((e) => e.anchorX - centerCardWidth / 2),
+    const topXs = resolveVariableLinearStack(
+      topBucket.map((e) => e.anchorX - e.cardWidth / 2),
+      topBucket.map((e) => e.cardWidth),
       centerCorridorMinX,
       centerCorridorMaxX,
-      centerCardWidth,
       10,
     );
-    const bottomXs = resolveLinearStack(
-      bottomBucket.map((e) => e.anchorX - centerCardWidth / 2),
+    const bottomXs = resolveVariableLinearStack(
+      bottomBucket.map((e) => e.anchorX - e.cardWidth / 2),
+      bottomBucket.map((e) => e.cardWidth),
       centerCorridorMinX,
       centerCorridorMaxX,
-      centerCardWidth,
       10,
     );
 
-    // Compute strict zero-crossing gutter entry rails for left & right stacks!
     const leftCardEdgeX = marginX + sideCardWidth;
     const minLeftAnchorX =
       leftBucket.length > 0
         ? Math.min(...leftBucket.map((e) => e.anchorX))
         : leftCardEdgeX + 36;
-    const leftEntryRailX = Math.max(
-      leftCardEdgeX + 12,
-      Math.min(minLeftAnchorX - 8, leftCardEdgeX + 34),
-    );
+    const leftEntryRailX = isLeftOnlyPanel
+      ? Math.max(leftCardEdgeX + 8, Math.min(minLeftAnchorX - 38, leftCardEdgeX + 26))
+      : Math.max(leftCardEdgeX + 10, Math.min(minLeftAnchorX - 8, leftCardEdgeX + 28));
 
     const rightCardLeftX = widthPx - marginX - sideCardWidth;
     const maxRightAnchorX =
@@ -204,21 +361,76 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         ? Math.max(...rightBucket.map((e) => e.anchorX))
         : rightCardLeftX - 36;
     const rightEntryRailX = Math.min(
-      rightCardLeftX - 12,
-      Math.max(maxRightAnchorX + 8, rightCardLeftX - 34),
+      rightCardLeftX - 10,
+      Math.max(maxRightAnchorX + 8, rightCardLeftX - 28),
     );
 
     const out: PlacedCallout[] = [];
 
+    // S6 parts-union AABB bypass corridors so leader stems NEVER slash across sibling parts at 100% explode (MIN-4)
+    const partAvoidHalfY = Math.max(32, Math.min(50, Math.round(heightPx * 0.1)));
+    const partAvoidPadX = 18;
+    const allMinAnchorY =
+      leftBucket.length > 0 ? Math.min(...leftBucket.map((e) => e.anchorY)) : minY;
+    const allMaxAnchorY =
+      leftBucket.length > 0 ? Math.max(...leftBucket.map((e) => e.anchorY)) : maxY;
+    const midAnchorY = (allMinAnchorY + allMaxAnchorY) * 0.5;
+    const topBypassBaseY = Math.max(topSafeInsetPx + 18, allMinAnchorY - partAvoidHalfY - 10);
+    const bottomBypassBaseY = Math.min(
+      heightPx - effectiveBottomInsetPx - 8,
+      allMaxAnchorY + partAvoidHalfY + 10,
+    );
+    let topBypassLane = 0;
+    let bottomBypassLane = 0;
+
     leftBucket.forEach((e, idx) => {
       const labelY = leftYs[idx]!;
-      const cardMidY = labelY + cardHeight / 2;
+      const cardMidY = Math.round(labelY + e.cardHeight / 2);
       const stubX = leftCardEdgeX + 6;
       const railX = Math.min(e.anchorX - 4, leftEntryRailX);
-      const polyPoints =
-        railX > stubX + 2
-          ? `${leftCardEdgeX},${cardMidY} ${stubX},${cardMidY} ${railX},${e.anchorY} ${e.anchorX},${e.anchorY}`
-          : `${leftCardEdgeX},${cardMidY} ${e.anchorX},${e.anchorY}`;
+
+      let polyPoints: string;
+      if (isLeftOnlyPanel) {
+        const blockedBySibling = leftBucket.some(
+          (o) =>
+            o.item.id !== e.item.id &&
+            o.anchorX > leftEntryRailX - 14 &&
+            o.anchorX < e.anchorX - partAvoidPadX &&
+            Math.abs(o.anchorY - e.anchorY) < partAvoidHalfY,
+        );
+        if (blockedBySibling && e.anchorX > leftCardEdgeX + 36) {
+          if (e.anchorY <= midAnchorY + 8) {
+            const lane = topBypassLane++;
+            const bypassY = Math.max(topSafeInsetPx + 12, Math.round(topBypassBaseY - lane * 8));
+            const gutterX = Math.min(
+              e.anchorX - 10,
+              Math.max(leftCardEdgeX + 8, Math.round(leftEntryRailX - lane * 4)),
+            );
+            polyPoints = `${leftCardEdgeX},${cardMidY} ${gutterX},${cardMidY} ${gutterX},${bypassY} ${Math.round(e.anchorX)},${bypassY} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`;
+          } else {
+            const lane = bottomBypassLane++;
+            const bypassY = Math.min(
+              heightPx - effectiveBottomInsetPx - 4,
+              Math.round(bottomBypassBaseY + lane * 8),
+            );
+            const gutterX = Math.min(
+              e.anchorX - 10,
+              Math.max(leftCardEdgeX + 8, Math.round(leftEntryRailX - lane * 4)),
+            );
+            polyPoints = `${leftCardEdgeX},${cardMidY} ${gutterX},${cardMidY} ${gutterX},${bypassY} ${Math.round(e.anchorX)},${bypassY} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`;
+          }
+        } else {
+          polyPoints =
+            railX > stubX + 2
+              ? `${leftCardEdgeX},${cardMidY} ${stubX},${cardMidY} ${Math.round(railX)},${Math.round(e.anchorY)} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`
+              : `${leftCardEdgeX},${cardMidY} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`;
+        }
+      } else {
+        polyPoints =
+          railX > stubX + 2
+            ? `${leftCardEdgeX},${cardMidY} ${stubX},${cardMidY} ${Math.round(railX)},${Math.round(e.anchorY)} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`
+            : `${leftCardEdgeX},${cardMidY} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`;
+      }
 
       out.push({
         item: e.item,
@@ -227,21 +439,22 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         anchorY: e.anchorY,
         labelX: marginX,
         labelY,
-        cardWidth: sideCardWidth,
-        cardHeight,
+        cardWidth: e.cardWidth,
+        cardHeight: e.cardHeight,
         polyPoints,
+        stackBadgeBelow: e.stackBadgeBelow,
       });
     });
 
     rightBucket.forEach((e, idx) => {
       const labelY = rightYs[idx]!;
-      const cardMidY = labelY + cardHeight / 2;
+      const cardMidY = Math.round(labelY + e.cardHeight / 2);
       const stubX = rightCardLeftX - 6;
       const railX = Math.max(e.anchorX + 4, rightEntryRailX);
       const polyPoints =
         railX < stubX - 2
-          ? `${rightCardLeftX},${cardMidY} ${stubX},${cardMidY} ${railX},${e.anchorY} ${e.anchorX},${e.anchorY}`
-          : `${rightCardLeftX},${cardMidY} ${e.anchorX},${e.anchorY}`;
+          ? `${rightCardLeftX},${cardMidY} ${stubX},${cardMidY} ${Math.round(railX)},${Math.round(e.anchorY)} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`
+          : `${rightCardLeftX},${cardMidY} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`;
 
       out.push({
         item: e.item,
@@ -250,22 +463,23 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         anchorY: e.anchorY,
         labelX: rightCardLeftX,
         labelY,
-        cardWidth: sideCardWidth,
-        cardHeight,
+        cardWidth: e.cardWidth,
+        cardHeight: e.cardHeight,
         polyPoints,
+        stackBadgeBelow: e.stackBadgeBelow,
       });
     });
 
     topBucket.forEach((e, idx) => {
       const labelX = topXs[idx]!;
       const labelY = minY;
-      const cardBottomY = labelY + cardHeight;
-      const cardMidX = labelX + centerCardWidth / 2;
+      const cardBottomY = labelY + e.cardHeight;
+      const cardMidX = Math.round(labelX + e.cardWidth / 2);
       const elbowY = Math.min(e.anchorY - 6, cardBottomY + 12);
       const polyPoints =
         e.anchorY > cardBottomY + 8
-          ? `${cardMidX},${cardBottomY} ${cardMidX},${elbowY} ${e.anchorX},${elbowY} ${e.anchorX},${e.anchorY}`
-          : `${cardMidX},${cardBottomY} ${e.anchorX},${e.anchorY}`;
+          ? `${cardMidX},${cardBottomY} ${cardMidX},${Math.round(elbowY)} ${Math.round(e.anchorX)},${Math.round(elbowY)} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`
+          : `${cardMidX},${cardBottomY} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`;
 
       out.push({
         item: e.item,
@@ -274,22 +488,23 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         anchorY: e.anchorY,
         labelX,
         labelY,
-        cardWidth: centerCardWidth,
-        cardHeight,
+        cardWidth: e.cardWidth,
+        cardHeight: e.cardHeight,
         polyPoints,
+        stackBadgeBelow: false,
       });
     });
 
     bottomBucket.forEach((e, idx) => {
       const labelX = bottomXs[idx]!;
-      const labelY = Math.max(minY, maxY - cardHeight);
+      const labelY = Math.max(minY, Math.round(maxY - e.cardHeight));
       const cardTopY = labelY;
-      const cardMidX = labelX + centerCardWidth / 2;
+      const cardMidX = Math.round(labelX + e.cardWidth / 2);
       const elbowY = Math.max(e.anchorY + 6, cardTopY - 12);
       const polyPoints =
         e.anchorY < cardTopY - 8
-          ? `${cardMidX},${cardTopY} ${cardMidX},${elbowY} ${e.anchorX},${elbowY} ${e.anchorX},${e.anchorY}`
-          : `${cardMidX},${cardTopY} ${e.anchorX},${e.anchorY}`;
+          ? `${cardMidX},${cardTopY} ${cardMidX},${Math.round(elbowY)} ${Math.round(e.anchorX)},${Math.round(elbowY)} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`
+          : `${cardMidX},${cardTopY} ${Math.round(e.anchorX)},${Math.round(e.anchorY)}`;
 
       out.push({
         item: e.item,
@@ -298,9 +513,10 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         anchorY: e.anchorY,
         labelX,
         labelY,
-        cardWidth: centerCardWidth,
-        cardHeight,
+        cardWidth: e.cardWidth,
+        cardHeight: e.cardHeight,
         polyPoints,
+        stackBadgeBelow: false,
       });
     });
 
@@ -309,16 +525,20 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
     items,
     widthPx,
     heightPx,
-    forceLeftSideOnly,
+    isLeftOnlyPanel,
     cardWidthOverridePx,
     topSafeInsetPx,
     bottomSafeInsetPx,
+    measuredHeights,
+    liveKpiInsetPx,
+    compactS2,
   ]);
 
   if (placed.length === 0) return null;
 
   return (
     <div
+      ref={overlayRef}
       style={{
         position: 'absolute',
         inset: 0,
@@ -361,7 +581,7 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         })}
       </svg>
 
-      {/* Native DOM Razor-Sharp Editorial Callout Cards */}
+      {/* Native DOM Razor-Sharp Editorial Callout Cards (Zero Ellipsis Truncation!) */}
       {placed.map((p) => {
         const isCenterCoreCard = p.side === 'top' || p.side === 'bottom';
         const borderStroke = p.item.active
@@ -373,6 +593,11 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
         return (
           <div
             key={p.item.id}
+            ref={(el) => {
+              if (el) cardElsRef.current.set(p.item.id, el);
+              else cardElsRef.current.delete(p.item.id);
+            }}
+            className="leader-callout-card"
             data-testid={`leader-callout-${p.item.id}`}
             data-overlay-interactive="true"
             onMouseEnter={() => onHoverItem?.(p.item.id)}
@@ -383,45 +608,49 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
               left: p.labelX,
               top: p.labelY,
               width: p.cardWidth,
-              minHeight: p.cardHeight,
+              boxSizing: 'border-box',
               pointerEvents: onClickItem || onHoverItem ? 'auto' : 'none',
               cursor: onClickItem || onHoverItem ? 'pointer' : 'default',
-              padding: '5px 8px',
+              padding: compactS2 ? '3px 6px' : '5px 8px',
               backgroundColor: p.item.active
                 ? 'var(--prussian-soft)'
                 : isCenterCoreCard
                   ? 'color-mix(in srgb, var(--surface) 96%, var(--prussian-soft))'
-                  : 'color-mix(in srgb, var(--surface) 93%, transparent)',
+                  : 'color-mix(in srgb, var(--surface) 94%, transparent)',
               border: `1px solid ${borderStroke}`,
               borderLeft:
-                p.item.accentColor && !forceLeftSideOnly
+                p.item.accentColor && !isLeftOnlyPanel
                   ? `3px solid ${p.item.active ? 'var(--prussian)' : p.item.accentColor}`
                   : `1px solid ${borderStroke}`,
               borderRadius: 'var(--radius-control)',
               opacity: p.item.dimmed ? 0.3 : 1,
-              transition: 'opacity 120ms ease, border-color 120ms ease, background-color 120ms ease',
+              transition:
+                'opacity 120ms ease, border-color 120ms ease, background-color 120ms ease',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
-              gap: 2,
+              gap: compactS2 ? 1 : 2,
             }}
           >
             <div
               style={{
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'flex-start',
                 justifyContent: 'space-between',
-                gap: 4,
+                flexDirection: p.stackBadgeBelow ? 'column' : 'row',
+                gap: p.stackBadgeBelow ? 3 : 5,
               }}
             >
               <span
                 style={{
-                  fontSize: 11.5,
+                  fontSize: compactS2 ? 10 : isLeftOnlyPanel ? 10.5 : 11,
+                  lineHeight: compactS2 ? 1.22 : 1.26,
                   fontWeight: 700,
                   color: 'var(--ink)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                  minWidth: 0,
                 }}
                 title={p.item.title}
               >
@@ -431,13 +660,16 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
                 <span
                   className="tabular-nums-mono"
                   style={{
-                    fontSize: 10.5,
+                    fontSize: compactS2 ? 9.5 : 10,
+                    lineHeight: 1.3,
                     fontWeight: 700,
                     color: isCenterCoreCard ? '#FFFFFF' : 'var(--prussian)',
                     backgroundColor: isCenterCoreCard ? 'var(--prussian)' : 'var(--prussian-soft)',
-                    padding: '0px 5px',
+                    padding: '0px 4px',
                     borderRadius: 3,
                     flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                    alignSelf: p.stackBadgeBelow ? 'flex-start' : 'flex-start',
                   }}
                 >
                   {p.item.metricBadge}
@@ -447,11 +679,12 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
             {p.item.subtitle && (
               <div
                 style={{
-                  fontSize: 10.5,
+                  fontSize: compactS2 ? 9.2 : 10,
+                  lineHeight: compactS2 ? 1.2 : 1.24,
                   color: 'var(--ink-secondary)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
                 }}
                 title={p.item.subtitle}
               >

@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { OrthographicCamera, PerformanceMonitor } from '@react-three/drei';
-import { ArrowUpRight, Crosshair, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Crosshair } from 'lucide-react';
 import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
-import { THEME_PALETTES } from '../lib/colorTokens.js';
+import { THEME_PALETTES, ThemeId } from '../lib/colorTokens.js';
 import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
+import { formatFiniteNumber, formatMoneyInScale } from '../lib/formatters.js';
 import { useMediaMotion } from '../lib/hooks/useMediaMotion.js';
 import { S1MarketSpace3D } from './templates/S1MarketSpace3D.js';
 import { S2ValueChain3D, s2LocalToWorld } from './templates/S2ValueChain3D.js';
@@ -30,10 +31,12 @@ import {
   interpolateOpticalPushIn,
   isPointerTravelDrag,
   isTurntableRotated,
+  POST_LAYER_SWITCH_CLICK_COOLDOWN_MS,
   resolveNearestS5Hotspot,
   SPATIAL_DRILLDOWN_HINT_BY_LAYER,
   StageDrilldownRequest,
   StageHoverTelemetry,
+  TURNTABLE_S3_LINEUP_MAX_AZIMUTH_RAD,
 } from './interactionContract.js';
 
 /**
@@ -52,10 +55,113 @@ import {
 
 let sharedCanvasElementRef: HTMLCanvasElement | null = null;
 
-export function captureS3NameplateBitmap(): string | null {
-  if (!sharedCanvasElementRef) return null;
+/**
+ * Captures a crisp high-DPR wide horizontal S3 lineup nameplate strip (MAJ-6):
+ * Tightly crops the rendered 3D peer lineup band (skipping top KPI margin) and composites it
+ * aspect-preserving (`contain`, zero head/feet clipping) onto a wide high-DPR strip canvas.
+ */
+export function captureS3NameplateBitmap(theme: ThemeId = 'studio'): string | null {
+  if (!sharedCanvasElementRef || typeof document === 'undefined') return null;
   try {
-    return sharedCanvasElementRef.toDataURL('image/png');
+    const src = sharedCanvasElementRef;
+    const sw = src.width;
+    const sh = src.height;
+    if (sw < 40 || sh < 40) return src.toDataURL('image/png');
+
+    // Scan downsampled alpha channel to find the tight S3 3D lineup band (excluding empty margins)
+    const sampleW = 240;
+    const sampleH = Math.max(80, Math.round((sh / sw) * sampleW));
+    const probe = document.createElement('canvas');
+    probe.width = sampleW;
+    probe.height = sampleH;
+    const pCtx = probe.getContext('2d', { willReadFrequently: true });
+    if (!pCtx) return src.toDataURL('image/png');
+    pCtx.drawImage(src, 0, 0, sampleW, sampleH);
+    const data = pCtx.getImageData(0, 0, sampleW, sampleH).data;
+
+    let minX = sampleW;
+    let maxX = -1;
+    let minY = sampleH;
+    let maxY = -1;
+    const startY = Math.floor(sampleH * 0.12);
+    for (let y = startY; y < sampleH; y++) {
+      for (let x = 0; x < sampleW; x++) {
+        const a = data[(y * sampleW + x) * 4 + 3] ?? 0;
+        if (a > 18) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    const scaleX = sw / sampleW;
+    const scaleY = sh / sampleH;
+    const hasContent = maxX > minX + 4 && maxY > minY + 4;
+    const padX = hasContent ? Math.round(sw * 0.012) : 0;
+    const padY = hasContent ? Math.round(sh * 0.015) : 0;
+    const cropX = hasContent ? Math.max(0, Math.floor(minX * scaleX) - padX) : 0;
+    const cropY = hasContent ? Math.max(0, Math.floor(minY * scaleY) - padY) : Math.floor(sh * 0.14);
+    const cropRight = hasContent ? Math.min(sw, Math.ceil((maxX + 1) * scaleX) + padX) : sw;
+    const cropBottom = hasContent ? Math.min(sh, Math.ceil((maxY + 1) * scaleY) + padY) : sh;
+    const cropW = Math.max(16, cropRight - cropX);
+    const cropH = Math.max(16, cropBottom - cropY);
+
+    // High-DPR wide horizontal elevation plate (displayed full-width at 82px height with object-fit: contain)
+    const outW = 1280;
+    const outH = 176;
+    const out = document.createElement('canvas');
+    out.width = outW;
+    out.height = outH;
+    const ctx = out.getContext('2d');
+    if (!ctx) return src.toDataURL('image/png');
+
+    const isCodex = theme === 'codex';
+    ctx.fillStyle = isCodex ? '#FAF7F0' : '#F8FAFC';
+    ctx.fillRect(0, 0, outW, outH);
+
+    // Subtle engineering survey grid & baseline rule across the elevation strip
+    ctx.strokeStyle = isCodex ? 'rgba(139, 115, 85, 0.14)' : 'rgba(148, 163, 184, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = 40; gx < outW; gx += 40) {
+      ctx.moveTo(gx, 8);
+      ctx.lineTo(gx, outH - 12);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = isCodex ? 'rgba(139, 115, 85, 0.36)' : 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(16, outH - 10);
+    ctx.lineTo(outW - 16, outH - 10);
+    ctx.stroke();
+
+    const availW = outW - 24;
+    const availH = outH - 16;
+    const fit = Math.min(availW / cropW, availH / cropH);
+    const drawW = Math.round(cropW * fit);
+    const drawH = Math.round(cropH * fit);
+    const drawX = Math.round((outW - drawW) * 0.5);
+    const drawY = Math.round((outH - 10 - drawH) * 0.5 + 1);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, cropX, cropY, cropW, cropH, drawX, drawY, drawW, drawH);
+
+    // Architectural elevation stamp in corners when wide margins exist
+    if (drawX > 180) {
+      ctx.fillStyle = isCodex ? '#6B5E4F' : '#64748B';
+      ctx.font = '600 13px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('1:1 SCALE ELEVATION', 24, outH * 0.48);
+      ctx.textAlign = 'right';
+      ctx.fillText('FROZEN S3 SNAPSHOT', outW - 24, outH * 0.48);
+    }
+
+    return out.toDataURL('image/png');
   } catch {
     return null;
   }
@@ -73,8 +179,9 @@ export const PersistentCanvasHost: React.FC = () => {
   const opticalDrillState = useWorkbenchStore((s) => s.opticalDrillState);
   const triggerOpticalDrilldown = useWorkbenchStore((s) => s.triggerOpticalDrilldown);
   const triggerBlueprintMorphToS6 = useWorkbenchStore((s) => s.triggerBlueprintMorphToS6);
-  const escapeBack = useWorkbenchStore((s) => s.escapeBack);
   const setCanvasLayout = useWorkbenchStore((s) => s.setCanvasLayout);
+  const setTurntableStatus = useWorkbenchStore((s) => s.setTurntableStatus);
+  const turntableResetTick = useWorkbenchStore((s) => s.turntableResetTick);
   const updateDiagnostics = useWorkbenchStore((s) => s.updateDiagnostics);
 
   const prefersReducedMotion = useMediaMotion();
@@ -103,6 +210,21 @@ export const PersistentCanvasHost: React.FC = () => {
   const [isTurntableSettling, setIsTurntableSettling] = useState<boolean>(false);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPointerTravelPxRef = useRef<number>(0);
+  const lastPointerDownClientRef = useRef<{ x: number; y: number } | null>(null);
+  const lastPointerDownAtMsRef = useRef<number>(0);
+  const lastDrillClientRef = useRef<{ x: number; y: number } | null>(null);
+  const sawMidTransitionClickRef = useRef<boolean>(false);
+  const lastResetTickRef = useRef<number>(turntableResetTick);
+  const lastMissedClickMsRef = useRef<number>(0);
+
+  // Synchronous 260ms post-layer-transition drilldown click cooldown (MIN-3)
+  const prevLayerRef = useRef<string>(activeLayer);
+  const lastLayerSwitchMsRef = useRef<number>(0);
+  if (prevLayerRef.current !== activeLayer) {
+    prevLayerRef.current = activeLayer;
+    lastLayerSwitchMsRef.current =
+      typeof performance !== 'undefined' ? performance.now() : Date.now();
+  }
 
   const [hoverTelemetry, setHoverTelemetry] = useState<StageHoverTelemetry | null>(null);
   const [projectedFocusUv, setProjectedFocusUv] = useState<readonly [number, number]>([0.5, 0.5]);
@@ -120,12 +242,31 @@ export const PersistentCanvasHost: React.FC = () => {
     setIsDraggingTurntable(false);
     setIsTurntableSettling(false);
     lastPointerTravelPxRef.current = 0;
+    lastPointerDownAtMsRef.current = 0;
     setHoverTelemetry(null);
     setHoveredEntityId(null);
     setHoveredHotspotId(null);
     if (activeLayer !== 'S2') {
       setS2Callouts([]);
     }
+    // Re-stamp cooldown after the newly mounted layer paints its first visible frame (double-rAF, MIN-3)
+    const stampNow = () => {
+      lastLayerSwitchMsRef.current =
+        typeof performance !== 'undefined' ? performance.now() : Date.now();
+    };
+    stampNow();
+    if (typeof requestAnimationFrame === 'function') {
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        stampNow();
+        raf2 = requestAnimationFrame(stampNow);
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+      };
+    }
+    return undefined;
   }, [activeLayer, companySlug]);
 
   // Clear company-specific projected 2D overlays immediately on company switch so stale SpaceX/Mixue cards never flash for 1 frame
@@ -261,17 +402,34 @@ export const PersistentCanvasHost: React.FC = () => {
     pulseTurntableSettle(300);
   }, [pulseTurntableSettle]);
 
+  // Listen for `视角复位` reset trigger dispatched from TopCommandBar (MAJ-1)
+  useEffect(() => {
+    if (turntableResetTick !== lastResetTickRef.current) {
+      lastResetTickRef.current = turntableResetTick;
+      handleResetTurntable();
+    }
+  }, [turntableResetTick, handleResetTurntable]);
+
   const allowWideGlobeOrbit =
     activeLayer === 'S1' &&
     compiledPack.pack.scene.s1_market_space.template_id === 'orbital_globe_shells_3d';
+  const maxAzimuthRadOverride =
+    activeLayer === 'S3' ? TURNTABLE_S3_LINEUP_MAX_AZIMUTH_RAD : undefined;
 
   // Drag-to-orbit pointer handler on 3D stage (without setPointerCapture so <canvas> click raycast stays 100% native!)
   const handleHostPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!is3DLayer || morphState.active || opticalDrillState.active) return;
+      if (opticalDrillState.active || morphState.active) {
+        sawMidTransitionClickRef.current = true;
+        return;
+      }
+      if (!is3DLayer) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
 
       const targetEl = e.target as HTMLElement | null;
+      lastPointerDownClientRef.current = { x: e.clientX, y: e.clientY };
+      lastPointerDownAtMsRef.current =
+        typeof performance !== 'undefined' ? performance.now() : Date.now();
       if (targetEl?.closest('button, [data-overlay-interactive="true"]')) {
         lastPointerTravelPxRef.current = 0;
         return;
@@ -296,6 +454,7 @@ export const PersistentCanvasHost: React.FC = () => {
           setIsDraggingTurntable(true);
           const next = clampTurntableAngles(startAz + dx * 0.0056, startEl + dy * 0.0044, {
             allowWideGlobeOrbit,
+            maxAzimuthRad: maxAzimuthRadOverride,
           });
           turntableTargetRef.current = next;
           setTurntableAngles(next);
@@ -316,14 +475,42 @@ export const PersistentCanvasHost: React.FC = () => {
       window.addEventListener('pointerup', onEnd);
       window.addEventListener('pointercancel', onEnd);
     },
-    [is3DLayer, morphState.active, opticalDrillState.active, allowWideGlobeOrbit, pulseTurntableSettle],
+    [
+      is3DLayer,
+      morphState.active,
+      opticalDrillState.active,
+      allowWideGlobeOrbit,
+      maxAzimuthRadOverride,
+      pulseTurntableSettle,
+    ],
   );
 
   const shouldSuppressClick = useCallback((): boolean => {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const sinceSwitchMs = nowMs - lastLayerSwitchMsRef.current;
+    const downBeforeCooldown =
+      lastPointerDownAtMsRef.current > 0 &&
+      lastPointerDownAtMsRef.current - lastLayerSwitchMsRef.current <
+        POST_LAYER_SWITCH_CLICK_COOLDOWN_MS;
+    const sameSpotAsLastDrill =
+      lastPointerDownClientRef.current !== null &&
+      lastDrillClientRef.current !== null &&
+      Math.hypot(
+        lastPointerDownClientRef.current.x - lastDrillClientRef.current.x,
+        lastPointerDownClientRef.current.y - lastDrillClientRef.current.y,
+      ) <= 14;
+    if (sawMidTransitionClickRef.current && sameSpotAsLastDrill && sinceSwitchMs < 1600) {
+      sawMidTransitionClickRef.current = false;
+      return true;
+    }
+    const isSameSpotBurst = sinceSwitchMs < 480 && sameSpotAsLastDrill;
     return (
       isPointerTravelDrag(lastPointerTravelPxRef.current) ||
       morphState.active ||
-      opticalDrillState.active
+      opticalDrillState.active ||
+      sinceSwitchMs < POST_LAYER_SWITCH_CLICK_COOLDOWN_MS ||
+      downBeforeCooldown ||
+      isSameSpotBurst
     );
   }, [morphState.active, opticalDrillState.active]);
 
@@ -411,6 +598,8 @@ export const PersistentCanvasHost: React.FC = () => {
   const handleStageDrilldown = useCallback(
     (request: StageDrilldownRequest) => {
       if (shouldSuppressClick()) return;
+      sawMidTransitionClickRef.current = false;
+      lastDrillClientRef.current = lastPointerDownClientRef.current;
       setHoverTelemetry(null);
 
       if (request.sourceLayer === 'S5' || request.targetLayer === 'S6') {
@@ -424,7 +613,7 @@ export const PersistentCanvasHost: React.FC = () => {
         reducedMotion: prefersReducedMotion,
         worldFocusPoint: request.worldFocusPoint,
         entityId: request.entityId,
-        captureS3Bitmap: captureS3NameplateBitmap,
+        captureS3Bitmap: () => captureS3NameplateBitmap(theme),
       });
     },
     [
@@ -433,6 +622,7 @@ export const PersistentCanvasHost: React.FC = () => {
       handleTriggerDrilldown,
       triggerOpticalDrilldown,
       prefersReducedMotion,
+      theme,
     ],
   );
 
@@ -478,17 +668,18 @@ export const PersistentCanvasHost: React.FC = () => {
 
   const handleS2LeaderClick = useCallback(
     (entityId: string) => {
+      if (shouldSuppressClick()) return;
       const s2 = compiledPack.pack.scene.s2_value_chain;
       const ent = s2.entities.find((e) => e.id === entityId);
       const xCoord =
-        ent?.stage === 'upstream' ? -5.4 : ent?.stage === 'midstream_core' ? 0 : 5.4;
+        ent?.stage === 'upstream' ? -3.52 : ent?.stage === 'midstream_core' ? 0 : 3.52;
       triggerOpticalDrilldown('S3', {
         reducedMotion: prefersReducedMotion,
         worldFocusPoint: s2LocalToWorld(xCoord, 1.1, 0),
         entityId,
       });
     },
-    [compiledPack, triggerOpticalDrilldown, prefersReducedMotion],
+    [shouldSuppressClick, compiledPack, triggerOpticalDrilldown, prefersReducedMotion],
   );
 
   // Legacy-compatible S3 onSelectPeer bridge: if an upgraded S3 template calls onSelectPeer(peerId)
@@ -506,16 +697,52 @@ export const PersistentCanvasHost: React.FC = () => {
         reducedMotion: prefersReducedMotion,
         worldFocusPoint: [approxX, 0.2, 0],
         entityId: peerId,
-        captureS3Bitmap: captureS3NameplateBitmap,
+        captureS3Bitmap: () => captureS3NameplateBitmap(theme),
       });
     },
-    [shouldSuppressClick, compiledPack, triggerOpticalDrilldown, prefersReducedMotion],
+    [shouldSuppressClick, compiledPack, triggerOpticalDrilldown, prefersReducedMotion, theme],
   );
 
   const turntableRotated = isTurntableRotated(
     turntableAngles.azimuthRad,
     turntableAngles.elevationRad,
     pinchZoomFactor,
+  );
+
+  // Sync turntable rotation status into WorkbenchStore so TopCommandBar renders un-occluded `视角复位` (MAJ-1)
+  useEffect(() => {
+    const azDeg = Math.round((turntableAngles.azimuthRad * 180) / Math.PI);
+    setTurntableStatus(is3DLayer && turntableRotated, azDeg);
+  }, [is3DLayer, turntableRotated, turntableAngles.azimuthRad, setTurntableStatus]);
+
+  // Evaluate S1 SOM summary once per period for entity-specific S1 fallback telemetry (MAJ-4)
+  const s1SomMetricSummary = useMemo(() => {
+    const s1 = compiledPack.pack.scene.s1_market_space;
+    const somStage = s1.funnel_stages.find((f) => f.tier === 'SOM') ?? s1.funnel_stages[s1.funnel_stages.length - 1];
+    if (!somStage) return '';
+    const scale = compiledPack.pack.model.accounting.monetary_scale;
+    const curr = compiledPack.pack.meta.reporting_currency;
+    const res = evaluateSceneDslExpression(
+      somStage.dsl_expression,
+      evaluation.modelEval,
+      compiledPack.pack.meta.calendar,
+      activePeriodId,
+      { packMonetaryScale: scale },
+    );
+    if (res.value === null) return somStage.label;
+    return `SOM ${formatMoneyInScale(res.value, scale, curr, res.value >= 1000 ? 0 : 2)}`;
+  }, [compiledPack, evaluation.modelEval, activePeriodId]);
+
+  const handleHostDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!is3DLayer || !turntableRotated || morphState.active || opticalDrillState.active) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest('button, [data-overlay-interactive="true"]')) return;
+      if (!hoverTelemetry) {
+        handleResetTurntable();
+      }
+    },
+    [is3DLayer, turntableRotated, morphState.active, opticalDrillState.active, hoverTelemetry, handleResetTurntable],
   );
 
   const stageCursor = isDraggingTurntable
@@ -538,6 +765,7 @@ export const PersistentCanvasHost: React.FC = () => {
       data-turntable-azimuth-deg={Math.round((turntableAngles.azimuthRad * 180) / Math.PI)}
       data-turntable-elevation-deg={Math.round((turntableAngles.elevationRad * 180) / Math.PI)}
       onPointerDown={handleHostPointerDown}
+      onDoubleClick={handleHostDoubleClick}
       onMouseLeave={() => {
         if (!isDraggingTurntable) {
           setHoverTelemetry(null);
@@ -589,6 +817,19 @@ export const PersistentCanvasHost: React.FC = () => {
           setHoverTelemetry(null);
           setHoveredEntityId(null);
           setHoveredHotspotId(null);
+          const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+          if (
+            turntableRotated &&
+            !isDraggingTurntable &&
+            !morphState.active &&
+            !opticalDrillState.active &&
+            now - lastMissedClickMsRef.current < 360
+          ) {
+            lastMissedClickMsRef.current = 0;
+            handleResetTurntable();
+          } else {
+            lastMissedClickMsRef.current = now;
+          }
         }}
         onCreated={({ gl, scene, camera }) => {
           gl.toneMapping = THREE.NoToneMapping;
@@ -648,12 +889,16 @@ export const PersistentCanvasHost: React.FC = () => {
         <ambientLight intensity={0.95} />
         <directionalLight position={[10, 16, 12]} intensity={0.55} />
 
-        {/* Scene Switcher + Raycast Catch-All Contract (plug-and-play for any multi-part 3D upgrade!) */}
+        {/* Scene Switcher + Entity-Specific Raycast Catch-All Contract (MAJ-4: ZERO generic fallback hits!) */}
         {activeLayer === 'S1' && (
           <SceneRaycastCatchAll
             layer="S1"
             layerTitle={compiledPack.pack.meta.layer_titles.S1}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S1}
+            s1Spec={compiledPack.pack.scene.s1_market_space}
+            s1Bindings={visualBindings}
+            s1SomSummary={s1SomMetricSummary}
+            allNodes={compiledPack.pack.allNodes}
             onHoverTelemetry={setHoverTelemetry}
             onDrilldown={handleStageDrilldown}
             shouldSuppressClick={shouldSuppressClick}
@@ -676,6 +921,8 @@ export const PersistentCanvasHost: React.FC = () => {
             layer="S2"
             layerTitle={compiledPack.pack.meta.layer_titles.S2}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S2}
+            s2Entities={compiledPack.pack.scene.s2_value_chain.entities}
+            onHoverS2Entity={setHoveredEntityId}
             onHoverTelemetry={setHoverTelemetry}
             onDrilldown={handleStageDrilldown}
             shouldSuppressClick={shouldSuppressClick}
@@ -700,8 +947,7 @@ export const PersistentCanvasHost: React.FC = () => {
             layer="S3"
             layerTitle={compiledPack.pack.meta.layer_titles.S3}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S3}
-            s3Peers={compiledPack.pack.scene.s3_peer_arena.peers}
-            s3RulerUnit={compiledPack.pack.scene.s3_peer_arena.metric_ruler_unit}
+            s3Spec={compiledPack.pack.scene.s3_peer_arena}
             onHoverTelemetry={setHoverTelemetry}
             onDrilldown={handleStageDrilldown}
             shouldSuppressClick={shouldSuppressClick}
@@ -727,6 +973,9 @@ export const PersistentCanvasHost: React.FC = () => {
             layerTitle={compiledPack.pack.meta.layer_titles.S5}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S5}
             s5Hotspots={compiledPack.pack.scene.s5_scaling_bridge.drilldown_hotspots}
+            s5VisualBindings={compiledPack.pack.scene.s5_scaling_bridge.visual_bindings}
+            s5BindingValues={visualBindings}
+            allNodes={compiledPack.pack.allNodes}
             onHoverTelemetry={setHoverTelemetry}
             onDrilldown={handleStageDrilldown}
             shouldSuppressClick={shouldSuppressClick}
@@ -830,7 +1079,7 @@ export const PersistentCanvasHost: React.FC = () => {
         </div>
       )}
 
-      {/* Hover 4-Corner Industrial Aiming Reticle + Floating Parameter Telemetry Card */}
+      {/* Hover 4-Corner Industrial Aiming Reticle + Collision-Avoiding Parameter Telemetry Card (MAJ-3) */}
       {is3DLayer &&
         hoverTelemetry &&
         !isDraggingTurntable &&
@@ -841,42 +1090,9 @@ export const PersistentCanvasHost: React.FC = () => {
             projectedUv={projectedFocusUv}
             hostWidthPx={hostSize.w}
             hostHeightPx={hostSize.h}
+            hostRef={hostRef}
           />
         )}
-
-      {/* Turntable "视角复位" Pill (mounts ONLY when rotated so zero idle overlay collision on 3D canvas!) */}
-      {is3DLayer && !morphState.active && turntableRotated && (
-        <div
-          style={{
-            position: 'absolute',
-            right: 14,
-            top: 86,
-            pointerEvents: 'none',
-            zIndex: 19,
-          }}
-        >
-          <button
-            type="button"
-            data-testid="turntable-reset-btn"
-            className="cmd-btn active"
-            onClick={handleResetTurntable}
-            style={{
-              pointerEvents: 'auto',
-              height: 26,
-              padding: '0 10px',
-              fontSize: 11.5,
-              boxShadow: 'var(--shadow-float)',
-            }}
-            title="复位正交工程轴测标准视角"
-          >
-            <RotateCcw size={12} strokeWidth={1.6} />
-            <span>视角复位</span>
-            <span className="tabular-nums-mono" style={{ fontSize: 10.5, opacity: 0.92 }}>
-              {Math.round((turntableAngles.azimuthRad * 180) / Math.PI)}°
-            </span>
-          </button>
-        </div>
-      )}
 
       {/* Optical Push-In Registration Reticle Overlay during 380ms S1->S2 / S2->S3 / S3->S4 Drilldown */}
       {opticalDrillState.active && (
@@ -942,31 +1158,98 @@ export const PersistentCanvasHost: React.FC = () => {
   );
 };
 
+type CompiledPackShape = ReturnType<typeof useWorkbenchStore.getState>['compiledPack']['pack'];
+
+function findTaggedAncestorId(obj: THREE.Object3D | null | undefined, keys: readonly string[]): string | null {
+  let cur: THREE.Object3D | null | undefined = obj;
+  while (cur) {
+    const ud = cur.userData as Record<string, unknown> | undefined;
+    if (ud) {
+      for (const k of keys) {
+        const v = ud[k];
+        if (typeof v === 'string' && v.length > 0) return v;
+      }
+    }
+    cur = cur.parent;
+  }
+  return null;
+}
+
 /**
- * Scene-level Raycast Catch-All Wrapper:
- * Guarantees that ANY 3D mesh added by future Pack templates or upgraded multi-part 3D assemblies
- * automatically participates in hover reticle telemetry and click-to-drilldown even if individual
- * sub-parts omit explicit pointer handlers!
+ * Computes deterministic world-space centers for every S2 entity matching `conduitRouter.ts`
+ * so untagged plinth/conduit/deck hits resolve cleanly to the nearest real Pack entity (`MAJ-4`).
+ */
+function buildS2EntityWorldAnchors(
+  entities: CompiledPackShape['scene']['s2_value_chain']['entities'],
+): ReadonlyArray<{
+  readonly entity: CompiledPackShape['scene']['s2_value_chain']['entities'][number];
+  readonly worldPos: readonly [number, number, number];
+}> {
+  const out: Array<{
+    entity: CompiledPackShape['scene']['s2_value_chain']['entities'][number];
+    worldPos: readonly [number, number, number];
+  }> = [];
+
+  const up = entities.filter((e) => e.stage === 'upstream');
+  const mid = entities.filter((e) => e.stage === 'midstream_core');
+  const down = entities.filter((e) => e.stage === 'downstream');
+
+  // Upstream (UP_X = -3.52)
+  const UP_X = -3.52;
+  if (up.length >= 4) {
+    const rows = Math.ceil(up.length / 2);
+    up.forEach((ent, idx) => {
+      const row = Math.floor(idx / 2);
+      const col = idx % 2;
+      const rowFrac = rows <= 1 ? 0.5 : row / (rows - 1);
+      const x = col === 0 ? UP_X - 0.74 : UP_X + 0.74;
+      const z = -2.22 + rowFrac * 4.16 + (col === 1 ? 0.44 : -0.14);
+      const y = row === 0 ? 1.1 : row === 1 ? 0.9 : 0.72;
+      out.push({ entity: ent, worldPos: s2LocalToWorld(x, y, z) });
+    });
+  } else {
+    up.forEach((ent, idx) => {
+      const z = up.length <= 1 ? 0 : -1.18 + (idx / (up.length - 1)) * 2.46;
+      out.push({ entity: ent, worldPos: s2LocalToWorld(UP_X, 0.95, z) });
+    });
+  }
+
+  // Midstream Core (MID_X = 0)
+  mid.forEach((ent, idx) => {
+    const z = mid.length <= 1 ? 0 : -1.25 + (idx / (mid.length - 1)) * 2.5;
+    out.push({ entity: ent, worldPos: s2LocalToWorld(0, 1.35, z) });
+  });
+
+  // Downstream (DOWN_X = +3.52)
+  const DOWN_X = 3.52;
+  down.forEach((ent, idx) => {
+    const z = down.length <= 1 ? 0 : -1.85 + (idx / (down.length - 1)) * 3.7;
+    out.push({ entity: ent, worldPos: s2LocalToWorld(DOWN_X, 0.95, z) });
+  });
+
+  return out;
+}
+
+/**
+ * Scene-level Raycast Catch-All Wrapper (`MAJ-4`):
+ * Resolves untagged sub-mesh hits on S1 / S2 / S3 / S5 to the nearest real Pack entity, zone, peer,
+ * or drilldown hotspot in 3D space (respecting `userData.entityId` / `zoneId` / `peerId` when present)
+ * so hovering any structural part emits rich entity-specific telemetry instead of generic boilerplate!
  */
 const SceneRaycastCatchAll: React.FC<{
   readonly layer: 'S1' | 'S2' | 'S3' | 'S5';
   readonly layerTitle: string;
   readonly layerSubtitle: string;
-  readonly s3Peers?: ReadonlyArray<{
-    readonly id: string;
-    readonly company_name: string;
-    readonly product_or_format_name: string;
-    readonly physical_height_or_area_m: number;
-    readonly physical_width_or_diameter_m: number;
-    readonly reusable_or_self_owned_ratio: number;
-  }>;
-  readonly s3RulerUnit?: string;
-  readonly s5Hotspots?: ReadonlyArray<{
-    readonly hotspot_id: string;
-    readonly target_s6_capsule_id: string;
-    readonly anchor_part_id: string;
-    readonly label: string;
-  }>;
+  readonly s1Spec?: CompiledPackShape['scene']['s1_market_space'];
+  readonly s1Bindings?: Readonly<Record<string, number>>;
+  readonly s1SomSummary?: string;
+  readonly s2Entities?: CompiledPackShape['scene']['s2_value_chain']['entities'];
+  readonly onHoverS2Entity?: (id: string | null) => void;
+  readonly s3Spec?: CompiledPackShape['scene']['s3_peer_arena'];
+  readonly s5Hotspots?: CompiledPackShape['scene']['s5_scaling_bridge']['drilldown_hotspots'];
+  readonly s5VisualBindings?: CompiledPackShape['scene']['s5_scaling_bridge']['visual_bindings'];
+  readonly s5BindingValues?: Readonly<Record<string, number>>;
+  readonly allNodes?: CompiledPackShape['allNodes'];
   readonly onHoverTelemetry: (telemetry: StageHoverTelemetry | null) => void;
   readonly onDrilldown: (request: StageDrilldownRequest) => void;
   readonly shouldSuppressClick: () => boolean;
@@ -975,9 +1258,16 @@ const SceneRaycastCatchAll: React.FC<{
   layer,
   layerTitle,
   layerSubtitle,
-  s3Peers,
-  s3RulerUnit = 'm',
+  s1Spec,
+  s1Bindings,
+  s1SomSummary,
+  s2Entities,
+  onHoverS2Entity,
+  s3Spec,
   s5Hotspots,
+  s5VisualBindings,
+  s5BindingValues,
+  allNodes,
   onHoverTelemetry,
   onDrilldown,
   shouldSuppressClick,
@@ -990,6 +1280,68 @@ const SceneRaycastCatchAll: React.FC<{
     S5: 'S6',
   } as const;
 
+  const s2Anchors = useMemo(
+    () => (s2Entities ? buildS2EntityWorldAnchors(s2Entities) : []),
+    [s2Entities],
+  );
+
+  const resolveS2Nearest = useCallback(
+    (pt: readonly [number, number, number], obj?: THREE.Object3D | null) => {
+      if (!s2Entities || s2Entities.length === 0) return null;
+      const tagged = findTaggedAncestorId(obj, ['entityId', 's2EntityId']);
+      if (tagged) {
+        const hit = s2Entities.find((ent) => ent.id === tagged);
+        if (hit) return hit;
+      }
+      let best = s2Anchors[0] ?? null;
+      let bestD2 = Number.POSITIVE_INFINITY;
+      for (const a of s2Anchors) {
+        const dx = pt[0] - a.worldPos[0];
+        const dy = (pt[1] - a.worldPos[1]) * 0.45;
+        const dz = pt[2] - a.worldPos[2];
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          best = a;
+        }
+      }
+      return best?.entity ?? s2Entities[0] ?? null;
+    },
+    [s2Entities, s2Anchors],
+  );
+
+  const resolveS3Nearest = useCallback(
+    (pt: readonly [number, number, number], obj?: THREE.Object3D | null) => {
+      if (!s3Spec || s3Spec.peers.length === 0) return null;
+      const tagged = findTaggedAncestorId(obj, ['peerId', 'entityId']);
+      if (tagged) {
+        const hit = s3Spec.peers.find((p) => p.id === tagged);
+        if (hit) return hit;
+      }
+      const peers = s3Spec.peers;
+      if (s3Spec.template_id === 'metric_scale_lineup_1to1_3d') {
+        const xStart = -6.72;
+        const spacingX = 2.42;
+        let bestIdx = 0;
+        let bestDx = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < peers.length; i++) {
+          const px = xStart + i * spacingX;
+          const d = Math.abs(pt[0] - px);
+          if (d < bestDx) {
+            bestDx = d;
+            bestIdx = i;
+          }
+        }
+        return peers[bestIdx]!;
+      }
+      // Store chessboard / generic horizontal lineup (inverse-rotate slight isometric yaw if present)
+      const norm = Math.max(0, Math.min(1, (pt[0] + 7.2) / 14.4));
+      const idx = Math.min(peers.length - 1, Math.max(0, Math.round(norm * (peers.length - 1))));
+      return peers[idx]!;
+    },
+    [s3Spec],
+  );
+
   const handleFallbackOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     const pt: readonly [number, number, number] = [
@@ -997,30 +1349,137 @@ const SceneRaycastCatchAll: React.FC<{
       Number(e.point.y.toFixed(3)),
       Number(e.point.z.toFixed(3)),
     ];
-    if (layer === 'S3' && s3Peers && s3Peers.length > 0) {
-      const norm = Math.max(0, Math.min(1, (pt[0] + 8.0) / 16.0));
-      const idx = Math.min(s3Peers.length - 1, Math.max(0, Math.round(norm * (s3Peers.length - 1))));
-      const peer = s3Peers[idx]!;
+
+    if (layer === 'S1' && s1Spec) {
+      const bindingsList = s1Spec.visual_bindings;
+      const taggedZone = findTaggedAncestorId(e.object, ['zoneId', 'entityId']);
+      let chosenBinding = bindingsList[0];
+
+      if (taggedZone) {
+        const matched = bindingsList.find(
+          (b) => b.visual_prop.includes(taggedZone) || b.dsl_expression.includes(taggedZone),
+        );
+        if (matched) chosenBinding = matched;
+      } else if (s1Spec.template_id === 'city_tier_density_terrain_3d' && bindingsList.length >= 2) {
+        // Inverse-rotate world hit by +0.58 rad (canceling S1 parent rotation.y = -0.58)
+        const c = Math.cos(0.58);
+        const s = Math.sin(0.58);
+        const localX = pt[0] * c + pt[2] * s;
+        const zoneIdx =
+          bindingsList.length >= 3
+            ? localX < -2.1
+              ? 0
+              : localX > 2.1
+                ? 2
+                : 1
+            : localX < 0
+              ? 0
+              : 1;
+        chosenBinding = bindingsList[Math.min(bindingsList.length - 1, zoneIdx)];
+      } else if (bindingsList.length >= 2) {
+        // Orbital globe left vs foreground hero right (or spatial X split for any generic S1 template)
+        chosenBinding = pt[0] >= 1.5 ? bindingsList[1] : bindingsList[0];
+      }
+
+      const nodeMeta = chosenBinding ? allNodes?.get(chosenBinding.dsl_expression) : undefined;
+      const liveVal =
+        chosenBinding && s1Bindings ? s1Bindings[chosenBinding.visual_prop] : undefined;
+      const unitStr = chosenBinding?.unit_display ?? '';
+      const valText =
+        typeof liveVal === 'number' && Number.isFinite(liveVal)
+          ? `${formatFiniteNumber(liveVal, liveVal >= 100 ? 0 : 1)} ${unitStr}`.trim()
+          : '';
+      const metricSummary = [valText, s1SomSummary].filter(Boolean).join(' · ');
+      const primaryScale =
+        typeof s1Spec.template_params.primary_scale_label === 'string'
+          ? s1Spec.template_params.primary_scale_label
+          : layerSubtitle;
+
       onHoverTelemetry({
-        id: peer.id,
-        title: `${peer.company_name} · ${peer.product_or_format_name}`,
-        subtitle: `1:1 比例尺 ${peer.physical_height_or_area_m}${s3RulerUnit} × ${peer.physical_width_or_diameter_m}m`,
-        metricText: layerSubtitle,
-        badgeText: `${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`,
-        targetLayer: 'S4',
-        drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
+        id: taggedZone ?? (chosenBinding ? `s1_zone_${chosenBinding.visual_prop}` : 's1_market_zone'),
+        title: nodeMeta?.label ?? chosenBinding?.visual_prop ?? layerTitle,
+        subtitle: primaryScale,
+        metricText: metricSummary || s1Spec.five_axis_boundary.product_scope,
+        badgeText: s1Spec.funnel_stages[s1Spec.funnel_stages.length - 1]?.tier ?? 'S1',
+        targetLayer: 'S2',
+        drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
         worldFocusPoint: pt,
       });
       return;
     }
+
+    if (layer === 'S2' && s2Entities && s2Entities.length > 0) {
+      const ent = resolveS2Nearest(pt, e.object);
+      if (ent) {
+        onHoverS2Entity?.(ent.id);
+        onHoverTelemetry({
+          id: ent.id,
+          title: ent.ticker_or_code ? `${ent.name} (${ent.ticker_or_code})` : ent.name,
+          subtitle: `${ent.country_or_region} · ${ent.role_summary}`,
+          metricText: ent.contract_or_share_detail,
+          badgeText: `${ent.evidence_confidence.level.toUpperCase()} ${Math.round(
+            ent.evidence_confidence.score * 100,
+          )}%`,
+          targetLayer: 'S3',
+          drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S2,
+          worldFocusPoint: pt,
+        });
+        return;
+      }
+    }
+
+    if (layer === 'S3' && s3Spec && s3Spec.peers.length > 0) {
+      const peer = resolveS3Nearest(pt, e.object);
+      if (peer) {
+        const isRocket = s3Spec.metric_ruler_unit === 'm';
+        const capVal = peer.capacity_metric_value.value ?? 0;
+        const priceVal = peer.unit_price_or_cost_value.value ?? 0;
+        const capText = `${formatFiniteNumber(capVal, capVal >= 100 ? 0 : 1)} ${
+          peer.capacity_metric_value.unit === '1' ? '家门店' : peer.capacity_metric_value.unit
+        }`;
+        const priceText = peer.unit_price_or_cost_value.currency
+          ? formatMoneyInScale(
+              priceVal,
+              peer.unit_price_or_cost_value.scale,
+              peer.unit_price_or_cost_value.currency,
+              1,
+            )
+          : `$${formatFiniteNumber(priceVal, 0)}/${peer.unit_price_or_cost_value.unit.replace('USD/', '')}`;
+
+        onHoverTelemetry({
+          id: peer.id,
+          title: `${peer.company_name} · ${peer.product_or_format_name}`,
+          subtitle: `1:1 比例尺 ${peer.physical_height_or_area_m}${s3Spec.metric_ruler_unit} × ${peer.physical_width_or_diameter_m}m`,
+          metricText: `${isRocket ? 'LEO 运力' : '全球规模'} ${capText} · ${isRocket ? '入轨成本' : '主力杯价'} ${priceText}`,
+          badgeText: `${isRocket ? '复用率' : '自产率'} ${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`,
+          targetLayer: 'S4',
+          drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
+          worldFocusPoint: pt,
+        });
+        return;
+      }
+    }
+
     if (layer === 'S5' && s5Hotspots && s5Hotspots.length > 0) {
       const hs = resolveNearestS5Hotspot(pt, s5Hotspots);
       if (hs) {
+        const hsIdx = s5Hotspots.findIndex((x) => x.hotspot_id === hs.hotspot_id);
+        const bind =
+          s5VisualBindings && s5VisualBindings.length > 0
+            ? s5VisualBindings[Math.max(0, hsIdx) % s5VisualBindings.length]
+            : undefined;
+        const bVal = bind && s5BindingValues ? s5BindingValues[bind.visual_prop] : undefined;
+        const bLabel = bind ? allNodes?.get(bind.dsl_expression)?.label ?? bind.visual_prop : '';
+        const liveMetric =
+          bind && typeof bVal === 'number' && Number.isFinite(bVal)
+            ? `${bLabel}: ${formatFiniteNumber(bVal, bVal >= 200 ? 0 : 2)} ${bind.unit_display ?? ''}`.trim()
+            : '450ms 相机反向配准切入单点爆炸剖面';
+
         onHoverTelemetry({
           id: hs.hotspot_id,
           title: hs.label,
           subtitle: layerSubtitle,
-          metricText: '450ms 相机反向配准切入单点爆炸剖面',
+          metricText: liveMetric,
           badgeText: 'Blueprint Morph',
           targetLayer: 'S6',
           targetCapsuleId: hs.target_s6_capsule_id,
@@ -1030,11 +1489,12 @@ const SceneRaycastCatchAll: React.FC<{
         return;
       }
     }
+
     onHoverTelemetry({
-      id: `${layer}_assembly_focus`,
+      id: `${layer}_spatial_node`,
       title: layerTitle,
       subtitle: layerSubtitle,
-      metricText: '正交轴测空间组件检视就绪',
+      metricText: layerSubtitle,
       targetLayer: targetLayerMap[layer],
       drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER[layer],
       worldFocusPoint: pt,
@@ -1049,6 +1509,26 @@ const SceneRaycastCatchAll: React.FC<{
       Number(e.point.y.toFixed(3)),
       Number(e.point.z.toFixed(3)),
     ];
+    if (layer === 'S2' && s2Entities && s2Entities.length > 0) {
+      const ent = resolveS2Nearest(pt, e.object);
+      onDrilldown({
+        sourceLayer: 'S2',
+        targetLayer: 'S3',
+        worldFocusPoint: pt,
+        entityId: ent?.id,
+      });
+      return;
+    }
+    if (layer === 'S3' && s3Spec && s3Spec.peers.length > 0) {
+      const peer = resolveS3Nearest(pt, e.object);
+      onDrilldown({
+        sourceLayer: 'S3',
+        targetLayer: 'S4',
+        worldFocusPoint: pt,
+        entityId: peer?.id,
+      });
+      return;
+    }
     if (layer === 'S5' && s5Hotspots && s5Hotspots.length > 0) {
       const hs = resolveNearestS5Hotspot(pt, s5Hotspots);
       onDrilldown({
@@ -1069,7 +1549,10 @@ const SceneRaycastCatchAll: React.FC<{
   return (
     <group
       onPointerOver={handleFallbackOver}
-      onPointerOut={() => onHoverTelemetry(null)}
+      onPointerOut={() => {
+        onHoverTelemetry(null);
+        if (layer === 'S2') onHoverS2Entity?.(null);
+      }}
       onClick={handleFallbackClick}
     >
       {children}
@@ -1077,23 +1560,180 @@ const SceneRaycastCatchAll: React.FC<{
   );
 };
 
+interface ObstacleBox {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+function rectIntersectionArea(
+  ax0: number,
+  ay0: number,
+  ax1: number,
+  ay1: number,
+  b: ObstacleBox,
+): number {
+  const ox = Math.min(ax1, b.x1) - Math.max(ax0, b.x0);
+  const oy = Math.min(ay1, b.y1) - Math.max(ay0, b.y0);
+  return ox > 0 && oy > 0 ? ox * oy : 0;
+}
+
 const StageTelemetryOverlay: React.FC<{
   readonly telemetry: StageHoverTelemetry;
   readonly projectedUv: readonly [number, number];
   readonly hostWidthPx: number;
   readonly hostHeightPx: number;
-}> = ({ telemetry, projectedUv, hostWidthPx, hostHeightPx }) => {
-  const reticleX = Math.max(30, Math.min(hostWidthPx - 30, projectedUv[0] * hostWidthPx));
-  const reticleY = Math.max(88, Math.min(hostHeightPx - 48, projectedUv[1] * hostHeightPx));
+  readonly hostRef: React.RefObject<HTMLDivElement | null>;
+}> = ({ telemetry, projectedUv, hostWidthPx, hostHeightPx, hostRef }) => {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [measuredCardH, setMeasuredCardH] = useState<number>(116);
+  const [obstacles, setObstacles] = useState<readonly ObstacleBox[]>([]);
 
-  const cardWidth = 258;
-  const placeOnLeft = reticleX + 26 + cardWidth > hostWidthPx - 14;
-  const cardLeft = placeOnLeft
-    ? Math.max(14, reticleX - 24 - cardWidth)
-    : Math.min(hostWidthPx - cardWidth - 14, reticleX + 24);
-  const cardTop = Math.max(86, Math.min(hostHeightPx - 142, reticleY - 46));
-  const lineEndX = placeOnLeft ? cardLeft + cardWidth : cardLeft;
-  const lineEndY = cardTop + 34;
+  const reticleX = Math.max(30, Math.min(hostWidthPx - 30, projectedUv[0] * hostWidthPx));
+  const reticleY = Math.max(82, Math.min(hostHeightPx - 44, projectedUv[1] * hostHeightPx));
+  const cardWidth = Math.min(246, Math.max(204, Math.floor(hostWidthPx * 0.29)));
+
+  // Collect visible overlay & KPI obstacle AABBs so telemetry card snaps into a 0px-overlap pocket (MAJ-3)
+  useLayoutEffect(() => {
+    const hostEl = hostRef.current;
+    if (!hostEl) return;
+    const hr = hostEl.getBoundingClientRect();
+    if (hr.width <= 0 || hr.height <= 0) return;
+
+    const boxes: ObstacleBox[] = [];
+    const pad = 4;
+    const pushNode = (node: Element) => {
+      const r = node.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return;
+      const x0 = r.left - hr.left - pad;
+      const y0 = r.top - hr.top - pad;
+      const x1 = r.right - hr.left + pad;
+      const y1 = r.bottom - hr.top + pad;
+      if (x1 > 0 && x0 < hr.width && y1 > 0 && y0 < hr.height) {
+        boxes.push({ x0, y0, x1, y1 });
+      }
+    };
+
+    hostEl
+      .querySelectorAll(
+        '[data-overlay-interactive="true"], .leader-callout-card, [data-testid^="s5-drilldown-"], [data-testid^="mixue-s1-plaque-"], [data-testid^="mixue-s3-plaque-"], [data-testid^="s3-pad-card-"]',
+      )
+      .forEach(pushNode);
+
+    // Also avoid ALL portal-rendered 3D scale legends, loupe headers, and plaques (Mixue & SpaceX & Company #3!)
+    hostEl
+      .querySelectorAll(
+        '[data-scene3d-portal-root="true"] div, [data-testid="mixue-s3-dom-plaques"] div, [data-testid="mixue-s1-dom-plaques"] div',
+      )
+      .forEach((node) => {
+        if (
+          node.closest('[data-testid="hover-telemetry-card"]') ||
+          node.closest('[data-testid="hover-aiming-reticle"]')
+        ) {
+          return;
+        }
+        const r = node.getBoundingClientRect();
+        // Skip full-stage wrapper containers; keep concrete legend/plaque/callout boxes with text
+        if (r.width > hr.width * 0.88 && r.height > hr.height * 0.6) return;
+        if (r.width < 12 || r.height < 10) return;
+        if ((node.textContent || '').trim().length === 0) return;
+        pushNode(node);
+      });
+
+    const scrollEl = hostEl.closest('[data-testid="center-stage-scroll"]');
+    scrollEl?.querySelectorAll('.hero-kpi-buoy').forEach(pushNode);
+
+    setObstacles(boxes);
+
+    if (cardRef.current) {
+      const h = Math.ceil(cardRef.current.getBoundingClientRect().height);
+      if (h > 40 && Math.abs(h - measuredCardH) > 2) {
+        setMeasuredCardH(h);
+      }
+    }
+  }, [hostRef, telemetry.id, telemetry.title, hostWidthPx, hostHeightPx, projectedUv, measuredCardH]);
+
+  const placement = useMemo(() => {
+    const cardH = Math.min(180, Math.max(88, measuredCardH));
+    const margin = 10;
+    const minX = margin;
+    const maxX = Math.max(margin, hostWidthPx - cardWidth - margin);
+    const minY = 74;
+    const maxY = Math.max(minY, hostHeightPx - cardH - margin);
+
+    const clampX = (x: number) => Math.max(minX, Math.min(maxX, Math.round(x)));
+    const clampY = (y: number) => Math.max(minY, Math.min(maxY, Math.round(y)));
+
+    const candidates: Array<{ x: number; y: number }> = [
+      // Immediate reticle neighborhoods
+      { x: clampX(reticleX + 24), y: clampY(reticleY - cardH * 0.42) },
+      { x: clampX(reticleX - 24 - cardWidth), y: clampY(reticleY - cardH * 0.42) },
+      { x: clampX(reticleX - cardWidth * 0.5), y: clampY(reticleY + 26) },
+      { x: clampX(reticleX - cardWidth * 0.5), y: clampY(reticleY - 26 - cardH) },
+      { x: clampX(reticleX + 22), y: clampY(reticleY + 22) },
+      { x: clampX(reticleX - 22 - cardWidth), y: clampY(reticleY + 22) },
+      { x: clampX(reticleX + 22), y: clampY(reticleY - 22 - cardH) },
+      { x: clampX(reticleX - 22 - cardWidth), y: clampY(reticleY - 22 - cardH) },
+      // Clean corridor pockets (center-bottom, center-top, center-mid)
+      { x: clampX((hostWidthPx - cardWidth) * 0.5), y: clampY(maxY) },
+      { x: clampX((hostWidthPx - cardWidth) * 0.5), y: clampY(minY + 12) },
+      { x: clampX((hostWidthPx - cardWidth) * 0.5), y: clampY((hostHeightPx - cardH) * 0.55) },
+    ];
+
+    // Coarse 6x5 interior grid scan to guarantee finding any 0px-overlap pocket
+    for (let gy = 0; gy < 5; gy++) {
+      const y = clampY(minY + ((maxY - minY) * gy) / 4);
+      for (let gx = 0; gx < 6; gx++) {
+        const x = clampX(minX + ((maxX - minX) * gx) / 5);
+        candidates.push({ x, y });
+      }
+    }
+
+    const reticleBox: ObstacleBox = {
+      x0: reticleX - 20,
+      y0: reticleY - 20,
+      x1: reticleX + 20,
+      y1: reticleY + 20,
+    };
+
+    let best = candidates[0]!;
+    let bestScore = Number.POSITIVE_INFINITY;
+
+    for (const c of candidates) {
+      let obsOverlap = 0;
+      for (const ob of obstacles) {
+        obsOverlap += rectIntersectionArea(c.x, c.y, c.x + cardWidth, c.y + cardH, ob);
+      }
+      const retOverlap = rectIntersectionArea(c.x, c.y, c.x + cardWidth, c.y + cardH, reticleBox);
+      const cx = c.x + cardWidth * 0.5;
+      const cy = c.y + cardH * 0.5;
+      const dist = Math.hypot(cx - reticleX, cy - reticleY);
+      const score = obsOverlap * 10000 + retOverlap * 250 + dist;
+      if (score < bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+
+    // Nearest point on card perimeter to reticle for clean 1px dashed connector
+    const lineEndX = Math.max(best.x, Math.min(best.x + cardWidth, reticleX));
+    const lineEndY = Math.max(best.y, Math.min(best.y + cardH, reticleY));
+    const dx = lineEndX - reticleX;
+    const dy = lineEndY - reticleY;
+    const dLen = Math.hypot(dx, dy) || 1;
+    const lineStartX = reticleX + (dx / dLen) * 17;
+    const lineStartY = reticleY + (dy / dLen) * 17;
+
+    return {
+      cardLeft: best.x,
+      cardTop: best.y,
+      lineStartX,
+      lineStartY,
+      lineEndX,
+      lineEndY,
+    };
+  }, [obstacles, measuredCardH, hostWidthPx, hostHeightPx, cardWidth, reticleX, reticleY]);
 
   return (
     <div
@@ -1111,10 +1751,10 @@ const StageTelemetryOverlay: React.FC<{
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
       >
         <line
-          x1={placeOnLeft ? reticleX - 17 : reticleX + 17}
-          y1={reticleY}
-          x2={lineEndX}
-          y2={lineEndY}
+          x1={placement.lineStartX}
+          y1={placement.lineStartY}
+          x2={placement.lineEndX}
+          y2={placement.lineEndY}
           stroke="var(--prussian)"
           strokeWidth={1}
           strokeDasharray="3 2"
@@ -1145,24 +1785,26 @@ const StageTelemetryOverlay: React.FC<{
         </svg>
       </div>
 
-      {/* Floating Parameter Telemetry Card */}
+      {/* Floating Parameter Telemetry Card (Zero Truncation & Zero Card Overlap!) */}
       <div
+        ref={cardRef}
         data-testid="hover-telemetry-card"
         data-hovered-entity-id={telemetry.id}
         style={{
           position: 'absolute',
-          left: cardLeft,
-          top: cardTop,
+          left: placement.cardLeft,
+          top: placement.cardTop,
           width: cardWidth,
-          padding: '8px 11px',
-          backgroundColor: 'color-mix(in srgb, var(--surface) 95%, transparent)',
+          boxSizing: 'border-box',
+          padding: '7px 10px',
+          backgroundColor: 'color-mix(in srgb, var(--surface) 96%, transparent)',
           backdropFilter: 'blur(6px)',
           border: '1px solid var(--prussian)',
           borderRadius: 'var(--radius-control)',
           boxShadow: 'var(--shadow-float)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 4,
+          gap: 3,
         }}
       >
         <div
@@ -1175,10 +1817,12 @@ const StageTelemetryOverlay: React.FC<{
         >
           <span
             style={{
-              fontSize: 12,
+              fontSize: 11.5,
               fontWeight: 700,
               color: 'var(--ink)',
-              lineHeight: 1.3,
+              lineHeight: 1.28,
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
             }}
           >
             {telemetry.title}
@@ -1207,9 +1851,9 @@ const StageTelemetryOverlay: React.FC<{
             style={{
               fontSize: 10.5,
               color: 'var(--ink-secondary)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              lineHeight: 1.26,
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
             }}
           >
             {telemetry.subtitle}
@@ -1219,10 +1863,10 @@ const StageTelemetryOverlay: React.FC<{
         <div
           className="tabular-nums-mono"
           style={{
-            fontSize: 11.5,
+            fontSize: 11,
             fontWeight: 700,
             color: 'var(--ink)',
-            lineHeight: 1.35,
+            lineHeight: 1.32,
           }}
         >
           {telemetry.metricText}
@@ -1237,16 +1881,16 @@ const StageTelemetryOverlay: React.FC<{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            fontSize: 11,
+            fontSize: 10.5,
             fontWeight: 700,
             color: 'var(--prussian)',
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Crosshair size={11.5} strokeWidth={1.6} />
+            <Crosshair size={11} strokeWidth={1.6} />
             <span>{telemetry.drilldownHint}</span>
           </span>
-          <ArrowUpRight size={12.5} strokeWidth={1.6} />
+          <ArrowUpRight size={12} strokeWidth={1.6} />
         </div>
       </div>
     </div>
@@ -1306,13 +1950,19 @@ const StageCameraRig: React.FC<{
       return { pos: [0, 4.8, 14.5] as const, target: [0, 0.2, 0] as const, zoom: 42 };
     }
     if (activeLayer === 'S2') {
-      return { pos: [0, 7.6, 15.0] as const, target: [0, 0.5, 0] as const, zoom: 40 };
+      // Viewport-responsive S2 framing (MAJ-3): keeps the 3D campus centered inside the corridor
+      // between left/right LeaderLineOverlay columns and cleanly below top-docked cards at 1280/1440/1920!
+      const w = Math.max(480, size.width);
+      const sideCardW = Math.min(232, Math.max(164, Math.floor(w * 0.235)));
+      const corridorW = Math.max(280, w - 2 * (sideCardW + 18));
+      const s2Zoom = Number(Math.min(43, Math.max(25.5, (corridorW * 0.95) / 12.2)).toFixed(2));
+      return { pos: [0, 8.15, 15.0] as const, target: [0, 1.05, 0] as const, zoom: s2Zoom };
     }
     if (activeLayer === 'S3') {
       return { pos: [0, 1.2, 18.0] as const, target: [0, 0.5, 0] as const, zoom: 34 };
     }
     return { pos: [0, 7.2, 14.8] as const, target: [0, 0.4, 0] as const, zoom: 42 };
-  }, [activeLayer]);
+  }, [activeLayer, size.width]);
 
   const projectFocusNow = useCallback(
     (cam: THREE.OrthographicCamera) => {

@@ -38,6 +38,7 @@ import { prewarmCapsuleBitmapBundle } from '../scene25d/proceduralCutawaySheet.j
 import {
   getEscapeStepBackLayer,
   OPTICAL_DRILLDOWN_DURATION_MS,
+  POST_LAYER_SWITCH_CLICK_COOLDOWN_MS,
 } from '../../src/stage2/spatialInteraction.js';
 
 export interface WorkbenchHistorySnapshot {
@@ -126,6 +127,9 @@ export interface WorkbenchStoreState {
   readonly morphState: BlueprintMorphState;
   readonly opticalDrillState: OpticalDrilldownState;
   readonly canvasLayout: CanvasScreenLayout;
+  readonly turntableDirty: boolean;
+  readonly turntableAzimuthDeg: number;
+  readonly turntableResetTick: number;
   readonly causalModal: CausalModalFocus;
   readonly sandboxNotice: string | null;
   readonly diagnostics: RuntimeDiagnosticsSnapshot;
@@ -171,6 +175,8 @@ export interface WorkbenchStoreState {
   ) => void;
 
   setCanvasLayout: (layout: CanvasScreenLayout) => void;
+  setTurntableStatus: (dirty: boolean, azimuthDeg: number) => void;
+  resetTurntable: () => void;
   triggerOpticalDrilldown: (
     targetLayer: 'S2' | 'S3' | 'S4',
     options?: {
@@ -390,6 +396,9 @@ function buildInitialState() {
       durationMs: OPTICAL_DRILLDOWN_DURATION_MS,
     } as OpticalDrilldownState,
     canvasLayout: DEFAULT_CANVAS_LAYOUT,
+    turntableDirty: false,
+    turntableAzimuthDeg: 0,
+    turntableResetTick: 0,
     causalModal: {
       open: false,
       valveId: null,
@@ -423,6 +432,18 @@ const IDLE_OPTICAL_DRILL_STATE: OpticalDrilldownState = {
 let morphRafId: number | null = null;
 let morphFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let opticalDrillTimer: ReturnType<typeof setTimeout> | null = null;
+let lastLayerTransitionAtMs: number = 0;
+
+function markLayerTransitionNow(): void {
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  lastLayerTransitionAtMs = now();
+  // Re-stamp once the new layer's first frame actually commits so heavy WebGL mount time cannot eat the 260ms cooldown (MIN-3)
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      lastLayerTransitionAtMs = now();
+    });
+  }
+}
 
 function clearMorphTimers(): void {
   if (morphRafId !== null && typeof cancelAnimationFrame === 'function') {
@@ -501,6 +522,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         startedAtMs: 0,
       },
       opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
+      turntableDirty: false,
+      turntableAzimuthDeg: 0,
       sandboxNotice: null,
       diagnostics: {
         ...s.diagnostics,
@@ -521,6 +544,9 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       if (captured) frozenStrip = captured;
     }
     scrollCenterStageToTop();
+    if (cur.activeLayer !== layer) {
+      markLayerTransitionNow();
+    }
     set({
       previousLayer: cur.activeLayer !== layer ? cur.activeLayer : cur.previousLayer,
       lastSpatialLayer:
@@ -539,6 +565,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         startedAtMs: 0,
       },
       opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
+      turntableDirty: false,
+      turntableAzimuthDeg: 0,
     });
     get().syncUrlNow();
   },
@@ -1047,9 +1075,29 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     }));
   },
 
+  setTurntableStatus: (dirty, azimuthDeg) => {
+    const cur = get();
+    const rounded = Math.round(azimuthDeg);
+    if (cur.turntableDirty === dirty && cur.turntableAzimuthDeg === rounded) return;
+    set({ turntableDirty: dirty, turntableAzimuthDeg: rounded });
+  },
+
+  resetTurntable: () => {
+    set((s) => ({
+      turntableDirty: false,
+      turntableAzimuthDeg: 0,
+      turntableResetTick: s.turntableResetTick + 1,
+    }));
+  },
+
   triggerOpticalDrilldown: (targetLayer, options) => {
     const cur = get();
-    if (cur.morphState.active || cur.opticalDrillState.active) {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (
+      cur.morphState.active ||
+      cur.opticalDrillState.active ||
+      nowMs - lastLayerTransitionAtMs < POST_LAYER_SWITCH_CLICK_COOLDOWN_MS
+    ) {
       return;
     }
     const sourceLayer = cur.activeLayer;
@@ -1070,12 +1118,15 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     if (options?.reducedMotion) {
       clearOpticalTimers();
       scrollCenterStageToTop();
+      markLayerTransitionNow();
       set({
         previousLayer: sourceLayer,
         lastSpatialLayer: targetLayer,
         activeLayer: targetLayer,
         s3FrozenStripDataUrl: preCapturedStrip,
         opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
+        turntableDirty: false,
+        turntableAzimuthDeg: 0,
       });
       get().syncUrlNow();
       return;
@@ -1103,12 +1154,15 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         return;
       }
       scrollCenterStageToTop();
+      markLayerTransitionNow();
       set({
         previousLayer: sourceLayer,
         lastSpatialLayer: targetLayer,
         activeLayer: targetLayer,
         s3FrozenStripDataUrl: preCapturedStrip,
         opticalDrillState: IDLE_OPTICAL_DRILL_STATE,
+        turntableDirty: false,
+        turntableAzimuthDeg: 0,
       });
       get().syncUrlNow();
     }, durationMs);
@@ -1117,12 +1171,29 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
   triggerBlueprintMorphToS6: (capsuleId, options) => {
     clearMorphTimers();
     clearOpticalTimers();
+    // Always scroll center-stage to top FIRST before reading live 3D host rect (MAJ-5)
+    scrollCenterStageToTop();
     const state = get();
     const cap =
       state.compiledPack.pack.scene.s6_unit_economics.capsules.find(
         (c) => c.capsule_id === capsuleId,
       ) ?? state.compiledPack.pack.scene.s6_unit_economics.capsules[0]!;
-    const layout: CanvasScreenLayout = options?.canvasLayout ?? {
+
+    let measuredLayout: CanvasScreenLayout | null = null;
+    if (!options?.canvasLayout && typeof document !== 'undefined') {
+      const hostEl = document.querySelector('[data-testid="persistent-3d-stage"]');
+      const r = hostEl?.getBoundingClientRect();
+      if (r && r.width > 0 && r.height > 0) {
+        measuredLayout = {
+          canvasLeftPx: Math.round(r.left),
+          canvasTopPx: WORKBENCH_TOP_BAR_PX,
+          canvasWidthPx: Math.round(r.width),
+          canvasHeightPx: Math.round(r.height),
+        };
+      }
+    }
+
+    const layout: CanvasScreenLayout = options?.canvasLayout ?? measuredLayout ?? {
       canvasLeftPx: state.canvasLayout.canvasLeftPx,
       canvasTopPx: WORKBENCH_TOP_BAR_PX,
       canvasWidthPx:
@@ -1136,6 +1207,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     prewarmCapsuleBitmapBundle(cap);
 
     if (options?.reducedMotion) {
+      scrollCenterStageToTop();
       set((s) => ({
         previousLayer: s.activeLayer !== 'S6' ? s.activeLayer : s.previousLayer,
         lastSpatialLayer: 'S6',
@@ -1143,6 +1215,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         activeCapsuleId: cap.capsule_id,
         selectedPartId: null,
         explodeRatio: BLUEPRINT_MORPH_TIMELINE.entryExplodeRatio,
+        turntableDirty: false,
+        turntableAzimuthDeg: 0,
         morphState: {
           active: false,
           phase: 'idle',
@@ -1167,6 +1241,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       activeCapsuleId: cap.capsule_id,
       selectedPartId: null,
       explodeRatio: 0,
+      turntableDirty: false,
+      turntableAzimuthDeg: 0,
       morphState: {
         active: true,
         phase: 'camera_align',
@@ -1212,6 +1288,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
           BLUEPRINT_MORPH_TIMELINE.cameraAlignEndMs;
         if (gridElapsed >= minGridMs) {
           settleStartMs = now;
+          scrollCenterStageToTop();
           set((s) => ({
             activeLayer: 'S6',
             lastSpatialLayer: 'S6',
@@ -1229,6 +1306,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
           BLUEPRINT_MORPH_TIMELINE.blueprintDissolveEndMs;
         if (settleElapsed >= minSettleMs) {
           clearMorphTimers();
+          scrollCenterStageToTop();
           set({
             morphState: {
               active: false,
@@ -1306,6 +1384,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
         activeLayer: stepBackLayer,
         lastSpatialLayer:
           stepBackLayer !== 'VALUATION' ? stepBackLayer : state.lastSpatialLayer,
+        turntableDirty: false,
+        turntableAzimuthDeg: 0,
         morphState: {
           active: false,
           phase: 'idle',

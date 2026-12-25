@@ -108,14 +108,21 @@ export const S1MarketStage: React.FC = () => {
       {/* Above-the-fold 520px Transparent Hero Spacer (PersistentCanvasHost renders live 3D underneath) */}
       <div className="hero-stage-shell" style={{ background: 'transparent' }}>
         <div className="hero-kpis-overlay" key={releasePulseTick}>
-          {funnelEvaluated.slice(0, 4).map((item) => (
-            <div key={item.stage.id} className="hero-kpi-buoy">
-              <div className="hero-kpi-label">{item.stage.tier} · {item.stage.label}</div>
-              <div className="hero-kpi-value tabular-nums-mono">
-                {formatMoneyInScale(item.value, monetaryScale, curr, item.value >= 1000 ? 0 : 2)}
+          {funnelEvaluated.slice(0, 4).map((item) => {
+            const conciseLabel = item.stage.label
+              .replace(/[（(][^（）()]*[）)]/g, '')
+              .trim();
+            return (
+              <div key={item.stage.id} className="hero-kpi-buoy" title={item.stage.label}>
+                <div className="hero-kpi-label">
+                  {item.stage.tier} · {conciseLabel || item.stage.label}
+                </div>
+                <div className="hero-kpi-value tabular-nums-mono">
+                  {formatMoneyInScale(item.value, monetaryScale, curr, item.value >= 1000 ? 0 : 2)}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

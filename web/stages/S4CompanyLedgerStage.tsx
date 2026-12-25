@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { scaleLinear } from 'd3-scale';
 import { ArrowLeft, ArrowUpRight, ShieldAlert, SplitSquareHorizontal } from 'lucide-react';
 import { cellNumericValue } from '../../src/engine/types.js';
@@ -177,29 +177,108 @@ export const S4CompanyLedgerStage: React.FC = () => {
 
   return (
     <div className="below-fold-plates" data-testid="stage-S4" style={{ paddingTop: 14 }}>
-      {/* S3 -> S4 Frozen Static Nameplate Strip (A-11: zero active WebGL view on S4!) */}
+      {/* S3 -> S4 Frozen Static High-DPR Wide Nameplate Strip + Interactive Peer Pills (MAJ-6, A-11: zero active WebGL!) */}
       {s3FrozenStripDataUrl && (
         <div
           data-testid="s3-frozen-bitmap-strip"
           style={{
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '6px 12px',
+            flexDirection: 'column',
+            gap: 8,
+            padding: '8px 12px 10px',
             backgroundColor: 'var(--surface)',
             border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-control)',
+            borderRadius: 'var(--radius-card)',
           }}
         >
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--ink-secondary)' }}>
-            03 同业比例尺静态冻结铭牌（WebGL 已自动休眠停帧）
-          </span>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              flexWrap: 'wrap',
+            }}
+          >
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-secondary)' }}>
+              03 同业 1:1 比例尺静态冻结铭牌（WebGL 已自动休眠停帧 · 完整保留 {compiledPack.pack.scene.s3_peer_arena.peers.length} 强对照）
+            </span>
+            <button
+              type="button"
+              className="cmd-btn"
+              onClick={escapeBack}
+              style={{ height: 24, padding: '0 8px', fontSize: 11 }}
+            >
+              <ArrowLeft size={11.5} strokeWidth={1.6} />
+              <span>返回 03 同业对比</span>
+            </button>
+          </div>
           <img
             src={s3FrozenStripDataUrl}
             alt="Frozen S3 Peer Nameplate"
-            style={{ height: 34, width: 180, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--border)' }}
+            style={{
+              width: '100%',
+              height: 82,
+              objectFit: 'contain',
+              display: 'block',
+              borderRadius: 4,
+              border: '1px solid var(--border)',
+              backgroundColor: 'var(--paper)',
+            }}
           />
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 6,
+            }}
+          >
+            {compiledPack.pack.scene.s3_peer_arena.peers.map((peer) => {
+              const s3Unit = compiledPack.pack.scene.s3_peer_arena.metric_ruler_unit;
+              const ratioPct = Math.round(peer.reusable_or_self_owned_ratio * 100);
+              const isRocket = s3Unit === 'm';
+              return (
+                <button
+                  key={peer.id}
+                  type="button"
+                  onClick={escapeBack}
+                  className="tabular-nums-mono"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '2px 7px',
+                    borderRadius: 'var(--radius-control)',
+                    border: `1px solid ${peer.is_subject_company ? 'var(--prussian)' : 'var(--border)'}`,
+                    backgroundColor: peer.is_subject_company
+                      ? 'var(--prussian-soft)'
+                      : 'var(--paper)',
+                    color: peer.is_subject_company ? 'var(--prussian)' : 'var(--ink-secondary)',
+                    fontSize: 11,
+                    fontWeight: peer.is_subject_company ? 700 : 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>{peer.company_name}</span>
+                  <span>
+                    {peer.physical_height_or_area_m}
+                    {s3Unit}
+                  </span>
+                  <span
+                    style={{
+                      color:
+                        ratioPct === 0 || (!isRocket && peer.physical_height_or_area_m >= 120)
+                          ? 'var(--danger)'
+                          : 'var(--verdigris)',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {isRocket ? '复用' : '自产'} {ratioPct}%
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -560,6 +639,14 @@ function prettySankeyNodeName(
   return map[rawId] ?? rawId;
 }
 
+function estimateSvgLabelWidth(text: string, fontSize: number): number {
+  let w = 0;
+  for (let i = 0; i < text.length; i++) {
+    w += text.charCodeAt(i) > 0x2e80 ? fontSize * 1.04 : fontSize * 0.62;
+  }
+  return Math.ceil(w);
+}
+
 const DeterministicBalancedSankeySvg: React.FC<{
   readonly layout: S4DeterministicLedgerLayout;
   readonly scale: number;
@@ -568,39 +655,70 @@ const DeterministicBalancedSankeySvg: React.FC<{
   readonly compiledPack: ReturnType<typeof useWorkbenchStore.getState>['compiledPack'];
   readonly onDrillToS5: () => void;
 }> = ({ layout, scale, currency, carveoutHighlight, compiledPack, onDrillToS5 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [measuredWidth, setMeasuredWidth] = useState<number>(760);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
-  const W = 1120;
-  const H = 395;
 
-  // Compute compressed visual px scale so extreme 2030E flows still fit cleanly inside 395px SVG while preserving exact hub proportions!
+  // Measure actual CSS container width so SVG viewBox renders at exact 1:1 CSS pixels (MAJ-7: font >= 11.5px even at 1280px!)
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const sync = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      if (w >= 320) {
+        setMeasuredWidth((prev) => (Math.abs(prev - w) <= 1 ? prev : w));
+      }
+    };
+    sync();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const W = Math.max(540, measuredWidth);
+  const compactMode = W < 960;
+  const labelFontSize = compactMode ? 11.5 : 12;
+  const hubFontSize = compactMode ? 12 : 12.5;
+  const lineGapPx = 14;
+  const barHubW = compactMode ? 12 : 14;
+  const barNodeW = compactMode ? 9 : 11;
+
+  // Responsive horizontal column anchors preserving proportional spacing across 597px..1240px!
+  const leftBarX = 8;
+  const hub1X = Math.round(W * 0.295);
+  const col2X = Math.round(W * 0.415);
+  const hub2X = Math.round(W * 0.53);
+  const col3X = Math.round(W * 0.64);
+  const hub3X = Math.round(W * 0.745);
+  const col4X = Math.round(W * 0.855);
+
+  // Preserve Stage 1 exact proportional vertical hub heights (`balanceErrorPx <= 0.5px`)
   const maxHubTotal = Math.max(
     1,
     ...layout.hubs.map((h) => Math.max(h.totalInflow, h.totalOutflow)),
   );
-  const renderPxPerUnit = Math.min(layout.pxPerCurrencyUnit, 180 / maxHubTotal);
-
+  const renderPxPerUnit = Math.min(layout.pxPerCurrencyUnit, 158 / maxHubTotal);
   const activeLinks = layout.links.filter((l) => l.amount > 1e-9);
 
-  // Fixed X columns with generous right margin (>= 270px) so right-edge labels never clip!
   const hubPos: Record<string, { x: number; yTop: number; totalH: number }> = {
     gross_balance_hub: {
-      x: 245,
-      yTop: 88,
+      x: hub1X,
+      yTop: 120,
       totalH: Math.max(8, layout.hubs[0]!.totalInflow * renderPxPerUnit),
     },
     operating_balance_hub: {
-      x: 495,
-      yTop: 112,
+      x: hub2X,
+      yTop: 152,
       totalH: Math.max(8, layout.hubs[1]!.totalInflow * renderPxPerUnit),
     },
     net_income_balance_hub: {
-      x: 745,
-      yTop: 132,
+      x: hub3X,
+      yTop: 184,
       totalH: Math.max(8, layout.hubs[2]!.totalInflow * renderPxPerUnit),
     },
   };
 
-  // Assign vertical intervals on hubs and external source/sink columns deterministically
   const inCursor: Record<string, number> = {
     gross_balance_hub: hubPos.gross_balance_hub!.yTop,
     operating_balance_hub: hubPos.operating_balance_hub!.yTop,
@@ -612,14 +730,14 @@ const DeterministicBalancedSankeySvg: React.FC<{
     net_income_balance_hub: hubPos.net_income_balance_hub!.yTop,
   };
 
-  let leftSourceY = 56;
-  let midSinkCol2Y = 28;
-  let midSinkCol3Y = 24;
-  let rightSinkCol4Y = 44;
+  let leftSourceY = 66;
+  let midSinkCol2Y = 30;
+  let midSinkCol3Y = 26;
+  let rightSinkCol4Y = 42;
   const subInflowCursor: Record<string, number> = {
-    gross_balance_hub: hubPos.gross_balance_hub!.yTop + hubPos.gross_balance_hub!.totalH + 28,
-    operating_balance_hub: hubPos.operating_balance_hub!.yTop + hubPos.operating_balance_hub!.totalH + 28,
-    net_income_balance_hub: hubPos.net_income_balance_hub!.yTop + hubPos.net_income_balance_hub!.totalH + 28,
+    gross_balance_hub: hubPos.gross_balance_hub!.yTop + hubPos.gross_balance_hub!.totalH + 34,
+    operating_balance_hub: hubPos.operating_balance_hub!.yTop + hubPos.operating_balance_hub!.totalH + 34,
+    net_income_balance_hub: hubPos.net_income_balance_hub!.yTop + hubPos.net_income_balance_hub!.totalH + 34,
   };
 
   const nodeBoxes = new Map<
@@ -638,7 +756,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
   const hubDisplayLabel: Record<string, string> = {
     gross_balance_hub: '总营收汇流',
     operating_balance_hub: '毛利分配',
-    net_income_balance_hub: '营业利润 / 税前',
+    net_income_balance_hub: '营业利润/税前',
   };
 
   for (const h of layout.hubs) {
@@ -654,25 +772,28 @@ const DeterministicBalancedSankeySvg: React.FC<{
     });
   }
 
+  const nodeVStep = compactMode ? 24 : 20;
+  const subOffsetX = Math.max(82, Math.round(W * 0.12));
+
   const ribbons = activeLinks.map((lnk) => {
     const h = Math.max(2, lnk.amount * renderPxPerUnit);
-    let x0 = 30;
-    let y0 = 60;
-    let x1 = 865;
-    let y1 = 60;
+    let x0 = leftBarX + barNodeW;
+    let y0 = 66;
+    let x1 = col4X;
+    let y1 = 66;
 
     // Source endpoint
     if (lnk.source in hubPos) {
-      x0 = hubPos[lnk.source]!.x + 14;
+      x0 = hubPos[lnk.source]!.x + barHubW;
       y0 = outCursor[lnk.source]!;
       outCursor[lnk.source]! += h;
     } else if (lnk.secondEncoding.position === 'bottom_inject') {
       const targetHub = hubPos[lnk.target]!;
-      x0 = targetHub.x - 132;
-      y0 = Math.min(H - h - 18, subInflowCursor[lnk.target] ?? (targetHub.yTop + targetHub.totalH + 28));
-      subInflowCursor[lnk.target] = y0 + Math.max(h, 14) + 14;
+      x0 = Math.max(leftBarX + barNodeW + 12, targetHub.x - subOffsetX);
+      y0 = subInflowCursor[lnk.target] ?? targetHub.yTop + targetHub.totalH + 34;
+      subInflowCursor[lnk.target] = y0 + Math.max(h, 16) + nodeVStep;
       nodeBoxes.set(lnk.source, {
-        x: x0 - 11,
+        x: x0 - barNodeW,
         y: y0,
         h,
         label: prettySankeyNodeName(lnk.source, compiledPack),
@@ -681,11 +802,11 @@ const DeterministicBalancedSankeySvg: React.FC<{
         colGroup: 'below',
       });
     } else if (lnk.target === 'gross_balance_hub') {
-      x0 = 30;
+      x0 = leftBarX + barNodeW;
       y0 = leftSourceY;
-      leftSourceY += Math.max(h, 14) + 16;
+      leftSourceY += Math.max(h, 18) + nodeVStep;
       nodeBoxes.set(lnk.source, {
-        x: x0 - 11,
+        x: leftBarX,
         y: y0,
         h,
         label: prettySankeyNodeName(lnk.source, compiledPack),
@@ -694,13 +815,12 @@ const DeterministicBalancedSankeySvg: React.FC<{
         colGroup: 'left',
       });
     } else {
-      // Non-op or other operating income source placed cleanly BELOW target hub (zero overlap with upper cost ribbons!)
       const targetHub = hubPos[lnk.target]!;
-      x0 = targetHub.x - 132;
-      y0 = Math.min(H - h - 18, subInflowCursor[lnk.target] ?? (targetHub.yTop + targetHub.totalH + 28));
-      subInflowCursor[lnk.target] = y0 + Math.max(h, 14) + 14;
+      x0 = Math.max(leftBarX + barNodeW + 12, targetHub.x - subOffsetX);
+      y0 = subInflowCursor[lnk.target] ?? targetHub.yTop + targetHub.totalH + 34;
+      subInflowCursor[lnk.target] = y0 + Math.max(h, 16) + nodeVStep;
       nodeBoxes.set(lnk.source, {
-        x: x0 - 11,
+        x: x0 - barNodeW,
         y: y0,
         h,
         label: prettySankeyNodeName(lnk.source, compiledPack),
@@ -716,9 +836,9 @@ const DeterministicBalancedSankeySvg: React.FC<{
       y1 = inCursor[lnk.target]!;
       inCursor[lnk.target]! += h;
     } else if (lnk.source === 'gross_balance_hub') {
-      x1 = 370;
+      x1 = col2X;
       y1 = midSinkCol2Y;
-      midSinkCol2Y += Math.max(h, 14) + 14;
+      midSinkCol2Y += Math.max(h, 18) + nodeVStep;
       nodeBoxes.set(lnk.target, {
         x: x1,
         y: y1,
@@ -729,9 +849,9 @@ const DeterministicBalancedSankeySvg: React.FC<{
         colGroup: 'col2',
       });
     } else if (lnk.source === 'operating_balance_hub') {
-      x1 = 612;
+      x1 = col3X;
       y1 = midSinkCol3Y;
-      midSinkCol3Y += Math.max(h, 14) + 15;
+      midSinkCol3Y += Math.max(h, 18) + nodeVStep;
       nodeBoxes.set(lnk.target, {
         x: x1,
         y: y1,
@@ -742,9 +862,9 @@ const DeterministicBalancedSankeySvg: React.FC<{
         colGroup: 'col3',
       });
     } else {
-      x1 = 855;
+      x1 = col4X;
       y1 = rightSinkCol4Y;
-      rightSinkCol4Y += Math.max(h, 14) + 18;
+      rightSinkCol4Y += Math.max(h, 18) + nodeVStep + 6;
       nodeBoxes.set(lnk.target, {
         x: x1,
         y: y1,
@@ -771,6 +891,167 @@ const DeterministicBalancedSankeySvg: React.FC<{
     return { lnk, d, dimmedByCarveout };
   });
 
+  // Deterministic 2D label layout & AABB collision avoidance so ZERO labels overlap, clip, or cover hub bars (MAJ-7)!
+  interface PlacedSankeyLabel {
+    nid: string;
+    x: number;
+    yTop: number;
+    anchor: 'start' | 'middle' | 'end';
+    lines: readonly string[];
+    valText: string;
+    inlineSingleLine: boolean;
+    fontSize: number;
+    bboxX0: number;
+    bboxX1: number;
+    bboxH: number;
+    maxYTop?: number;
+  }
+
+  const wrapLabelLines = (text: string, maxPx: number, fs: number): string[] => {
+    if (estimateSvgLabelWidth(text, fs) <= maxPx) return [text];
+    const parenIdx = text.search(/[（(]/);
+    if (parenIdx > 2 && estimateSvgLabelWidth(text.slice(0, parenIdx).trim(), fs) <= maxPx) {
+      const part1 = text.slice(0, parenIdx).trim();
+      const part2 = text.slice(parenIdx).trim();
+      if (estimateSvgLabelWidth(part2, fs) <= maxPx * 1.15) {
+        return [part1, part2];
+      }
+    }
+    const mid = Math.ceil(text.length * 0.52);
+    const spaceNear = text.lastIndexOf(' ', mid + 2);
+    const splitAt = spaceNear > 3 ? spaceNear : mid;
+    return [text.slice(0, splitAt).trim(), text.slice(splitAt).trim()].filter(Boolean);
+  };
+
+  const placedLabels: PlacedSankeyLabel[] = [];
+  for (const [nid, box] of nodeBoxes.entries()) {
+    const isHub = nid in hubPos;
+    const signPrefix =
+      box.encoding === 'deficit_red_hatched_up' || box.encoding === 'cost_slate_right'
+        ? '−'
+        : '+';
+    const valText = `${isHub ? '' : signPrefix}${formatMoneyInScale(box.amount, scale, currency, 2)}`;
+    const fontSize = isHub ? hubFontSize : labelFontSize;
+
+    const maxLabelColW =
+      box.colGroup === 'left'
+        ? Math.max(105, hub1X - (leftBarX + barNodeW + 10))
+        : box.colGroup === 'col4'
+          ? Math.max(82, W - (col4X + barNodeW + 10))
+          : 155;
+
+    const singleW = estimateSvgLabelWidth(`${box.label} ${valText}`, fontSize);
+    const inlineSingleLine = !compactMode && !isHub && box.colGroup !== 'col4' && singleW <= maxLabelColW;
+    const lines = inlineSingleLine ? [box.label] : wrapLabelLines(box.label, maxLabelColW, fontSize);
+    const estW = inlineSingleLine
+      ? singleW
+      : Math.max(
+          ...lines.map((ln) => estimateSvgLabelWidth(ln, fontSize)),
+          estimateSvgLabelWidth(valText, fontSize),
+        );
+    const totalLines = inlineSingleLine ? 1 : lines.length + 1;
+    const bboxH = Math.ceil(fontSize + (totalLines - 1) * lineGapPx + 5);
+
+    let x: number;
+    let anchor: 'start' | 'middle' | 'end';
+    let yTop: number;
+    let maxYTop: number | undefined;
+
+    if (isHub) {
+      if (nid === 'net_income_balance_hub') {
+        x = box.x + barHubW;
+        anchor = 'end';
+      } else {
+        x = box.x + barHubW * 0.5;
+        anchor = 'middle';
+      }
+      // Strictly ABOVE hub bar so hub label NEVER covers its own black bar!
+      yTop = box.y - bboxH - 7;
+      maxYTop = box.y - bboxH - 5;
+    } else if (box.colGroup === 'col4') {
+      const rightSpace = W - (box.x + barNodeW + 6) - 6;
+      if (estW <= rightSpace) {
+        x = box.x + barNodeW + 6;
+        anchor = 'start';
+      } else {
+        x = W - 6;
+        anchor = 'end';
+      }
+      yTop = box.y + Math.max(0, (box.h - bboxH) * 0.5);
+    } else {
+      x = box.x + barNodeW + 6;
+      anchor = 'start';
+      yTop = box.y + Math.max(0, (box.h - bboxH) * 0.5);
+    }
+
+    let bboxX0 = anchor === 'start' ? x : anchor === 'middle' ? x - estW * 0.5 : x - estW;
+    let bboxX1 = bboxX0 + estW;
+    if (bboxX0 < 6) {
+      const shift = 6 - bboxX0;
+      x += shift;
+      bboxX0 += shift;
+      bboxX1 += shift;
+    } else if (bboxX1 > W - 6) {
+      const shift = W - 6 - bboxX1;
+      x += shift;
+      bboxX0 += shift;
+      bboxX1 += shift;
+    }
+
+    placedLabels.push({
+      nid,
+      x: Math.round(x),
+      yTop: Math.max(4, Math.round(yTop)),
+      anchor,
+      lines,
+      valText,
+      inlineSingleLine,
+      fontSize,
+      bboxX0,
+      bboxX1,
+      bboxH,
+      maxYTop,
+    });
+  }
+
+  // Multi-pass pairwise AABB vertical de-overlap solver (respecting hub maxYTop ceiling so hubs stay clear of their bars!)
+  placedLabels.sort((a, b) => a.yTop - b.yTop);
+  for (let pass = 0; pass < 10; pass++) {
+    let moved = false;
+    for (let i = 0; i < placedLabels.length; i++) {
+      for (let j = i + 1; j < placedLabels.length; j++) {
+        const a = placedLabels[i]!;
+        const b = placedLabels[j]!;
+        const ox = Math.min(a.bboxX1, b.bboxX1) - Math.max(a.bboxX0, b.bboxX0);
+        if (ox <= -4) continue;
+        const gapNeeded = 4;
+        const overlapY = a.yTop + a.bboxH + gapNeeded - b.yTop;
+        if (overlapY > 0) {
+          if (b.maxYTop !== undefined && b.yTop + overlapY > b.maxYTop) {
+            // b is a hub locked above its bar: move a upward instead!
+            a.yTop = Math.max(4, a.yTop - overlapY);
+          } else if (a.maxYTop !== undefined && a.yTop - Math.ceil(overlapY * 0.5) >= 4) {
+            const up = Math.ceil(overlapY * 0.5);
+            a.yTop -= up;
+            b.yTop += overlapY - up;
+          } else {
+            b.yTop += overlapY;
+          }
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  const labelByNid = new Map(placedLabels.map((l) => [l.nid, l]));
+  const maxBoxBottom = Math.max(
+    380,
+    ...Array.from(nodeBoxes.values()).map((b) => b.y + b.h + 18),
+    ...placedLabels.map((l) => l.yTop + l.bboxH + 14),
+  );
+  const H = Math.ceil(maxBoxBottom);
+
   const fillForEncoding = (enc: BalancedSankeyLink['encoding']): string => {
     switch (enc) {
       case 'revenue_cobalt':
@@ -787,150 +1068,177 @@ const DeterministicBalancedSankeySvg: React.FC<{
   };
 
   return (
-    <svg
-      data-testid="s4-sankey-svg"
-      width="100%"
-      height={H}
-      viewBox={`0 0 ${W} ${H}`}
-      style={{ display: 'block' }}
-    >
-      <defs>
-        <pattern
-          id="sankey-deficit-hatch"
-          width="7"
-          height="7"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width="7" height="7" fill="var(--danger-soft)" />
-          <line x1="0" y1="0" x2="0" y2="7" stroke="var(--danger)" strokeWidth="2" />
-        </pattern>
-        <pattern
-          id="sankey-undisclosed-hatch"
-          width="7"
-          height="7"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect width="7" height="7" fill="var(--subtle)" />
-          <line x1="0" y1="0" x2="0" y2="7" stroke="var(--ink-muted)" strokeWidth="1.6" />
-        </pattern>
-      </defs>
-
-      {/* Ribbons */}
-      {ribbons.map(({ lnk, d, dimmedByCarveout }) => {
-        const isHi = hoveredItemId === lnk.id || hoveredItemId === lnk.source || hoveredItemId === lnk.target;
-        return (
-          <path
-            key={lnk.id}
-            data-testid={`s4-sankey-link-${lnk.id}`}
-            d={d}
-            fill={fillForEncoding(lnk.encoding)}
-            opacity={
-              dimmedByCarveout
-                ? 0.14
-                : isHi
-                  ? 0.78
-                  : lnk.secondEncoding.hatched
-                    ? 0.92
-                    : 0.36
-            }
-            stroke={
-              isHi
-                ? 'var(--prussian)'
-                : lnk.encoding === 'deficit_red_hatched_up'
-                  ? 'var(--danger)'
-                  : lnk.encoding === 'undisclosed_hatched_grey'
-                    ? 'var(--ink-muted)'
-                    : 'none'
-            }
-            strokeWidth={isHi ? 1.2 : lnk.secondEncoding.hatched ? 0.8 : 0}
-            style={{ cursor: 'pointer', transition: 'opacity 100ms ease' }}
-            onMouseEnter={() => setHoveredItemId(lnk.id)}
-            onMouseLeave={() => setHoveredItemId(null)}
-            onClick={onDrillToS5}
+    <div ref={containerRef} style={{ width: '100%' }}>
+      <svg
+        data-testid="s4-sankey-svg"
+        width={W}
+        height={H}
+        viewBox={`0 0 ${W} ${H}`}
+        style={{ display: 'block', width: '100%', height: H }}
+      >
+        <defs>
+          <pattern
+            id="sankey-deficit-hatch"
+            width="7"
+            height="7"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
           >
-            <title>{`${prettySankeyNodeName(lnk.source, compiledPack)} → ${prettySankeyNodeName(lnk.target, compiledPack)} · 点击钻取 → 05 规模运转`}</title>
-          </path>
-        );
-      })}
-
-      {/* Node Bars & Crisp Tabular Labels */}
-      {Array.from(nodeBoxes.entries()).map(([nid, box]) => {
-        const isHub = nid in hubPos;
-        const barColor =
-          box.encoding === 'deficit_red_hatched_up'
-            ? 'var(--danger)'
-            : box.encoding === 'profit_green_right'
-              ? 'var(--verdigris)'
-              : box.encoding === 'undisclosed_hatched_grey'
-                ? 'var(--ink-muted)'
-                : isHub
-                  ? 'var(--ink)'
-                  : 'var(--prussian)';
-        const signPrefix =
-          box.encoding === 'deficit_red_hatched_up' || box.encoding === 'cost_slate_right'
-            ? '−'
-            : '+';
-
-        const isNodeHi = hoveredItemId === nid;
-
-        return (
-          <g
-            key={nid}
-            data-testid={`s4-sankey-node-${nid}`}
-            style={{ cursor: 'pointer' }}
-            onMouseEnter={() => setHoveredItemId(nid)}
-            onMouseLeave={() => setHoveredItemId(null)}
-            onClick={onDrillToS5}
+            <rect width="7" height="7" fill="var(--danger-soft)" />
+            <line x1="0" y1="0" x2="0" y2="7" stroke="var(--danger)" strokeWidth="2" />
+          </pattern>
+          <pattern
+            id="sankey-undisclosed-hatch"
+            width="7"
+            height="7"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
           >
-            <title>{`${box.label} (${formatMoneyInScale(box.amount, scale, currency, 2)}) · 点击钻取 → 05 规模运转`}</title>
-            {/* Full node+label hit target so clicking anywhere in the node bar or text bounding box triggers drilldown */}
-            <rect
-              x={box.x - 4}
-              y={isHub ? box.y - 20 : box.y - 4}
-              width={185}
-              height={Math.max(24, box.h + (isHub ? 24 : 8))}
-              fill="rgba(0,0,0,0)"
-            />
-            <rect
-              data-testid={`s4-sankey-bar-${nid}`}
-              x={box.x}
-              y={box.y}
-              width={isHub ? 14 : 11}
-              height={Math.max(4, box.h)}
-              rx={1.5}
-              fill={
-                box.encoding === 'undisclosed_hatched_grey'
-                  ? 'url(#sankey-undisclosed-hatch)'
-                  : barColor
+            <rect width="7" height="7" fill="var(--subtle)" />
+            <line x1="0" y1="0" x2="0" y2="7" stroke="var(--ink-muted)" strokeWidth="1.6" />
+          </pattern>
+        </defs>
+
+        {/* Ribbons */}
+        {ribbons.map(({ lnk, d, dimmedByCarveout }) => {
+          const isHi =
+            hoveredItemId === lnk.id || hoveredItemId === lnk.source || hoveredItemId === lnk.target;
+          return (
+            <path
+              key={lnk.id}
+              data-testid={`s4-sankey-link-${lnk.id}`}
+              d={d}
+              fill={fillForEncoding(lnk.encoding)}
+              opacity={
+                dimmedByCarveout
+                  ? 0.14
+                  : isHi
+                    ? 0.78
+                    : lnk.secondEncoding.hatched
+                      ? 0.92
+                      : 0.36
               }
               stroke={
-                isNodeHi
+                isHi
                   ? 'var(--prussian)'
-                  : box.encoding === 'undisclosed_hatched_grey'
-                    ? 'var(--ink-muted)'
-                    : 'none'
+                  : lnk.encoding === 'deficit_red_hatched_up'
+                    ? 'var(--danger)'
+                    : lnk.encoding === 'undisclosed_hatched_grey'
+                      ? 'var(--ink-muted)'
+                      : 'none'
               }
-              strokeWidth={isNodeHi ? 1.6 : 1}
-            />
-            <text
-              x={box.x < 120 ? box.x + 16 : box.x + 17}
-              y={isHub ? box.y - 6 : box.y + Math.min(13, Math.max(9, box.h * 0.5 + 4))}
-              fill="var(--ink)"
-              fontSize={11}
-              fontWeight={isHub ? 700 : 600}
+              strokeWidth={isHi ? 1.2 : lnk.secondEncoding.hatched ? 0.8 : 0}
+              style={{ cursor: 'pointer', transition: 'opacity 100ms ease' }}
+              onMouseEnter={() => setHoveredItemId(lnk.id)}
+              onMouseLeave={() => setHoveredItemId(null)}
+              onClick={onDrillToS5}
             >
-              {box.label}{' '}
-              <tspan className="tabular-nums-mono" fill={barColor} fontWeight={700}>
-                {isHub ? '' : signPrefix}
-                {formatMoneyInScale(box.amount, scale, currency, 2)}
-              </tspan>
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+              <title>{`${prettySankeyNodeName(lnk.source, compiledPack)} → ${prettySankeyNodeName(lnk.target, compiledPack)} · 点击钻取 → 05 规模运转`}</title>
+            </path>
+          );
+        })}
+
+        {/* Node Bars & Crisp 1:1 CSS Pixel Tabular Labels (Zero Collisions, >= 11.5px!) */}
+        {Array.from(nodeBoxes.entries()).map(([nid, box]) => {
+          const isHub = nid in hubPos;
+          const barW = isHub ? barHubW : barNodeW;
+          const barColor =
+            box.encoding === 'deficit_red_hatched_up'
+              ? 'var(--danger)'
+              : box.encoding === 'profit_green_right'
+                ? 'var(--verdigris)'
+                : box.encoding === 'undisclosed_hatched_grey'
+                  ? 'var(--ink-muted)'
+                  : isHub
+                    ? 'var(--ink)'
+                    : 'var(--prussian)';
+          const isNodeHi = hoveredItemId === nid;
+          const lbl = labelByNid.get(nid)!;
+          const baselineY = lbl.yTop + lbl.fontSize;
+
+          return (
+            <g
+              key={nid}
+              data-testid={`s4-sankey-node-${nid}`}
+              style={{ cursor: 'pointer' }}
+              onMouseEnter={() => setHoveredItemId(nid)}
+              onMouseLeave={() => setHoveredItemId(null)}
+              onClick={onDrillToS5}
+            >
+              <title>{`${box.label} (${formatMoneyInScale(box.amount, scale, currency, 2)}) · 点击钻取 → 05 规模运转`}</title>
+              <rect
+                x={Math.min(box.x - 4, lbl.bboxX0 - 2)}
+                y={Math.min(box.y - 4, lbl.yTop - 2)}
+                width={Math.max(barW + 8, Math.max(box.x + barW, lbl.bboxX1) - Math.min(box.x - 4, lbl.bboxX0 - 2) + 4)}
+                height={Math.max(box.h + 8, Math.max(box.y + box.h, lbl.yTop + lbl.bboxH) - Math.min(box.y - 4, lbl.yTop - 2) + 4)}
+                fill="rgba(0,0,0,0)"
+              />
+              <rect
+                data-testid={`s4-sankey-bar-${nid}`}
+                x={box.x}
+                y={box.y}
+                width={barW}
+                height={Math.max(4, box.h)}
+                rx={1.5}
+                fill={
+                  box.encoding === 'undisclosed_hatched_grey'
+                    ? 'url(#sankey-undisclosed-hatch)'
+                    : barColor
+                }
+                stroke={
+                  isNodeHi
+                    ? 'var(--prussian)'
+                    : box.encoding === 'undisclosed_hatched_grey'
+                      ? 'var(--ink-muted)'
+                      : 'none'
+                }
+                strokeWidth={isNodeHi ? 1.6 : 1}
+              />
+              <text
+                x={lbl.x}
+                y={baselineY}
+                textAnchor={lbl.anchor}
+                fill="var(--ink)"
+                fontSize={lbl.fontSize}
+                fontWeight={isHub ? 700 : 600}
+                style={{
+                  paintOrder: 'stroke',
+                  stroke: 'var(--surface)',
+                  strokeWidth: 3.4,
+                  strokeLinejoin: 'round',
+                }}
+              >
+                {lbl.inlineSingleLine ? (
+                  <>
+                    {lbl.lines[0]}{' '}
+                    <tspan className="tabular-nums-mono" fill={barColor} fontWeight={700}>
+                      {lbl.valText}
+                    </tspan>
+                  </>
+                ) : (
+                  <>
+                    {lbl.lines.map((ln, lnIdx) => (
+                      <tspan key={lnIdx} x={lbl.x} dy={lnIdx === 0 ? 0 : lineGapPx}>
+                        {ln}
+                      </tspan>
+                    ))}
+                    <tspan
+                      x={lbl.x}
+                      dy={lineGapPx}
+                      className="tabular-nums-mono"
+                      fill={barColor}
+                      fontWeight={700}
+                    >
+                      {lbl.valText}
+                    </tspan>
+                  </>
+                )}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 };
 

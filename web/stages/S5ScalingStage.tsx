@@ -1,7 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Crosshair } from 'lucide-react';
 import { scaleLinear } from 'd3-scale';
 import { cellNumericValue } from '../../src/engine/types.js';
+import {
+  CanvasScreenLayout,
+  WORKBENCH_TOP_BAR_PX,
+} from '../../src/stage2/s5Anchors.js';
 import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
 import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
 import { formatFiniteNumber, formatMoneyInScale } from '../lib/formatters.js';
@@ -14,6 +18,39 @@ export const S5ScalingStage: React.FC = () => {
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
   const triggerBlueprintMorphToS6 = useWorkbenchStore((s) => s.triggerBlueprintMorphToS6);
   const prefersReducedMotion = useMediaMotion();
+
+  // Synchronously reset scrollTop to 0 and force fresh top-of-viewport 3D stage layout measurement before morphing (MAJ-5)
+  const handleBelowFoldMorphToS6 = useCallback(
+    (capsuleId: string) => {
+      let measuredLayout: CanvasScreenLayout | undefined;
+      if (typeof document !== 'undefined') {
+        const scrollEl = document.querySelector('[data-testid="center-stage-scroll"]');
+        if (scrollEl) scrollEl.scrollTop = 0;
+        const hostEl = document.querySelector('[data-testid="persistent-3d-stage"]');
+        const r = hostEl?.getBoundingClientRect();
+        if (r && r.width > 0 && r.height > 0) {
+          measuredLayout = {
+            canvasLeftPx: Math.round(r.left),
+            canvasTopPx: WORKBENCH_TOP_BAR_PX,
+            canvasWidthPx: Math.round(r.width),
+            canvasHeightPx: Math.round(r.height),
+          };
+        }
+      }
+      const aspect =
+        measuredLayout && measuredLayout.canvasHeightPx > 0
+          ? measuredLayout.canvasWidthPx / measuredLayout.canvasHeightPx
+          : undefined;
+      triggerBlueprintMorphToS6(capsuleId, {
+        reducedMotion: prefersReducedMotion,
+        viewportAspect: aspect,
+        viewportWidth: measuredLayout?.canvasWidthPx,
+        viewportHeight: measuredLayout?.canvasHeightPx,
+        canvasLayout: measuredLayout,
+      });
+    },
+    [prefersReducedMotion, triggerBlueprintMorphToS6],
+  );
 
   const meta = compiledPack.pack.meta;
   const s5 = compiledPack.pack.scene.s5_scaling_bridge;
@@ -129,11 +166,7 @@ export const S5ScalingStage: React.FC = () => {
                 type="button"
                 className="cmd-btn active"
                 data-testid={`s5-card-drilldown-${hs.target_s6_capsule_id}`}
-                onClick={() =>
-                  triggerBlueprintMorphToS6(hs.target_s6_capsule_id, {
-                    reducedMotion: prefersReducedMotion,
-                  })
-                }
+                onClick={() => handleBelowFoldMorphToS6(hs.target_s6_capsule_id)}
               >
                 <Crosshair size={13} strokeWidth={1.5} />
                 <span>{hs.label}</span>
