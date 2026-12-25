@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
-import { useThree } from '@react-three/fiber';
+import { ThreeEvent, useThree } from '@react-three/fiber';
 import { z } from 'zod';
 import { S3PeerArenaSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
@@ -11,10 +11,16 @@ import {
   buildPropulsionLoupeCad,
   SeamCollector,
 } from '../cad/aerospaceCad.js';
+import { formatFiniteNumber, formatMoneyInScale } from '../../lib/formatters.js';
+import {
+  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  StageDrilldownRequest,
+  StageHoverTelemetry,
+} from '../interactionContract.js';
 
 type S3SceneSpec = z.infer<typeof S3PeerArenaSceneSchema>;
 
-const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const S3_Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 export interface S3PeerArena3DProps {
   readonly spec: S3SceneSpec;
@@ -102,13 +108,14 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
   palette,
   selectedPeerId,
   onSelectPeer,
-  hoveredPeerId = null,
+  hoveredPeerId: externalHoveredPeerId = null,
   onHoverTelemetry,
   onDrilldown,
   shouldSuppressClick,
 }) => {
   const invalidate = useThree((s) => s.invalidate);
-  const [hoveredPeerId, setHoveredPeerId] = useState<string | null>(null);
+  const [localHoveredPeerId, setHoveredPeerId] = useState<string | null>(null);
+  const hoveredPeerId = localHoveredPeerId ?? externalHoveredPeerId;
 
   // Strict 1:1 isotropic metric coordinate system:
   // 0m launch mount datum at y = -5.54; 130m Vernier top at y = +3.88 (clears 2-line top KPI buoys by 44px!)
@@ -266,11 +273,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
       ? palette.primary
       : palette.profit;
 
-  const toWorld = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
-    const v = new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, ROOT_ROT_Y);
-    return [Number(v.x.toFixed(3)), Number((v.y + ROOT_POS_Y).toFixed(3)), Number(v.z.toFixed(3))];
-  };
-
   return (
     <group position={[0, DATUM_Y, 0]}>
       {/* Launch Complex Concrete Datum Apron */}
@@ -366,23 +368,52 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
 
         const capVal = peer.capacity_metric_value.value ?? 0;
         const costVal = peer.unit_price_or_cost_value.value ?? 0;
+        const rocketWorldFocus: readonly [number, number, number] = [
+          Number(x.toFixed(3)),
+          Number((DATUM_Y + topY * 0.46).toFixed(3)),
+          0,
+        ];
 
-        const handleOver = (e: { stopPropagation: () => void }) => {
-          e.stopPropagation();
+        const emitRocketHover = () => {
           setHoveredPeerId(peer.id);
+          onHoverTelemetry?.(buildPeerTelemetry(peer, spec.metric_ruler_unit, rocketWorldFocus));
           if (typeof document !== 'undefined') {
             document.body.style.cursor = 'pointer';
           }
         };
-        const handleOut = () => {
+
+        const clearRocketHover = () => {
           setHoveredPeerId((prev) => (prev === peer.id ? null : prev));
+          onHoverTelemetry?.(null);
           if (typeof document !== 'undefined') {
             document.body.style.cursor = 'auto';
           }
         };
+
+        const fireRocketDrilldown = () => {
+          if (shouldSuppressClick?.()) return;
+          if (onDrilldown) {
+            onDrilldown({
+              sourceLayer: 'S3',
+              targetLayer: 'S4',
+              worldFocusPoint: rocketWorldFocus,
+              entityId: peer.id,
+            });
+          }
+          onSelectPeer(peer.id);
+        };
+
+        const handleOver = (e: { stopPropagation: () => void }) => {
+          e.stopPropagation();
+          emitRocketHover();
+        };
+        const handleOut = (e?: { stopPropagation?: () => void }) => {
+          e?.stopPropagation?.();
+          clearRocketHover();
+        };
         const handleClick = (e: { stopPropagation: () => void }) => {
           e.stopPropagation();
-          onSelectPeer(isSelected ? null : peer.id);
+          fireRocketDrilldown();
         };
 
         return (
@@ -544,9 +575,10 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
             <SceneHtmlAnchor position={[0, -1.04, 0.6]} interactive={true}>
               <button
                 type="button"
-                onMouseEnter={() => setHoveredPeerId(peer.id)}
-                onMouseLeave={() => setHoveredPeerId((prev) => (prev === peer.id ? null : prev))}
-                onClick={() => onSelectPeer(isSelected ? null : peer.id)}
+                data-testid={`s3-pad-card-${peer.id}`}
+                onMouseEnter={emitRocketHover}
+                onMouseLeave={clearRocketHover}
+                onClick={fireRocketDrilldown}
                 style={{
                   width: 81,
                   padding: '3px 2px 3px',
@@ -737,7 +769,7 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              {activePeer?.company_name ?? 'SpaceX'} · 点击任意火箭切换 2.6x 动力舱检视
+              {activePeer?.company_name ?? 'SpaceX'} · 悬停切换 2.6x 动力舱 · 点击钻取 04 公司财务
             </div>
           </div>
         </SceneHtmlAnchor>
@@ -772,6 +804,7 @@ const StoreFormatChessboardScene: React.FC<S3PeerArena3DProps> = ({
     };
   }, [floorGeo, wallBackGeo, counterGeo]);
 
+  // Compute non-overlapping horizontal X offsets proportional to each store's actual frontage width
   const placements = useMemo(() => {
     const gap = 1.15;
     const items = spec.peers.map((peer) => {
@@ -791,7 +824,7 @@ const StoreFormatChessboardScene: React.FC<S3PeerArena3DProps> = ({
   }, [spec.peers]);
 
   const toWorld = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
-    const v = new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, ROOT_ROT_Y);
+    const v = new THREE.Vector3(lx, ly, lz).applyAxisAngle(S3_Y_AXIS, ROOT_ROT_Y);
     return [Number(v.x.toFixed(3)), Number((v.y + ROOT_POS_Y).toFixed(3)), Number(v.z.toFixed(3))];
   };
 
@@ -806,24 +839,26 @@ const StoreFormatChessboardScene: React.FC<S3PeerArena3DProps> = ({
           <group
             key={peer.id}
             position={[cx, 0, 0]}
-            onPointerOver={(e) => {
+            onPointerOver={(e: ThreeEvent<PointerEvent>) => {
               e.stopPropagation();
               onHoverTelemetry?.(buildPeerTelemetry(peer, spec.metric_ruler_unit, worldAnchor));
             }}
-            onPointerOut={(e) => {
+            onPointerOut={(e: ThreeEvent<PointerEvent>) => {
               e.stopPropagation();
               onHoverTelemetry?.(null);
             }}
-            onClick={(e) => {
+            onClick={(e: ThreeEvent<MouseEvent>) => {
               e.stopPropagation();
               if (shouldSuppressClick?.()) return;
+              if (onDrilldown) {
+                onDrilldown({
+                  sourceLayer: 'S3',
+                  targetLayer: 'S4',
+                  worldFocusPoint: worldAnchor,
+                  entityId: peer.id,
+                });
+              }
               onSelectPeer(peer.id);
-              onDrilldown?.({
-                sourceLayer: 'S3',
-                targetLayer: 'S4',
-                worldFocusPoint: worldAnchor,
-                entityId: peer.id,
-              });
             }}
           >
             {/* 1:1 Floor Slab (Hatched crimson for heavy fixed-rent third-space negative example) */}

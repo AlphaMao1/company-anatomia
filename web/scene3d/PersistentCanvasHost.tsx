@@ -843,14 +843,14 @@ export const PersistentCanvasHost: React.FC = () => {
           />
         )}
 
-      {/* Bottom Spatial Drafting Bar: Esc Step-Back + Drag/Click Hint + "视角复位" Turntable Reset Pill */}
+      {/* Bottom Spatial Drafting Bar: Compact Left Esc Step-Back + Right Drag/Click Hint & "视角复位" Pill (zero overlap with S3 launch pad cards!) */}
       {is3DLayer && !morphState.active && (
         <div
           style={{
             position: 'absolute',
-            left: 16,
-            right: 16,
-            bottom: 10,
+            left: 12,
+            right: 12,
+            bottom: 8,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -858,7 +858,7 @@ export const PersistentCanvasHost: React.FC = () => {
             zIndex: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div>
             {activeLayer !== 'S1' && (
               <button
                 type="button"
@@ -867,61 +867,63 @@ export const PersistentCanvasHost: React.FC = () => {
                 onClick={escapeBack}
                 style={{
                   pointerEvents: 'auto',
-                  height: 26,
-                  padding: '0 9px',
-                  fontSize: 11.5,
-                  backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+                  height: 24,
+                  padding: '0 8px',
+                  fontSize: 11,
+                  backgroundColor: 'color-mix(in srgb, var(--surface) 94%, transparent)',
                   backdropFilter: 'blur(4px)',
                 }}
                 title="按 Esc 逐级退回上一空间尺度层"
               >
-                <ArrowLeft size={12} strokeWidth={1.5} />
-                <span>Esc 返回上一层</span>
+                <ArrowLeft size={11.5} strokeWidth={1.6} />
+                <span>Esc 返回</span>
               </button>
             )}
-
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                height: 26,
-                padding: '0 9px',
-                fontSize: 11,
-                fontWeight: 500,
-                color: 'var(--ink-secondary)',
-                backgroundColor: 'color-mix(in srgb, var(--surface) 86%, transparent)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-control)',
-              }}
-            >
-              <Compass size={12} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
-              <span>拖拽旋转检视 · 点击 3D 模型钻取下一层</span>
-            </div>
           </div>
 
-          {turntableRotated && (
-            <button
-              type="button"
-              data-testid="turntable-reset-btn"
-              className="cmd-btn active"
-              onClick={handleResetTurntable}
-              style={{
-                pointerEvents: 'auto',
-                height: 26,
-                padding: '0 10px',
-                fontSize: 11.5,
-                boxShadow: 'var(--shadow-float)',
-              }}
-              title="复位正交工程轴测标准视角"
-            >
-              <RotateCcw size={12} strokeWidth={1.5} />
-              <span>视角复位</span>
-              <span className="tabular-nums-mono" style={{ fontSize: 10.5, opacity: 0.9 }}>
-                {Math.round((turntableAngles.azimuthRad * 180) / Math.PI)}°
-              </span>
-            </button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {turntableRotated ? (
+              <button
+                type="button"
+                data-testid="turntable-reset-btn"
+                className="cmd-btn active"
+                onClick={handleResetTurntable}
+                style={{
+                  pointerEvents: 'auto',
+                  height: 24,
+                  padding: '0 9px',
+                  fontSize: 11,
+                  boxShadow: 'var(--shadow-float)',
+                }}
+                title="复位正交工程轴测标准视角"
+              >
+                <RotateCcw size={11.5} strokeWidth={1.6} />
+                <span>视角复位</span>
+                <span className="tabular-nums-mono" style={{ fontSize: 10, opacity: 0.92 }}>
+                  {Math.round((turntableAngles.azimuthRad * 180) / Math.PI)}°
+                </span>
+              </button>
+            ) : (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  height: 24,
+                  padding: '0 8px',
+                  fontSize: 10.5,
+                  fontWeight: 500,
+                  color: 'var(--ink-secondary)',
+                  backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius-control)',
+                }}
+              >
+                <Compass size={11} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
+                <span>拖拽旋转 · 点击钻取</span>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

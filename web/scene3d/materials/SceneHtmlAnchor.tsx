@@ -76,6 +76,9 @@ export const SceneHtmlAnchor: React.FC<SceneHtmlAnchorProps> = ({
     hostDiv.style.top = '0';
     hostDiv.style.willChange = 'transform';
     hostDiv.style.pointerEvents = interactive ? 'auto' : 'none';
+    if (interactive) {
+      hostDiv.setAttribute('data-overlay-interactive', 'true');
+    }
     portalRoot.appendChild(hostDiv);
 
     domRef.current = hostDiv;
@@ -101,6 +104,11 @@ export const SceneHtmlAnchor: React.FC<SceneHtmlAnchorProps> = ({
   useLayoutEffect(() => {
     if (domRef.current) {
       domRef.current.style.pointerEvents = interactive ? 'auto' : 'none';
+      if (interactive) {
+        domRef.current.setAttribute('data-overlay-interactive', 'true');
+      } else {
+        domRef.current.removeAttribute('data-overlay-interactive');
+      }
     }
     if (reactRootRef.current) {
       reactRootRef.current.render(<>{children}</>);

@@ -15,8 +15,15 @@ import {
   safeMergeCadParts,
   SeamCollector,
 } from '../cad/aerospaceCad.js';
+import {
+  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  StageDrilldownRequest,
+  StageHoverTelemetry,
+} from '../interactionContract.js';
 
 type S1SceneSpec = z.infer<typeof S1MarketSceneSchema>;
+
+const S1_Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 export interface S1MarketSpace3DProps {
   readonly spec: S1SceneSpec;
@@ -28,8 +35,6 @@ export interface S1MarketSpace3DProps {
   readonly onDrilldown?: (request: StageDrilldownRequest) => void;
   readonly shouldSuppressClick?: () => boolean;
 }
-
-const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   spec,
@@ -44,11 +49,11 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   const rootRef = useRef<THREE.Group | null>(null);
   const shouldSpinRoot =
     animateIdle &&
+    !hoveredId &&
     Boolean(spec.template_params.continuous_idle_rotation) &&
     spec.template_id !== 'orbital_globe_shells_3d' &&
     spec.template_id !== 'city_tier_density_terrain_3d';
 
-  // Pause idle rotation while user is actively inspecting/hovering a 3D sub-assembly
   useFrame((_, delta) => {
     if (!shouldSpinRoot || !rootRef.current) {
       return;
@@ -57,7 +62,11 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   });
 
   const fireDrill = useCallback(
-    (e: ThreeEvent<MouseEvent>, entityId: string, fallbackFocus?: readonly [number, number, number]) => {
+    (
+      e: ThreeEvent<MouseEvent>,
+      entityId: string,
+      fallbackFocus?: readonly [number, number, number],
+    ) => {
       e.stopPropagation();
       if (shouldSuppressClick?.()) return;
       const focus: readonly [number, number, number] = fallbackFocus ?? [
@@ -78,9 +87,15 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   if (spec.template_id === 'orbital_globe_shells_3d') {
     return (
       <OrbitalGlobeShellsScene
+        spec={spec}
         bindings={bindings}
         palette={palette}
-        animateIdle={animateIdle && Boolean(spec.template_params.continuous_idle_rotation)}
+        animateIdle={
+          animateIdle && !hoveredId && Boolean(spec.template_params.continuous_idle_rotation)
+        }
+        hoveredId={hoveredId}
+        onHoverTelemetry={onHoverTelemetry}
+        onFireDrill={fireDrill}
       />
     );
   }
@@ -95,7 +110,6 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
           hoveredId={hoveredId}
           onHoverTelemetry={onHoverTelemetry}
           onFireDrill={fireDrill}
-          getRootRotationY={() => rootRef.current?.rotation.y ?? -0.58}
         />
       </group>
     );
@@ -124,7 +138,22 @@ const OrbitalGlobeShellsScene: React.FC<{
   readonly bindings: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
   readonly animateIdle: boolean;
-}> = ({ bindings, palette, animateIdle }) => {
+  readonly hoveredId: string | null;
+  readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
+  readonly onFireDrill: (
+    e: ThreeEvent<MouseEvent>,
+    entityId: string,
+    fallbackFocus?: readonly [number, number, number],
+  ) => void;
+}> = ({
+  spec,
+  bindings,
+  palette,
+  animateIdle,
+  hoveredId,
+  onHoverTelemetry,
+  onFireDrill,
+}) => {
   const satCountRaw = bindings.leo_satellite_cloud_density ?? 9500;
   const subsM = bindings.subscriber_beam_coverage_m ?? 13.6;
 
@@ -435,6 +464,60 @@ const OrbitalGlobeShellsScene: React.FC<{
 
   const steelBusTint = palette.id === 'studio' ? '#CFD9E5' : '#D5CCB9';
   const darkArrayTint = palette.id === 'studio' ? '#1E293B' : '#2C261E';
+  const isEarthHi = hoveredId === 's1_earth_core';
+  const isConstellationHi = hoveredId === 's1_leo_constellation';
+  const isHeroHi = hoveredId === 's1_starlink_v3_hero';
+
+  const emitEarthHover = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    onHoverTelemetry?.({
+      id: 's1_earth_core',
+      title: '全球轨道覆盖边界与 9 大洲际信关站',
+      subtitle: spec.five_axis_boundary.geography,
+      metricText: `在轨 ${Math.round(satCountRaw).toLocaleString()} 颗星 · 覆盖 ${subsM.toFixed(2)}M 活跃户`,
+      badgeText: 'SAM/SOM 五轴边界',
+      targetLayer: 'S2',
+      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      worldFocusPoint: [GLOBE_CENTER[0], GLOBE_CENTER[1] + 0.35, GLOBE_CENTER[2]],
+    });
+  };
+
+  const emitConstellationHover = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    onHoverTelemetry?.({
+      id: 's1_leo_constellation',
+      title: 'Walker-Delta 340 / 550 km 双壳层星座',
+      subtitle: spec.template_params.primary_scale_label,
+      metricText: `${Math.round(satCountRaw).toLocaleString()} 颗在轨活跃星 · OISL 星间硅光激光组网`,
+      badgeText: '53° / 43° 轨道倾角',
+      targetLayer: 'S2',
+      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      worldFocusPoint: [
+        Number(e.point.x.toFixed(3)),
+        Number(e.point.y.toFixed(3)),
+        Number(e.point.z.toFixed(3)),
+      ],
+    });
+  };
+
+  const emitHeroHover = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    onHoverTelemetry?.({
+      id: 's1_starlink_v3_hero',
+      title: 'Starlink V3 旗舰卫星总成 (1:25 机械剖视)',
+      subtitle: '双翼卷展 ROSA 太阳翼 + 1 Tbps 相控阵 + 4× OISL 激光 + D2C',
+      metricText: `整星 ~2,000 kg · 支撑 ${subsM.toFixed(2)} 百万有效活跃户`,
+      badgeText: '1:25 HERO',
+      targetLayer: 'S2',
+      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      worldFocusPoint: [HERO_CENTER[0] + 0.14, HERO_CENTER[1] + 0.22, HERO_CENTER[2]],
+    });
+  };
+
+  const clearS1Hover = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    onHoverTelemetry?.(null);
+  };
 
   return (
     <group>
@@ -455,10 +538,19 @@ const OrbitalGlobeShellsScene: React.FC<{
               geometry={sphereGeo}
               fillHex={palette.subtleBg}
               map={earthTex}
-              outlineHex={palette.outlineInk}
+              outlineHex={isEarthHi ? palette.primary : palette.outlineInk}
               creaseHex={palette.gridLine}
               creases={false}
-              outlineThicknessPx={1.45}
+              outlineThicknessPx={isEarthHi ? 2.0 : 1.45}
+              onPointerOver={emitEarthHover}
+              onPointerOut={clearS1Hover}
+              onClick={(e) =>
+                onFireDrill(e, 's1_earth_core', [
+                  GLOBE_CENTER[0],
+                  GLOBE_CENTER[1] + 0.35,
+                  GLOBE_CENTER[2],
+                ])
+              }
             />
             <DraftingMesh
               geometry={gatewayStationsGeo}
@@ -468,6 +560,15 @@ const OrbitalGlobeShellsScene: React.FC<{
               creaseHex={palette.outlineInk}
               outlineThicknessPx={1.0}
               creases={false}
+              onPointerOver={emitEarthHover}
+              onPointerOut={clearS1Hover}
+              onClick={(e) =>
+                onFireDrill(e, 's1_earth_core', [
+                  GLOBE_CENTER[0],
+                  GLOBE_CENTER[1] + 0.35,
+                  GLOBE_CENTER[2],
+                ])
+              }
             />
           </group>
         </group>
@@ -496,6 +597,9 @@ const OrbitalGlobeShellsScene: React.FC<{
             args={[orbitSatCad.busGeo, undefined, 140]}
             material={satBusMat}
             frustumCulled={false}
+            onPointerOver={emitConstellationHover}
+            onPointerOut={clearS1Hover}
+            onClick={(e) => onFireDrill(e, 's1_leo_constellation')}
           />
           {/* Articulated Broadside Starlink V3 Pass 2: Deployed Twin Cobalt Solar Wings */}
           <instancedMesh
@@ -503,14 +607,25 @@ const OrbitalGlobeShellsScene: React.FC<{
             args={[orbitSatCad.wingsGeo, undefined, 140]}
             material={satWingsMat}
             frustumCulled={false}
+            onPointerOver={emitConstellationHover}
+            onPointerOut={clearS1Hover}
+            onClick={(e) => onFireDrill(e, 's1_leo_constellation')}
           />
 
           {beams.map((bm, bi) => (
-            <mesh key={bi} geometry={beamConeGeo} position={bm.pos} rotation={bm.rot}>
+            <mesh
+              key={bi}
+              geometry={beamConeGeo}
+              position={bm.pos}
+              rotation={bm.rot}
+              onPointerOver={emitConstellationHover}
+              onPointerOut={clearS1Hover}
+              onClick={(e) => onFireDrill(e, 's1_leo_constellation')}
+            >
               <meshBasicMaterial
                 color={palette.profit}
                 transparent
-                opacity={0.16}
+                opacity={isConstellationHi ? 0.3 : 0.16}
                 side={THREE.DoubleSide}
                 depthWrite={false}
               />
@@ -518,8 +633,8 @@ const OrbitalGlobeShellsScene: React.FC<{
           ))}
         </group>
 
-        {/* Razor-Sharp Native DOM Walker-Delta Orbital Shell Caption */}
-        <SceneHtmlAnchor position={[0, -4.35, 1.0]}>
+        {/* Razor-Sharp Native DOM Walker-Delta Orbital Shell Caption (clears bottom drafting bar) */}
+        <SceneHtmlAnchor position={[0, -4.02, 1.0]}>
           <div
             className="tabular-nums-mono"
             style={{
@@ -575,15 +690,24 @@ const OrbitalGlobeShellsScene: React.FC<{
           scale={1.12}
           rotation={[0.52, -0.64, -0.22]}
           position={[0.14, 0.22, 0]}
+          onPointerOver={emitHeroHover}
+          onPointerOut={clearS1Hover}
+          onClick={(e) =>
+            onFireDrill(e, 's1_starlink_v3_hero', [
+              HERO_CENTER[0] + 0.14,
+              HERO_CENTER[1] + 0.22,
+              HERO_CENTER[2],
+            ])
+          }
         >
           {/* 1. Billet-Milled Flat Chassis Bus, Dorsal Argon Tanks & Hall Ion Thruster */}
           <DraftingMesh
             geometry={heroSatCad.chassisMetallicGeo}
             fillHex={steelBusTint}
             finish="machined_steel"
-            outlineHex={palette.outlineInk}
+            outlineHex={isHeroHi ? palette.primary : palette.outlineInk}
             creaseHex={palette.creaseInk}
-            outlineThicknessPx={1.35}
+            outlineThicknessPx={isHeroHi ? 1.85 : 1.35}
           />
 
           {/* 2. Dual Ku/Ka Phased-Array Panels + Cantilevered D2C LTE Array + 4 OISL Laser Turrets */}
@@ -591,9 +715,9 @@ const OrbitalGlobeShellsScene: React.FC<{
             geometry={heroSatCad.phasedArrayAndOpticsGeo}
             fillHex={darkArrayTint}
             finish="carbon_tps"
-            outlineHex={palette.outlineInk}
+            outlineHex={isHeroHi ? palette.primary : palette.outlineInk}
             creaseHex={palette.borderStrong}
-            outlineThicknessPx={1.25}
+            outlineThicknessPx={isHeroHi ? 1.75 : 1.25}
           />
 
           {/* 3. Towering Deployed Twin Roll-Out Solar Array (ROSA) Photovoltaic Wings */}
@@ -601,9 +725,9 @@ const OrbitalGlobeShellsScene: React.FC<{
             geometry={heroSatCad.solarWingBlanketGeo}
             fillHex={palette.primary}
             finish="anodized"
-            outlineHex={palette.outlineInk}
+            outlineHex={isHeroHi ? palette.warning : palette.outlineInk}
             creaseHex={palette.primarySoft}
-            outlineThicknessPx={1.3}
+            outlineThicknessPx={isHeroHi ? 1.85 : 1.3}
           />
 
           {/* 4. Fine V-Yoke Deployment Hinge Trusses & Mast Booms (outline:false per A-12) */}
@@ -764,16 +888,7 @@ const CityTierDensityTerrainScene: React.FC<{
     entityId: string,
     fallbackFocus?: readonly [number, number, number],
   ) => void;
-  readonly getRootRotationY: () => number;
-}> = ({
-  spec,
-  bindings,
-  palette,
-  hoveredId,
-  onHoverTelemetry,
-  onFireDrill,
-  getRootRotationY,
-}) => {
+}> = ({ spec, bindings, palette, hoveredId, onHoverTelemetry, onFireDrill }) => {
   const tier12 = bindings.tier12_store_pillars ?? 25019;
   const tier3 = bindings.tier3_township_store_pillars ?? 34590;
   const overseas = bindings.overseas_store_pillars ?? 4378;
@@ -820,7 +935,7 @@ const CityTierDensityTerrainScene: React.FC<{
 
   const cols = 6;
   const rows = 11;
-  const cellsPerZone = cols * rows;
+  const totalCells = cols * rows;
 
   useEffect(() => {
     const mesh = instRef.current;
@@ -831,11 +946,7 @@ const CityTierDensityTerrainScene: React.FC<{
 
     zones.forEach((zone, zi) => {
       const fillRatio = Math.min(1.15, Math.max(0.05, zone.activeStores / zone.ceiling));
-      const litCells = Math.max(
-        2,
-        Math.min(cellsPerZone, Math.round(cellsPerZone * Math.min(1, fillRatio))),
-      );
-      const isZoneHi = hoveredId === zone.id;
+      const litCells = Math.max(2, Math.min(totalCells, Math.round(totalCells * Math.min(1, fillRatio))));
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -849,12 +960,12 @@ const CityTierDensityTerrainScene: React.FC<{
           const px = zone.xCenter - 1.25 + c * 0.5;
           const pz = -3.0 + r * 0.6;
           dummy.position.set(px, 0.3 + h / 2, pz);
-          dummy.scale.set(isZoneHi ? 1.08 : 1, h, isZoneHi ? 1.08 : 1);
+          dummy.scale.set(1, h, 1);
           dummy.updateMatrix();
           mesh.setMatrixAt(idx, dummy.matrix);
 
           if (!isLit) {
-            color.set(isZoneHi ? palette.primarySoft : palette.border);
+            color.set(palette.border);
           } else if (zi === 1) {
             color.set(palette.primary);
           } else if (zi === 2) {
@@ -871,7 +982,7 @@ const CityTierDensityTerrainScene: React.FC<{
     mesh.count = idx;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [zones, palette, hoveredId, cellsPerZone]);
+  }, [zones, palette, totalCells]);
 
   useEffect(() => {
     return () => {
@@ -882,97 +993,85 @@ const CityTierDensityTerrainScene: React.FC<{
     };
   }, [baseSlabGeo, zonePlateGeo, ceilingFrameGeo, pillarGeo]);
 
-  const toWorldPoint = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
-    const v = new THREE.Vector3(lx, ly - 1.2, lz).applyAxisAngle(Y_AXIS, getRootRotationY());
+  const toWorld = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
+    const v = new THREE.Vector3(lx, ly - 1.2, lz).applyAxisAngle(S1_Y_AXIS, -0.58);
     return [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))];
   };
 
-  const emitZoneHover = (zoneIdx: number, e: ThreeEvent<PointerEvent>) => {
+  const emitZoneHover = (zIdx: number, e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    const z = zones[Math.max(0, Math.min(zones.length - 1, zoneIdx))]!;
-    const penPct = ((z.activeStores / z.ceiling) * 100).toFixed(1);
+    const z = zones[Math.max(0, Math.min(zones.length - 1, zIdx))]!;
     onHoverTelemetry?.({
       id: z.id,
       title: z.title,
       subtitle: z.subtitle,
-      metricText: `在营 ${Math.round(z.activeStores).toLocaleString()} 家 / 容量上限 ${z.ceiling.toLocaleString()} 家`,
-      badgeText: `渗透率 ${penPct}%`,
+      metricText: `在营 ${Math.round(z.activeStores).toLocaleString()} 家 / 上限 ${z.ceiling.toLocaleString()} 家`,
+      badgeText: `渗透率 ${((z.activeStores / z.ceiling) * 100).toFixed(1)}%`,
       targetLayer: 'S2',
       drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
-      worldFocusPoint: toWorldPoint(z.xCenter, 1.45, 0),
+      worldFocusPoint: toWorld(z.xCenter, 1.45, 0),
     });
   };
-
-  const totalStores = Math.round(tier12 + tier3 + overseas);
-  const totalCeiling = zones.reduce((s, z) => s + z.ceiling, 0);
-  const isBaseHi = hoveredId === 's1_terrain_base';
 
   return (
     <group position={[0, -1.2, 0]}>
       <DraftingMesh
         geometry={baseSlabGeo}
         position={[0, 0, 0]}
-        fillHex={isBaseHi ? palette.primarySoft : palette.surfaceBg}
-        outlineHex={isBaseHi ? palette.primary : palette.outlineInk}
+        fillHex={palette.surfaceBg}
+        outlineHex={palette.outlineInk}
         creaseHex={palette.creaseInk}
-        outlineThicknessPx={isBaseHi ? 1.85 : 1.25}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          onHoverTelemetry?.({
-            id: 's1_terrain_base',
-            title: '全球五级城市与海外容量底盘',
-            subtitle: spec.template_params.primary_scale_label,
-            metricText: `全球合计 ${totalStores.toLocaleString()} 家 / SAM 上限 ${totalCeiling.toLocaleString()} 家`,
-            badgeText: `总渗透 ${((totalStores / totalCeiling) * 100).toFixed(1)}%`,
-            targetLayer: 'S2',
-            drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
-            worldFocusPoint: toWorldPoint(0, 0.8, 0),
-          });
-        }}
+        onPointerOver={(e) => emitZoneHover(1, e)}
         onPointerOut={(e) => {
           e.stopPropagation();
           onHoverTelemetry?.(null);
         }}
-        onClick={(e) => onFireDrill(e, 's1_terrain_base', toWorldPoint(0, 0.8, 0))}
+        onClick={(e) => onFireDrill(e, 's1_terrain_base', toWorld(0, 0.8, 0))}
       />
 
-      {zones.map((z) => (
-        <React.Fragment key={z.id}>
-          <DraftingMesh
-            geometry={zonePlateGeo}
-            position={[z.xCenter, 0.24, 0]}
-            fillHex={palette.subtleBg}
-            outlineHex={palette.outlineInk}
-            creaseHex={palette.gridLine}
-          />
-          <DraftingMesh
-            geometry={ceilingFrameGeo}
-            position={[z.xCenter, 0.36 + z.maxH / 2, 0]}
-            scale={[1, z.maxH / 4.2, 1]}
-            fillHex={palette.surfaceBg}
-            outlineHex={palette.gridLine}
-            creaseHex={palette.gridLine}
-            outline={false}
-            opacity={0.08}
-          />
-        </React.Fragment>
-      ))}
+      {zones.map((z, zi) => {
+        const isHi = hoveredId === z.id;
+        return (
+          <React.Fragment key={z.id}>
+            <DraftingMesh
+              geometry={zonePlateGeo}
+              position={[z.xCenter, 0.24, 0]}
+              fillHex={isHi ? palette.primarySoft : palette.subtleBg}
+              outlineHex={isHi ? palette.primary : palette.outlineInk}
+              creaseHex={palette.gridLine}
+              outlineThicknessPx={isHi ? 1.85 : 1.25}
+              onPointerOver={(e) => emitZoneHover(zi, e)}
+              onPointerOut={(e) => {
+                e.stopPropagation();
+                onHoverTelemetry?.(null);
+              }}
+              onClick={(e) => onFireDrill(e, z.id, toWorld(z.xCenter, 1.45, 0))}
+            />
+            <DraftingMesh
+              geometry={ceilingFrameGeo}
+              position={[z.xCenter, 0.36 + z.maxH / 2, 0]}
+              scale={[1, z.maxH / 4.2, 1]}
+              fillHex={palette.surfaceBg}
+              outlineHex={palette.gridLine}
+              creaseHex={palette.gridLine}
+              outline={false}
+              opacity={0.08}
+              onPointerOver={(e) => emitZoneHover(zi, e)}
+              onPointerOut={(e) => {
+                e.stopPropagation();
+                onHoverTelemetry?.(null);
+              }}
+              onClick={(e) => onFireDrill(e, z.id, toWorld(z.xCenter, 1.45, 0))}
+            />
+          </React.Fragment>
+        );
+      })}
 
       <instancedMesh
         ref={instRef}
         args={[pillarGeo, undefined, 240]}
         frustumCulled={false}
-        onPointerOver={(e) => {
-          const zIdx = Math.floor((e.instanceId ?? 0) / cellsPerZone);
-          emitZoneHover(zIdx, e);
-        }}
-        onPointerMove={(e) => {
-          const zIdx = Math.floor((e.instanceId ?? 0) / cellsPerZone);
-          const targetId = zones[Math.max(0, Math.min(zones.length - 1, zIdx))]?.id;
-          if (targetId && targetId !== hoveredId) {
-            emitZoneHover(zIdx, e);
-          }
-        }}
+        onPointerOver={(e) => emitZoneHover(Math.floor((e.instanceId ?? 0) / totalCells), e)}
         onPointerOut={(e) => {
           e.stopPropagation();
           onHoverTelemetry?.(null);
@@ -980,10 +1079,9 @@ const CityTierDensityTerrainScene: React.FC<{
         onClick={(e) => {
           const zIdx = Math.max(
             0,
-            Math.min(zones.length - 1, Math.floor((e.instanceId ?? 0) / cellsPerZone)),
+            Math.min(zones.length - 1, Math.floor((e.instanceId ?? 0) / totalCells)),
           );
-          const z = zones[zIdx]!;
-          onFireDrill(e, z.id, toWorldPoint(z.xCenter, 1.45, 0));
+          onFireDrill(e, zones[zIdx]!.id, toWorld(zones[zIdx]!.xCenter, 1.45, 0));
         }}
       >
         <meshLambertMaterial />
@@ -1041,12 +1139,11 @@ const ComputeGridTopologyScene: React.FC<{
             fillHex={isHi ? palette.warning : idx === 4 ? palette.primary : palette.subtleBg}
             outlineHex={palette.outlineInk}
             creaseHex={palette.creaseInk}
-            outlineThicknessPx={isHi ? 1.9 : 1.25}
             onPointerOver={(e) => {
               e.stopPropagation();
               onHoverTelemetry?.({
                 id: podId,
-                title: `算力拓扑集群节点 #${idx + 1}`,
+                title: `算力拓扑节点 #${idx + 1}`,
                 subtitle: spec.template_params.primary_scale_label,
                 metricText: spec.five_axis_boundary.unit_basis,
                 targetLayer: 'S2',

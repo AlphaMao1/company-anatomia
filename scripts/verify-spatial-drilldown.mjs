@@ -522,7 +522,35 @@ async function main() {
       logs.push(`  [${slug}] S2 -> S3 3D Cutaway Complex Click Drilldown PASS`);
       await sleep(180);
 
-      // 4. Hover S3 3D Rocket / Store (capture 1440x900 full-window screenshot if requested!) -> Click -> S4 (with frozen strip!)
+      // 4. Hover S3 3D Rocket / Store (verify SpaceX S3 hover updates 2.6x Loupe + capture 1440x900 screenshot!) -> Click -> S4 (with frozen strip!)
+      if (slug === 'spacex-spcx') {
+        const vulcanPad = await cdp.eval(`(() => {
+          const btn = document.querySelector('[data-testid="s3-pad-card-peer_vulcan"]');
+          if (!btn) return null;
+          const r = btn.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        })()`);
+        if (vulcanPad) {
+          await cdp.moveMouse(vulcanPad.x, vulcanPad.y);
+          await sleep(110);
+          const loupeSwitched = await cdp.eval(`(() => {
+            const portal = document.querySelector('div[data-scene3d-portal-root="true"]');
+            const txt = portal ? portal.innerText : '';
+            const card = document.querySelector('[data-testid="hover-telemetry-card"]');
+            return {
+              hasVulcanLoupe: /VULCAN|BE-4|GEM-63/i.test(txt),
+              hoveredId: card?.getAttribute('data-hovered-entity-id') || '',
+              layer: window.__anatomia.getState().activeLayer,
+            };
+          })()`);
+          if (!loupeSwitched.hasVulcanLoupe || loupeSwitched.hoveredId !== 'peer_vulcan' || loupeSwitched.layer !== 'S3') {
+            failures.push(`[spacex-spcx] S3 hover loupe switch failed: ${JSON.stringify(loupeSwitched)}`);
+          } else {
+            logs.push(`  [spacex-spcx] S3 Hover Switches 2.6x Propulsion Loupe + Telemetry Card PASS (peer_vulcan)`);
+          }
+        }
+      }
+
       const s3Hit = await findLive3DCanvasHitPoint(cdp);
       if (!s3Hit) {
         failures.push(`[${slug}] S3: failed to raycast-hit any 3D rocket/store on <canvas>`);
