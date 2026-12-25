@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "build:test": "tsc -p tsconfig.test.json",
     "test": "node scripts/run-tests.mjs",
-    "gate:stage1": "node scripts/run-stage1-gate.mjs"
+    "gate:stage1": "node scripts/run-stage1-gate.mjs",
+    "gate:browser": "node scripts/run-browser-gates.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

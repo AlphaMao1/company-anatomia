@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three';
 import { Canvas, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { OrthographicCamera, PerformanceMonitor } from '@react-three/drei';
-import { ArrowLeft, ArrowUpRight, Compass, Crosshair, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Crosshair, RotateCcw } from 'lucide-react';
 import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
 import { THEME_PALETTES } from '../lib/colorTokens.js';
 import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
@@ -123,7 +123,17 @@ export const PersistentCanvasHost: React.FC = () => {
     setHoverTelemetry(null);
     setHoveredEntityId(null);
     setHoveredHotspotId(null);
+    if (activeLayer !== 'S2') {
+      setS2Callouts([]);
+    }
   }, [activeLayer, companySlug]);
+
+  // Clear company-specific projected 2D overlays immediately on company switch so stale SpaceX/Mixue cards never flash for 1 frame
+  useEffect(() => {
+    setS2Callouts([]);
+    setS5Hotspots([]);
+    setSelectedPeerId(null);
+  }, [companySlug]);
 
   useEffect(() => {
     return () => {
@@ -750,82 +760,73 @@ export const PersistentCanvasHost: React.FC = () => {
         />
       )}
 
-      {/* S5 Interactive Drilldown Aiming Reticles (瞄准框 -> 450ms Blueprint Morph into S6, collision-resolved) */}
+      {/* S5 Interactive Drilldown Aiming Reticles (瞄准框 -> 450ms Blueprint Morph into S6, synced 1:1 with S5ScalingPool3D 1px stems) */}
       {activeLayer === 'S5' && !morphState.active && (
         <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 11 }}>
-          {(() => {
-            const placedPills: Array<{ x: number; y: number }> = [];
-            return s5Hotspots.map((hs, hsIdx) => {
-              const x = Math.max(48, Math.min(hostSize.w - 220, hs.uv[0] * hostSize.w));
-              let y = Math.max(84, Math.min(hostSize.h - 56, hs.uv[1] * hostSize.h));
-              for (const prev of placedPills) {
-                if (Math.abs(x - prev.x) < 225 && Math.abs(y - prev.y) < 32) {
-                  y = Math.min(hostSize.h - 52, prev.y + 34);
-                }
-              }
-              placedPills.push({ x, y });
-              const isHi = hoveredHotspotId === hs.hotspotId;
-              return (
-                <button
-                  key={hs.hotspotId}
-                  type="button"
-                  data-testid={`s5-drilldown-${hs.hotspotId}`}
-                  onMouseEnter={() => {
-                    setHoveredHotspotId(hs.hotspotId);
-                    const specHs =
-                      compiledPack.pack.scene.s5_scaling_bridge.drilldown_hotspots[hsIdx];
-                    const worldP = specHs
-                      ? getS5HotspotWorldAnchor(
-                          specHs.anchor_part_id,
-                          hsIdx,
-                          compiledPack.pack.scene.s5_scaling_bridge.drilldown_hotspots.length,
-                        )
-                      : ([0, 0.8, 0] as const);
-                    setHoverTelemetry({
-                      id: hs.hotspotId,
-                      title: hs.label,
-                      subtitle: '单点爆炸剖面配准热区',
-                      metricText: '反向配准误差 < 0.5px · 0ms 预缓存切入',
-                      badgeText: '450ms Blueprint Morph',
-                      targetLayer: 'S6',
-                      targetCapsuleId: hs.targetCapsuleId,
-                      drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S5} (${hs.label})`,
-                      worldFocusPoint: worldP,
-                    });
-                  }}
-                  onMouseLeave={() => {
-                    setHoveredHotspotId(null);
-                    setHoverTelemetry(null);
-                  }}
-                  onClick={() => handleTriggerDrilldown(hs.targetCapsuleId)}
-                  style={{
-                    position: 'absolute',
-                    left: x,
-                    top: y,
-                    transform: 'translate(-14px, -14px)',
-                    pointerEvents: 'auto',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '4px 9px',
-                    backgroundColor: isHi
-                      ? 'var(--prussian)'
-                      : 'color-mix(in srgb, var(--surface) 92%, transparent)',
-                    color: isHi ? '#FFFFFF' : 'var(--ink)',
-                    border: `1px solid ${isHi ? 'var(--prussian)' : 'var(--border-strong)'}`,
-                    borderRadius: 'var(--radius-control)',
-                    boxShadow: isHi ? 'var(--shadow-float)' : 'none',
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Crosshair size={13} strokeWidth={1.5} />
-                  <span>{hs.label}</span>
-                </button>
-              );
-            });
-          })()}
+          {s5Hotspots.map((hs, hsIdx) => {
+            const x = Math.max(48, Math.min(hostSize.w - 190, hs.uv[0] * hostSize.w));
+            const y = Math.max(82, Math.min(hostSize.h - 48, hs.uv[1] * hostSize.h));
+            const isHi = hoveredHotspotId === hs.hotspotId;
+            return (
+              <button
+                key={hs.hotspotId}
+                type="button"
+                data-testid={`s5-drilldown-${hs.hotspotId}`}
+                onMouseEnter={() => {
+                  setHoveredHotspotId(hs.hotspotId);
+                  const specHs =
+                    compiledPack.pack.scene.s5_scaling_bridge.drilldown_hotspots[hsIdx];
+                  const worldP = specHs
+                    ? getS5HotspotWorldAnchor(
+                        specHs.anchor_part_id,
+                        hsIdx,
+                        compiledPack.pack.scene.s5_scaling_bridge.drilldown_hotspots.length,
+                      )
+                    : ([0, 0.8, 0] as const);
+                  setHoverTelemetry({
+                    id: hs.hotspotId,
+                    title: hs.label,
+                    subtitle: '单点爆炸剖面配准热区',
+                    metricText: '反向配准误差 < 0.5px · 0ms 预缓存切入',
+                    badgeText: '450ms Blueprint Morph',
+                    targetLayer: 'S6',
+                    targetCapsuleId: hs.targetCapsuleId,
+                    drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S5} (${hs.label})`,
+                    worldFocusPoint: worldP,
+                  });
+                }}
+                onMouseLeave={() => {
+                  setHoveredHotspotId(null);
+                  setHoverTelemetry(null);
+                }}
+                onClick={() => handleTriggerDrilldown(hs.targetCapsuleId)}
+                style={{
+                  position: 'absolute',
+                  left: x,
+                  top: y,
+                  transform: 'translate(-14px, -14px)',
+                  pointerEvents: 'auto',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '4px 9px',
+                  backgroundColor: isHi
+                    ? 'var(--prussian)'
+                    : 'color-mix(in srgb, var(--surface) 92%, transparent)',
+                  color: isHi ? '#FFFFFF' : 'var(--ink)',
+                  border: `1px solid ${isHi ? 'var(--prussian)' : 'var(--border-strong)'}`,
+                  borderRadius: 'var(--radius-control)',
+                  boxShadow: isHi ? 'var(--shadow-float)' : 'none',
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <Crosshair size={13} strokeWidth={1.5} />
+                <span>{hs.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -843,87 +844,37 @@ export const PersistentCanvasHost: React.FC = () => {
           />
         )}
 
-      {/* Bottom Spatial Drafting Bar: Compact Left Esc Step-Back + Right Drag/Click Hint & "视角复位" Pill (zero overlap with S3 launch pad cards!) */}
-      {is3DLayer && !morphState.active && (
+      {/* Turntable "视角复位" Pill (mounts ONLY when rotated so zero idle overlay collision on 3D canvas!) */}
+      {is3DLayer && !morphState.active && turntableRotated && (
         <div
           style={{
             position: 'absolute',
-            left: 12,
-            right: 12,
-            bottom: 8,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            right: 14,
+            top: 86,
             pointerEvents: 'none',
-            zIndex: 16,
+            zIndex: 19,
           }}
         >
-          <div>
-            {activeLayer !== 'S1' && (
-              <button
-                type="button"
-                data-testid="hero-esc-back-btn"
-                className="cmd-btn"
-                onClick={escapeBack}
-                style={{
-                  pointerEvents: 'auto',
-                  height: 24,
-                  padding: '0 8px',
-                  fontSize: 11,
-                  backgroundColor: 'color-mix(in srgb, var(--surface) 94%, transparent)',
-                  backdropFilter: 'blur(4px)',
-                }}
-                title="按 Esc 逐级退回上一空间尺度层"
-              >
-                <ArrowLeft size={11.5} strokeWidth={1.6} />
-                <span>Esc 返回</span>
-              </button>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {turntableRotated ? (
-              <button
-                type="button"
-                data-testid="turntable-reset-btn"
-                className="cmd-btn active"
-                onClick={handleResetTurntable}
-                style={{
-                  pointerEvents: 'auto',
-                  height: 24,
-                  padding: '0 9px',
-                  fontSize: 11,
-                  boxShadow: 'var(--shadow-float)',
-                }}
-                title="复位正交工程轴测标准视角"
-              >
-                <RotateCcw size={11.5} strokeWidth={1.6} />
-                <span>视角复位</span>
-                <span className="tabular-nums-mono" style={{ fontSize: 10, opacity: 0.92 }}>
-                  {Math.round((turntableAngles.azimuthRad * 180) / Math.PI)}°
-                </span>
-              </button>
-            ) : (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  height: 24,
-                  padding: '0 8px',
-                  fontSize: 10.5,
-                  fontWeight: 500,
-                  color: 'var(--ink-secondary)',
-                  backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius-control)',
-                }}
-              >
-                <Compass size={11} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
-                <span>拖拽旋转 · 点击钻取</span>
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            data-testid="turntable-reset-btn"
+            className="cmd-btn active"
+            onClick={handleResetTurntable}
+            style={{
+              pointerEvents: 'auto',
+              height: 26,
+              padding: '0 10px',
+              fontSize: 11.5,
+              boxShadow: 'var(--shadow-float)',
+            }}
+            title="复位正交工程轴测标准视角"
+          >
+            <RotateCcw size={12} strokeWidth={1.6} />
+            <span>视角复位</span>
+            <span className="tabular-nums-mono" style={{ fontSize: 10.5, opacity: 0.92 }}>
+              {Math.round((turntableAngles.azimuthRad * 180) / Math.PI)}°
+            </span>
+          </button>
         </div>
       )}
 

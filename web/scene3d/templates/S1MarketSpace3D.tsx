@@ -103,13 +103,14 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   if (spec.template_id === 'city_tier_density_terrain_3d') {
     return (
       <group ref={rootRef} rotation={[0, -0.58, 0]}>
-        <CityTierDensityTerrainScene
+        <MixueUrbanTerrain3D
           spec={spec}
           bindings={bindings}
           palette={palette}
           hoveredId={hoveredId}
           onHoverTelemetry={onHoverTelemetry}
-          onFireDrill={fireDrill}
+          onDrilldown={onDrilldown}
+          shouldSuppressClick={shouldSuppressClick}
         />
       </group>
     );
@@ -165,14 +166,22 @@ const OrbitalGlobeShellsScene: React.FC<{
   const globeSpinRef = useRef<THREE.Group | null>(null);
   const constellationSpinRef = useRef<THREE.Group | null>(null);
   const heroHoverRef = useRef<THREE.Group | null>(null);
+  const instantHoverFreezeRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!hoveredId) {
+      instantHoverFreezeRef.current = false;
+    }
+  }, [hoveredId]);
 
   useFrame((state, delta) => {
-    if (!animateIdle) return;
+    if (!animateIdle || instantHoverFreezeRef.current) return;
+    const dt = Math.min(delta, 0.025);
     if (globeSpinRef.current) {
-      globeSpinRef.current.rotation.y += delta * 0.11;
+      globeSpinRef.current.rotation.y += dt * 0.11;
     }
     if (constellationSpinRef.current) {
-      constellationSpinRef.current.rotation.y += delta * 0.16;
+      constellationSpinRef.current.rotation.y += dt * 0.16;
     }
     if (heroHoverRef.current) {
       const t = state.clock.getElapsedTime();
@@ -470,6 +479,7 @@ const OrbitalGlobeShellsScene: React.FC<{
 
   const emitEarthHover = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    instantHoverFreezeRef.current = true;
     onHoverTelemetry?.({
       id: 's1_earth_core',
       title: '全球轨道覆盖边界与 9 大洲际信关站',
@@ -484,6 +494,7 @@ const OrbitalGlobeShellsScene: React.FC<{
 
   const emitConstellationHover = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    instantHoverFreezeRef.current = true;
     onHoverTelemetry?.({
       id: 's1_leo_constellation',
       title: 'Walker-Delta 340 / 550 km 双壳层星座',
@@ -502,6 +513,7 @@ const OrbitalGlobeShellsScene: React.FC<{
 
   const emitHeroHover = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    instantHoverFreezeRef.current = true;
     onHoverTelemetry?.({
       id: 's1_starlink_v3_hero',
       title: 'Starlink V3 旗舰卫星总成 (1:25 机械剖视)',
@@ -516,6 +528,7 @@ const OrbitalGlobeShellsScene: React.FC<{
 
   const clearS1Hover = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    instantHoverFreezeRef.current = false;
     onHoverTelemetry?.(null);
   };
 
@@ -878,219 +891,6 @@ const OrbitalGlobeShellsScene: React.FC<{
 };
 
 import { MixueUrbanTerrain3D } from './mixueUrbanAndRetail3D.js';
-
-const CityTierDensityTerrainScene: React.FC<{
-  readonly spec: S1SceneSpec;
-  readonly bindings: Readonly<Record<string, number>>;
-  readonly palette: ThemePalette;
-  readonly hoveredId: string | null;
-  readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
-  readonly onFireDrill: (
-    e: ThreeEvent<MouseEvent>,
-    entityId: string,
-    fallbackFocus?: readonly [number, number, number],
-  ) => void;
-}> = ({ spec, bindings, palette, hoveredId, onHoverTelemetry, onFireDrill }) => {
-  const tier12 = bindings.tier12_store_pillars ?? 25019;
-  const tier3 = bindings.tier3_township_store_pillars ?? 34590;
-  const overseas = bindings.overseas_store_pillars ?? 4378;
-
-  const baseSlabGeo = useMemo(() => new THREE.BoxGeometry(12.4, 0.36, 8.6), []);
-  const zonePlateGeo = useMemo(() => new THREE.BoxGeometry(3.6, 0.24, 7.4), []);
-  const ceilingFrameGeo = useMemo(() => new THREE.BoxGeometry(3.4, 4.2, 7.0), []);
-  const pillarGeo = useMemo(() => new THREE.BoxGeometry(0.32, 1.0, 0.32), []);
-
-  const instRef = useRef<THREE.InstancedMesh | null>(null);
-
-  const zones = useMemo(
-    () => [
-      {
-        id: 's1_zone_tier12',
-        title: '一二线高密城市商圈网格',
-        subtitle: '商圈最小保护距离与加密分流边界',
-        xCenter: -4.0,
-        activeStores: tier12,
-        ceiling: 33000,
-        maxH: 3.4,
-      },
-      {
-        id: 's1_zone_tier3_township',
-        title: '三线及 30,000 乡镇下沉腹地网格',
-        subtitle: '31 仓冷链免基础物流费日配半径覆盖',
-        xCenter: 0.0,
-        activeStores: tier3,
-        ceiling: 55000,
-        maxH: 4.1,
-      },
-      {
-        id: 's1_zone_overseas_17',
-        title: '海外 17 国本地化增量市场网格',
-        subtitle: '东南亚 / 日韩澳 / 美洲 9 国本地冷链建仓',
-        xCenter: 4.0,
-        activeStores: overseas,
-        ceiling: 16000,
-        maxH: 2.9,
-      },
-    ],
-    [tier12, tier3, overseas],
-  );
-
-  const cols = 6;
-  const rows = 11;
-  const totalCells = cols * rows;
-
-  useEffect(() => {
-    const mesh = instRef.current;
-    if (!mesh) return;
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    let idx = 0;
-
-    zones.forEach((zone, zi) => {
-      const fillRatio = Math.min(1.15, Math.max(0.05, zone.activeStores / zone.ceiling));
-      const litCells = Math.max(2, Math.min(totalCells, Math.round(totalCells * Math.min(1, fillRatio))));
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const cellOrdinal = r * cols + c;
-          const isLit = cellOrdinal < litCells;
-          const wave = 0.72 + 0.28 * Math.sin(r * 0.65 + c * 0.8 + zi);
-          const h = isLit
-            ? Math.max(0.28, zone.maxH * Math.min(1.05, fillRatio) * wave)
-            : 0.14;
-
-          const px = zone.xCenter - 1.25 + c * 0.5;
-          const pz = -3.0 + r * 0.6;
-          dummy.position.set(px, 0.3 + h / 2, pz);
-          dummy.scale.set(1, h, 1);
-          dummy.updateMatrix();
-          mesh.setMatrixAt(idx, dummy.matrix);
-
-          if (!isLit) {
-            color.set(palette.border);
-          } else if (zi === 1) {
-            color.set(palette.primary);
-          } else if (zi === 2) {
-            color.set(palette.profit);
-          } else {
-            color.set(palette.warning);
-          }
-          mesh.setColorAt(idx, color);
-          idx++;
-        }
-      }
-    });
-
-    mesh.count = idx;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [zones, palette, totalCells]);
-
-  useEffect(() => {
-    return () => {
-      baseSlabGeo.dispose();
-      zonePlateGeo.dispose();
-      ceilingFrameGeo.dispose();
-      pillarGeo.dispose();
-    };
-  }, [baseSlabGeo, zonePlateGeo, ceilingFrameGeo, pillarGeo]);
-
-  const toWorld = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
-    const v = new THREE.Vector3(lx, ly - 1.2, lz).applyAxisAngle(S1_Y_AXIS, -0.58);
-    return [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))];
-  };
-
-  const emitZoneHover = (zIdx: number, e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    const z = zones[Math.max(0, Math.min(zones.length - 1, zIdx))]!;
-    onHoverTelemetry?.({
-      id: z.id,
-      title: z.title,
-      subtitle: z.subtitle,
-      metricText: `在营 ${Math.round(z.activeStores).toLocaleString()} 家 / 上限 ${z.ceiling.toLocaleString()} 家`,
-      badgeText: `渗透率 ${((z.activeStores / z.ceiling) * 100).toFixed(1)}%`,
-      targetLayer: 'S2',
-      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
-      worldFocusPoint: toWorld(z.xCenter, 1.45, 0),
-    });
-  };
-
-  return (
-    <group position={[0, -1.2, 0]}>
-      <DraftingMesh
-        geometry={baseSlabGeo}
-        position={[0, 0, 0]}
-        fillHex={palette.surfaceBg}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.creaseInk}
-        onPointerOver={(e) => emitZoneHover(1, e)}
-        onPointerOut={(e) => {
-          e.stopPropagation();
-          onHoverTelemetry?.(null);
-        }}
-        onClick={(e) => onFireDrill(e, 's1_terrain_base', toWorld(0, 0.8, 0))}
-      />
-
-      {zones.map((z, zi) => {
-        const isHi = hoveredId === z.id;
-        return (
-          <React.Fragment key={z.id}>
-            <DraftingMesh
-              geometry={zonePlateGeo}
-              position={[z.xCenter, 0.24, 0]}
-              fillHex={isHi ? palette.primarySoft : palette.subtleBg}
-              outlineHex={isHi ? palette.primary : palette.outlineInk}
-              creaseHex={palette.gridLine}
-              outlineThicknessPx={isHi ? 1.85 : 1.25}
-              onPointerOver={(e) => emitZoneHover(zi, e)}
-              onPointerOut={(e) => {
-                e.stopPropagation();
-                onHoverTelemetry?.(null);
-              }}
-              onClick={(e) => onFireDrill(e, z.id, toWorld(z.xCenter, 1.45, 0))}
-            />
-            <DraftingMesh
-              geometry={ceilingFrameGeo}
-              position={[z.xCenter, 0.36 + z.maxH / 2, 0]}
-              scale={[1, z.maxH / 4.2, 1]}
-              fillHex={palette.surfaceBg}
-              outlineHex={palette.gridLine}
-              creaseHex={palette.gridLine}
-              outline={false}
-              opacity={0.08}
-              onPointerOver={(e) => emitZoneHover(zi, e)}
-              onPointerOut={(e) => {
-                e.stopPropagation();
-                onHoverTelemetry?.(null);
-              }}
-              onClick={(e) => onFireDrill(e, z.id, toWorld(z.xCenter, 1.45, 0))}
-            />
-          </React.Fragment>
-        );
-      })}
-
-      <instancedMesh
-        ref={instRef}
-        args={[pillarGeo, undefined, 240]}
-        frustumCulled={false}
-        onPointerOver={(e) => emitZoneHover(Math.floor((e.instanceId ?? 0) / totalCells), e)}
-        onPointerOut={(e) => {
-          e.stopPropagation();
-          onHoverTelemetry?.(null);
-        }}
-        onClick={(e) => {
-          const zIdx = Math.max(
-            0,
-            Math.min(zones.length - 1, Math.floor((e.instanceId ?? 0) / totalCells)),
-          );
-          onFireDrill(e, zones[zIdx]!.id, toWorld(zones[zIdx]!.xCenter, 1.45, 0));
-        }}
-      >
-        <meshLambertMaterial />
-      </instancedMesh>
-    </group>
-  );
-};
 
 const ComputeGridTopologyScene: React.FC<{
   readonly spec: S1SceneSpec;

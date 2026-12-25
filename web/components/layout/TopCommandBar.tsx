@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeft,
   BookOpen,
   Check,
   Layers,
@@ -27,6 +28,7 @@ export const TopCommandBar: React.FC = () => {
   const setViewMode = useWorkbenchStore((s) => s.setViewMode);
   const undo = useWorkbenchStore((s) => s.undo);
   const redo = useWorkbenchStore((s) => s.redo);
+  const escapeBack = useWorkbenchStore((s) => s.escapeBack);
   const syncUrlNow = useWorkbenchStore((s) => s.syncUrlNow);
 
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
@@ -47,8 +49,21 @@ export const TopCommandBar: React.FC = () => {
 
   return (
     <header className="top-command-bar" data-testid="top-command-bar">
-      {/* Left: Layer Title & Subtitle */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+      {/* Left: Esc Reverse Step-Back + Layer Title & Subtitle */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        {activeLayer !== 'S1' && (
+          <button
+            type="button"
+            data-testid="hero-esc-back-btn"
+            className="cmd-btn"
+            onClick={escapeBack}
+            style={{ height: 26, padding: '0 7px', fontSize: 11.5, flexShrink: 0 }}
+            title="按 Esc 逐级退回上一空间尺度层"
+          >
+            <ArrowLeft size={12} strokeWidth={1.6} />
+            <span>Esc</span>
+          </button>
+        )}
         <span
           style={{
             fontFamily: 'var(--font-heading)',

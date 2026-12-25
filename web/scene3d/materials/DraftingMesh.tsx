@@ -121,7 +121,7 @@ export const DraftingMesh: React.FC<DraftingMeshProps> = ({
 
   const creaseBundle = useMemo(() => {
     if (!creases) return null;
-    return buildCreaseLineSegments2({
+    const b = buildCreaseLineSegments2({
       geometry: preparedGeometry,
       colorHex: creaseHex,
       linewidthCssPx: Math.max(0.9, outlineThicknessPx * 0.85),
@@ -130,6 +130,8 @@ export const DraftingMesh: React.FC<DraftingMeshProps> = ({
       viewportHeight: size.height,
       opacity: opacity * 0.82,
     });
+    b.lineObject.raycast = () => {};
+    return b;
   }, [creases, preparedGeometry, creaseHex, outlineThicknessPx, creaseAngleDeg]);
 
   const seamBundle = useMemo(() => {
@@ -149,6 +151,7 @@ export const DraftingMesh: React.FC<DraftingMeshProps> = ({
     });
     const lineObj = new LineSegments2(lineGeo, lineMat);
     lineObj.computeLineDistances();
+    lineObj.raycast = () => {};
     return {
       lineObj,
       lineGeo,
@@ -207,7 +210,7 @@ export const DraftingMesh: React.FC<DraftingMeshProps> = ({
         onPointerOut={onPointerOut}
         onClick={onClick}
       />
-      {outline && <mesh geometry={preparedGeometry} material={hullMat} />}
+      {outline && <mesh geometry={preparedGeometry} material={hullMat} raycast={() => null} />}
       {creaseBundle && <primitive object={creaseBundle.lineObject} />}
       {seamBundle && <primitive object={seamBundle.lineObj} />}
     </group>
@@ -265,6 +268,7 @@ export const TechnicalSeamLines: React.FC<TechnicalSeamLinesProps> = ({
     });
     const lineObj = new LineSegments2(lineGeo, lineMat);
     lineObj.computeLineDistances();
+    lineObj.raycast = () => {};
     return {
       lineObj,
       dispose: () => {

@@ -418,6 +418,17 @@ async function main() {
       }
       logs.push(`  [${slug}] S1 3D Hover OK @(${s1Hit.x},${s1Hit.y}) id=${s1Hit.hoveredId} -> "${s1Hit.hintText}"`);
 
+      let s1PlaqueLeftBefore = null;
+      if (slug === 'mixue-02097') {
+        for (let attempt = 0; attempt < 15; attempt++) {
+          s1PlaqueLeftBefore = await cdp.eval(
+            `document.querySelector('[data-testid="mixue-s1-plaque-tier3_township"]')?.getBoundingClientRect()?.left ?? null`,
+          );
+          if (s1PlaqueLeftBefore !== null) break;
+          await sleep(60);
+        }
+      }
+
       // Drag 102px (> 5px threshold) starting right on the hovered 3D model: must orbit turntable & NOT drill down!
       await cdp.dragMouse(s1Hit.x, s1Hit.y, s1Hit.x + 96, s1Hit.y - 34, 10);
       await sleep(220);
@@ -426,17 +437,33 @@ async function main() {
         const host = document.querySelector('[data-testid="persistent-3d-stage"]');
         const resetBtn = document.querySelector('[data-testid="turntable-reset-btn"]');
         const r = resetBtn ? resetBtn.getBoundingClientRect() : null;
+        const pLeft = document.querySelector('[data-testid="mixue-s1-plaque-tier3_township"]')?.getBoundingClientRect()?.left ?? null;
         return {
           layer: st.activeLayer,
           azDeg: Number(host?.getAttribute('data-turntable-azimuth-deg') || '0'),
           hasResetBtn: Boolean(resetBtn),
           resetCenter: r ? [r.left + r.width / 2, r.top + r.height / 2] : null,
+          plaqueLeft: pLeft,
         };
       })()`);
       if (afterDrag.layer !== 'S1' || Math.abs(afterDrag.azDeg) < 15 || !afterDrag.hasResetBtn) {
         failures.push(`[${slug}] S1 drag-turntable check failed: ${JSON.stringify(afterDrag)}`);
       } else {
         logs.push(`  [${slug}] S1 Turntable Drag OK: az=${afterDrag.azDeg}deg, layer stayed S1, reset pill visible`);
+      }
+      if (
+        slug === 'mixue-02097' &&
+        (s1PlaqueLeftBefore === null ||
+          afterDrag.plaqueLeft === null ||
+          Math.abs(afterDrag.plaqueLeft - s1PlaqueLeftBefore) < 4)
+      ) {
+        failures.push(
+          `[mixue-02097] Mixue S1 DOM plaque failed to track turntable drag (before=${s1PlaqueLeftBefore}, after=${afterDrag.plaqueLeft})`,
+        );
+      } else if (slug === 'mixue-02097') {
+        logs.push(
+          `  [mixue-02097] Mixue S1 DOM Plaque Turntable Tracking PASS (${Math.round(s1PlaqueLeftBefore)}px -> ${Math.round(afterDrag.plaqueLeft)}px)`,
+        );
       }
 
       if (afterDrag.resetCenter) {
@@ -480,12 +507,18 @@ async function main() {
       await sleep(160);
 
       // 3. Verify S2 4-side LeaderLineOverlay card hover+click -> S3, Escape back -> S2, then 3D complex click -> S3
-      const s2CardTarget = await cdp.eval(`(() => {
-        const card = document.querySelector('[data-testid^="leader-callout-"]');
-        if (!card) return null;
-        const r = card.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: card.getAttribute('data-testid') };
-      })()`);
+      let s2CardTarget = null;
+      for (let attempt = 0; attempt < 12; attempt++) {
+        s2CardTarget = await cdp.eval(`(() => {
+          const card = document.querySelector('[data-testid^="leader-callout-"]');
+          if (!card) return null;
+          const r = card.getBoundingClientRect();
+          if (r.width < 20 || r.height < 14) return null;
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: card.getAttribute('data-testid') };
+        })()`);
+        if (s2CardTarget) break;
+        await sleep(60);
+      }
       if (!s2CardTarget) {
         failures.push(`[${slug}] S2: no 4-side LeaderLineOverlay callout card mounted`);
         continue;
@@ -547,6 +580,29 @@ async function main() {
             failures.push(`[spacex-spcx] S3 hover loupe switch failed: ${JSON.stringify(loupeSwitched)}`);
           } else {
             logs.push(`  [spacex-spcx] S3 Hover Switches 2.6x Propulsion Loupe + Telemetry Card PASS (peer_vulcan)`);
+          }
+        }
+      }
+
+      if (slug === 'mixue-02097') {
+        const mixuePlaque = await cdp.eval(`(() => {
+          const el = document.querySelector('[data-testid="mixue-s3-plaque-peer_mixue"]');
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        })()`);
+        if (!mixuePlaque) {
+          failures.push('[mixue-02097] Mixue S3 DOM plaque peer_mixue not found');
+        } else {
+          await cdp.clickMouse(mixuePlaque.x, mixuePlaque.y);
+          const lAfterPlaque = await waitForActiveLayer(cdp, 'S4');
+          if (lAfterPlaque !== 'S4') {
+            failures.push(`[mixue-02097] Mixue S3 DOM plaque click -> S4 failed (layer=${lAfterPlaque})`);
+          } else {
+            logs.push('  [mixue-02097] Mixue S3 DOM Plaque Click -> S4 PASS (mixue-s3-plaque-peer_mixue)');
+            await cdp.pressEscape();
+            await waitForActiveLayer(cdp, 'S3');
+            await sleep(160);
           }
         }
       }

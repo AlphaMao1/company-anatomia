@@ -11,6 +11,7 @@ import {
   buildPropulsionLoupeCad,
   SeamCollector,
 } from '../cad/aerospaceCad.js';
+import { MixueStoreChessboard3D } from './mixueUrbanAndRetail3D.js';
 import { formatFiniteNumber, formatMoneyInScale } from '../../lib/formatters.js';
 import {
   SPATIAL_DRILLDOWN_HINT_BY_LAYER,
@@ -79,7 +80,7 @@ export const S3PeerArena3D: React.FC<S3PeerArena3DProps> = (props) => {
   if (props.spec.template_id === 'metric_scale_lineup_1to1_3d') {
     return <MetricRocketLineupScene {...props} />;
   }
-  return <StoreFormatChessboardScene {...props} />;
+  return <MixueStoreChessboard3D {...props} />;
 };
 
 function shortVehicleHeader(peerId: string, fallbackName: string): string {
@@ -774,143 +775,6 @@ const MetricRocketLineupScene: React.FC<S3PeerArena3DProps> = ({
           </div>
         </SceneHtmlAnchor>
       </group>
-    </group>
-  );
-};
-
-const StoreFormatChessboardScene: React.FC<S3PeerArena3DProps> = ({
-  spec,
-  palette,
-  selectedPeerId,
-  onSelectPeer,
-  hoveredPeerId = null,
-  onHoverTelemetry,
-  onDrilldown,
-  shouldSuppressClick,
-}) => {
-  // 1 world unit = 2.5 meters -> 28 sqm (4.2m x 6.67m) vs 165 sqm (12m x 13.75m) true 1:1 floor area!
-  const METERS_PER_UNIT = 2.5;
-  const ROOT_POS_Y = -0.8;
-  const ROOT_ROT_Y = -0.52;
-  const floorGeo = useMemo(() => new THREE.BoxGeometry(1, 0.18, 1), []);
-  const wallBackGeo = useMemo(() => new THREE.BoxGeometry(1, 1.1, 0.08), []);
-  const counterGeo = useMemo(() => new THREE.BoxGeometry(1, 0.46, 0.36), []);
-
-  useEffect(() => {
-    return () => {
-      floorGeo.dispose();
-      wallBackGeo.dispose();
-      counterGeo.dispose();
-    };
-  }, [floorGeo, wallBackGeo, counterGeo]);
-
-  // Compute non-overlapping horizontal X offsets proportional to each store's actual frontage width
-  const placements = useMemo(() => {
-    const gap = 1.15;
-    const items = spec.peers.map((peer) => {
-      const w = peer.physical_width_or_diameter_m / METERS_PER_UNIT;
-      const depthM = peer.physical_height_or_area_m / peer.physical_width_or_diameter_m;
-      const d = depthM / METERS_PER_UNIT;
-      return { peer, w, d };
-    });
-    const totalW =
-      items.reduce((acc, it) => acc + it.w, 0) + gap * Math.max(0, items.length - 1);
-    let cursor = -totalW / 2;
-    return items.map((it) => {
-      const cx = cursor + it.w / 2;
-      cursor += it.w + gap;
-      return { ...it, cx };
-    });
-  }, [spec.peers]);
-
-  const toWorld = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
-    const v = new THREE.Vector3(lx, ly, lz).applyAxisAngle(S3_Y_AXIS, ROOT_ROT_Y);
-    return [Number(v.x.toFixed(3)), Number((v.y + ROOT_POS_Y).toFixed(3)), Number(v.z.toFixed(3))];
-  };
-
-  return (
-    <group position={[0, ROOT_POS_Y, 0]} rotation={[0, ROOT_ROT_Y, 0]}>
-      {placements.map(({ peer, w, d, cx }) => {
-        const isHighlighted = hoveredPeerId === peer.id || selectedPeerId === peer.id;
-        const isHeavyLossExample = peer.physical_height_or_area_m >= 120;
-        const worldAnchor = toWorld(cx, 0.55, 0);
-
-        return (
-          <group
-            key={peer.id}
-            position={[cx, 0, 0]}
-            onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-              e.stopPropagation();
-              onHoverTelemetry?.(buildPeerTelemetry(peer, spec.metric_ruler_unit, worldAnchor));
-            }}
-            onPointerOut={(e: ThreeEvent<PointerEvent>) => {
-              e.stopPropagation();
-              onHoverTelemetry?.(null);
-            }}
-            onClick={(e: ThreeEvent<MouseEvent>) => {
-              e.stopPropagation();
-              if (shouldSuppressClick?.()) return;
-              if (onDrilldown) {
-                onDrilldown({
-                  sourceLayer: 'S3',
-                  targetLayer: 'S4',
-                  worldFocusPoint: worldAnchor,
-                  entityId: peer.id,
-                });
-              }
-              onSelectPeer(peer.id);
-            }}
-          >
-            {/* 1:1 Floor Slab (Hatched crimson for heavy fixed-rent third-space negative example) */}
-            <DraftingMesh
-              geometry={floorGeo}
-              position={[0, 0.09, 0]}
-              scale={[w, 1, d]}
-              fillHex={
-                isHighlighted
-                  ? palette.primarySoft
-                  : peer.is_subject_company
-                    ? palette.primarySoft
-                    : isHeavyLossExample
-                      ? palette.danger
-                      : palette.surfaceBg
-              }
-              hatched={isHeavyLossExample}
-              hatchColorHex={palette.outlineInk}
-              outlineHex={isHighlighted ? palette.primary : palette.outlineInk}
-              creaseHex={palette.creaseInk}
-              outlineThicknessPx={isHighlighted ? 2.0 : 1.25}
-            />
-
-            {/* Cutaway Rear Fascia Wall */}
-            <DraftingMesh
-              geometry={wallBackGeo}
-              position={[0, 0.64, -d / 2 + 0.04]}
-              scale={[w, 1, 1]}
-              fillHex={
-                isHighlighted
-                  ? palette.primary
-                  : peer.is_subject_company
-                    ? palette.primary
-                    : palette.subtleBg
-              }
-              outlineHex={palette.outlineInk}
-              creaseHex={palette.creaseInk}
-              outlineThicknessPx={isHighlighted ? 1.85 : 1.25}
-            />
-
-            {/* Beverage Preparation Bar & Ice Machine Module */}
-            <DraftingMesh
-              geometry={counterGeo}
-              position={[0, 0.41, d * 0.18]}
-              scale={[Math.min(w * 0.78, 2.2), 1, 1]}
-              fillHex={peer.is_subject_company ? palette.profit : palette.warning}
-              outlineHex={palette.outlineInk}
-              creaseHex={palette.creaseInk}
-            />
-          </group>
-        );
-      })}
     </group>
   );
 };

@@ -13,9 +13,10 @@
 | 检查项 | 命令 | 实测结果 | 预算 / 要求 |
 |---|---|---|---|
 | TypeScript 类型检查 | `npm run typecheck` | **PASS**（0 错误） | 0 错误 |
-| 全量单元测试（Stage 1 + Stage 2） | `npm test` | **64 / 64 PASS**（7 套测试，含 `1280/1440/1920` 屏幕像素级 `< 1px` 配准断言、B3/B8 与 BL-01/02/03 负向变异） | 全部通过 |
-| Stage 1 六道核心门禁（`A-13`–`A-18`） | `npm run gate:stage1` | **9,830 条断言 PASS**，耗时 **781.1 ms** | `< 2000 ms` |
-| Vite 生产构建 | `npm run build` | **PASS**（2,255 模块；`dist/` 零 `node:*` 导入、零凭据） | 0 错误 |
+| 全量单元测试（Stage 1 + Stage 2） | `npm test` | **66 / 66 PASS**（7 套测试，含 `1280/1440/1920` `< 1px` 配准、空间穿透与 Esc 全栈、S6 `$10.44B` 单位防回退、B3/B8 与 BL-01/02/03 负向变异） | 全部通过 |
+| Stage 1 六道核心门禁（`A-13`–`A-18`） | `npm run gate:stage1` | **9,830 条断言 PASS**，耗时 **~1,450 ms** | `< 2000 ms` |
+| Vite 生产构建 | `npm run build` | **PASS**（2,267+ 模块；`dist/` 零 `node:*` 导入、零凭据） | 0 错误 |
+| 真机浏览器三大合约门禁 | `npm run gate:browser` | **PASS**（`verify-s6-firstframe` 12/12 `0.000–0.010px` + `verify-spatial-drilldown` 全层 3D 点击穿透/Esc 逆栈/转台拖拽 + `verify-visual-craft` 42 视口 0 叠字 / S6 `8.4%–12.7%` 充实度） | 全部通过 |
 | Stage 1 估值真值零漂移 | `gate:stage1` + Chrome `window.__anatomia` | **SpaceX**：基线 **`$129.73`** / 联合期望 **`$184.97`**（交互项 `-0.44`）<br>**蜜雪集团**：基线 **`415.31 HKD`** / 联合期望 **`416.72 HKD`**（交互项 `-0.38`） | 与 Stage 1 签发值逐位一致 |
 | 浏览器实测健康度 | Headless Chrome CDP 全链路实测 | `consoleErrors: 0`、`uncaughtExceptions: 0`、`http404Count: 0`、`hasNaNInDom: false` | 零报错、零 404、零 NaN |
 
@@ -39,7 +40,12 @@
 - **`window.__anatomia.getState()` 补全 S6 悬停/选中态**：新增只读字段 `hoveredPartId` 与 `selectedPartId`（`web/lib/hooks/useAnatomiaBridge.ts`）。
 - **消除页面加载 404**：在 `index.html` 添加内联 SVG `<link rel="icon">`，实测页面加载与 7 层切换 `http404Count === 0`。
 - **SpaceX S2 3D 沙盘联动**：`PersistentCanvasHost.tsx` 同步把 `s2_value_chain.margin_capture_comparison.integrated_cost_dsl_expression` 注入 `S2ValueChain3D`，SpaceX 与蜜雪两家 S2 均随沙盘联动。
-- **逐年覆写台全量驱动与着色器预编译**：`ValuationHubStage.tsx` 移除前 12 阀截断，`PersistentCanvasHost.tsx` 挂载时执行 `gl.compile(scene, camera)` 预热。
+- **全层博物馆级 CAD / FT 剖面建模与全链路 3D 空间穿透交互重构（Carbon Swarm 闭环）**：
+  - **S1 市场空间**：SpaceX 升级为 `2048×1024` 制图地球 + 双壳层展翼 Starlink V3 星座 + 前景 `1:25` Starlink V3 机械剖视英雄总成；蜜雪升级为 FT 阶梯地形调查底图 + 带 `1.2px` Inverted-Hull 墨线的城市/乡镇/海外建筑群 + `LineSegments2` SAM 容量龙门架与原生 DOM 牌匾；
+  - **S2 产业链条**：升级为 15 类参数化 FT 编辑部等距工业剖面建筑群（锯齿洁净室晶圆厂、热压罐、Megabay 总装厂房、1GW 液冷算力集群、大咖 6 基地锯齿厂房与发酵罐群、上岛 31+9 高架冷库与冷藏车队等）+ 四侧零交叉 `LeaderLineOverlay`；
+  - **S3 同业对比**：SpaceX 升级为 7 型全球火箭 1:1 多部件参数化 CAD 总成 + SCMP `0–120m` 游标龙门架 + 悬停实时切换的 `2.6x` Bartosz 动力舱剖视放大镜；蜜雪升级为 `1m×1m` 建筑平面比例尺上 5 品牌 1:1 剖面店型（28㎡ 快取档口 vs 165㎡ 红斜纹重租第三空间）；
+  - **S5 规模运转 & S6 单点模型**：SpaceX S5 升级为双轨助推器周转输送环、Mechazilla 捕获塔、猛禽 3 试车台与多层 `vintage()` 资产架；蜜雪 S5 升级为 32/16 齿啮合行星开店-回本齿轮组、双店型对比亭、大咖制杯工厂与高架冷链仓（配 1px 正交引出线）；S6 修复 `$10.44B` 单位格式化并升级 6 胶囊专属精密剖面画作与 `SECTION A-A` 蓝图制图框（`25%` 爆炸态画幅占比提升 2.3x–3.2x 至 `8.44%–12.66%`）；
+  - **空间穿透、Esc 逆栈与正交转台检视**：全层支持悬停工业四角准星+参数遥测卡、`> 5px` 拖拽旋转正交转台（配 `"视角复位"`，不误触点击、不劫持垂直滚轮）、点击 3D 模型触发 ~380ms 光学推镜（`S3→S4` 冻结比例尺铭牌；`S5→S6` 保持 `< 0.01px` 450ms Blueprint Morph）逐层钻取 `S1→S2→S3→S4→S5→S6` 及 `Esc` 全栈逐级退回 `S6→S5→S4→S3→S2→S1`。
 
 ---
 
@@ -92,12 +98,12 @@
 ## 五、交付物清单与本地复现方式
 
 ```bash
-# 1. 类型检查 + 全量 64 条单测 + Stage 1 六道门禁 (9,830 断言)
+# 1. 类型检查 + 全量 66 条单测 + Stage 1 六道门禁 (9,830 断言)
 npm run typecheck && npm test && npm run gate:stage1
 
-# 2. 生产包构建、真实首帧 Chrome 回归与本地预览
+# 2. 生产包构建、真机 Headless Chrome 全链路三大门禁套件与本地预览
 npm run build
-node scripts/verify-s6-firstframe.mjs
+npm run gate:browser
 npx vite preview --host 127.0.0.1 --port 4173
 ```
 

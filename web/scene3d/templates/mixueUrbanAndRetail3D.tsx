@@ -7,10 +7,17 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { useFrame, useThree } from '@react-three/fiber';
 import { z } from 'zod';
-import { S3PeerArenaSceneSchema } from '../../../src/schema/scene.js';
+import { S1MarketSceneSchema, S3PeerArenaSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
+import { formatFiniteNumber, formatMoneyInScale } from '../../lib/formatters.js';
+import {
+  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  StageDrilldownRequest,
+  StageHoverTelemetry,
+} from '../interactionContract.js';
 
+type S1SceneSpec = z.infer<typeof S1MarketSceneSchema>;
 type S3SceneSpec = z.infer<typeof S3PeerArenaSceneSchema>;
 
 /**
@@ -183,6 +190,7 @@ const EngineeringWireSegments: React.FC<{
     });
     const obj = new LineSegments2(geo, mat);
     obj.computeLineDistances();
+    obj.raycast = () => {};
     return { geo, mat, obj };
   }, [segmentsFlat, linewidthPx, opacity]);
 
@@ -206,8 +214,13 @@ const EngineeringWireSegments: React.FC<{
 // ============================================================================
 
 export interface MixueUrbanTerrain3DProps {
+  readonly spec?: S1SceneSpec;
   readonly bindings: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
+  readonly hoveredId?: string | null;
+  readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
+  readonly onDrilldown?: (request: StageDrilldownRequest) => void;
+  readonly shouldSuppressClick?: () => boolean;
 }
 
 interface UrbanZoneSpec {
@@ -407,6 +420,10 @@ interface ProjectedZonePlaque {
 export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
   bindings,
   palette,
+  hoveredId = null,
+  onHoverTelemetry,
+  onDrilldown,
+  shouldSuppressClick,
 }) => {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
@@ -758,6 +775,38 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
     };
   }, [builtGeos]);
 
+  const emitMixueZoneHover = (zone: UrbanZoneSpec) => {
+    const penPct = ((zone.activeStores / zone.ceiling) * 100).toFixed(1);
+    const v = new THREE.Vector3(zone.xCenter, 0.4, 0).applyAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      -0.58,
+    );
+    onHoverTelemetry?.({
+      id: `s1_zone_${zone.id}`,
+      title: zone.titleCn,
+      subtitle: zone.subtitleCn,
+      metricText: `在营 ${Math.round(zone.activeStores).toLocaleString()} 家 / SAM 上限 ${zone.ceiling.toLocaleString()} 家`,
+      badgeText: `渗透率 ${penPct}%`,
+      targetLayer: 'S2',
+      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      worldFocusPoint: [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))],
+    });
+  };
+
+  const fireMixueZoneDrill = (zone: UrbanZoneSpec) => {
+    if (shouldSuppressClick?.()) return;
+    const v = new THREE.Vector3(zone.xCenter, 0.4, 0).applyAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      -0.58,
+    );
+    onDrilldown?.({
+      sourceLayer: 'S1',
+      targetLayer: 'S2',
+      worldFocusPoint: [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))],
+      entityId: `s1_zone_${zone.id}`,
+    });
+  };
+
   const s1OverlayNode =
     plaques.length > 0 ? (
       <>
@@ -789,10 +838,15 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
           const zone = zones.find((z) => z.id === p.id);
           if (!zone) return null;
           const penPct = Math.min(199, (zone.activeStores / zone.ceiling) * 100);
+          const isZoneHi = hoveredId === `s1_zone_${zone.id}`;
           return (
             <div
               key={p.id}
               data-testid={`mixue-s1-plaque-${p.id}`}
+              data-overlay-interactive="true"
+              onMouseEnter={() => emitMixueZoneHover(zone)}
+              onMouseLeave={() => onHoverTelemetry?.(null)}
+              onClick={() => fireMixueZoneDrill(zone)}
               style={{
                 position: 'absolute',
                 left: p.cardLeft,
@@ -800,7 +854,11 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
                 width: p.cardW,
                 padding: '5px 9px 6px',
                 boxSizing: 'border-box',
-                backgroundColor: 'color-mix(in srgb, var(--surface) 95%, transparent)',
+                pointerEvents: 'auto',
+                cursor: 'pointer',
+                backgroundColor: isZoneHi
+                  ? 'var(--prussian-soft)'
+                  : 'color-mix(in srgb, var(--surface) 95%, transparent)',
                 border: `1px solid ${zone.accentHex}`,
                 borderTop: `2.5px solid ${zone.accentHex}`,
                 borderRadius: 'var(--radius-control)',
@@ -898,21 +956,57 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
         fillHex={palette.warning}
         outlineHex={palette.outlineInk}
         creaseHex={palette.outlineInk}
-        outlineThicknessPx={1.15}
+        outlineThicknessPx={hoveredId === 's1_zone_tier12' ? 1.85 : 1.15}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          if (zones[0]) emitMixueZoneHover(zones[0]);
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          onHoverTelemetry?.(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (zones[0]) fireMixueZoneDrill(zones[0]);
+        }}
       />
       <DraftingMesh
         geometry={builtGeos.tier3CrownGeo}
         fillHex={palette.primary}
         outlineHex={palette.outlineInk}
         creaseHex={palette.outlineInk}
-        outlineThicknessPx={1.15}
+        outlineThicknessPx={hoveredId === 's1_zone_tier3_township' ? 1.85 : 1.15}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          if (zones[1]) emitMixueZoneHover(zones[1]);
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          onHoverTelemetry?.(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (zones[1]) fireMixueZoneDrill(zones[1]);
+        }}
       />
       <DraftingMesh
         geometry={builtGeos.overseasCrownGeo}
         fillHex={palette.profit}
         outlineHex={palette.outlineInk}
         creaseHex={palette.outlineInk}
-        outlineThicknessPx={1.15}
+        outlineThicknessPx={hoveredId === 's1_zone_overseas_17' ? 1.85 : 1.15}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          if (zones[2]) emitMixueZoneHover(zones[2]);
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          onHoverTelemetry?.(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (zones[2]) fireMixueZoneDrill(zones[2]);
+        }}
       />
 
       {/* Crisp Constant-Pixel 3D SAM Capacity Ceiling Survey Gantries */}
@@ -935,6 +1029,10 @@ export interface MixueStoreChessboard3DProps {
   readonly palette: ThemePalette;
   readonly selectedPeerId: string | null;
   readonly onSelectPeer: (peerId: string | null) => void;
+  readonly hoveredPeerId?: string | null;
+  readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
+  readonly onDrilldown?: (request: StageDrilldownRequest) => void;
+  readonly shouldSuppressClick?: () => boolean;
 }
 
 interface StorePlacement {
@@ -1244,6 +1342,9 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
   palette,
   selectedPeerId,
   onSelectPeer,
+  onHoverTelemetry,
+  onDrilldown,
+  shouldSuppressClick,
 }) => {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
@@ -1397,6 +1498,52 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
     }
   });
 
+  const computeStoreWorldAnchor = (pl: StorePlacement): readonly [number, number, number] => {
+    const v = new THREE.Vector3(pl.cxU, 0.45, pl.czU);
+    v.applyEuler(new THREE.Euler(0.56, -0.2, 0));
+    v.y -= 0.35;
+    return [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))];
+  };
+
+  const emitStoreHover = (pl: StorePlacement) => {
+    setHoveredId(pl.peer.id);
+    const capVal = pl.peer.capacity_metric_value.value ?? 0;
+    const priceVal = pl.peer.unit_price_or_cost_value.value ?? 0;
+    onHoverTelemetry?.({
+      id: pl.peer.id,
+      title: `${pl.peer.company_name} · ${pl.peer.product_or_format_name}`,
+      subtitle: `1:1 比例尺 ${pl.areaSqm}㎡ (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`,
+      metricText: `全球 ${formatFiniteNumber(capVal, 0)} 家 · 主力杯单价 ${formatMoneyInScale(
+        priceVal,
+        pl.peer.unit_price_or_cost_value.scale,
+        pl.peer.unit_price_or_cost_value.currency,
+        1,
+      )}`,
+      badgeText: `自产率 ${Math.round(pl.peer.reusable_or_self_owned_ratio * 100)}%`,
+      targetLayer: 'S4',
+      drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
+      worldFocusPoint: computeStoreWorldAnchor(pl),
+    });
+  };
+
+  const clearStoreHover = (peerId: string) => {
+    setHoveredId((prev) => (prev === peerId ? null : prev));
+    onHoverTelemetry?.(null);
+  };
+
+  const fireStoreDrill = (pl: StorePlacement) => {
+    if (shouldSuppressClick?.()) return;
+    if (onDrilldown) {
+      onDrilldown({
+        sourceLayer: 'S3',
+        targetLayer: 'S4',
+        worldFocusPoint: computeStoreWorldAnchor(pl),
+        entityId: pl.peer.id,
+      });
+    }
+    onSelectPeer(pl.peer.id);
+  };
+
   const s3OverlayNode =
     storePlaques.length > 0 ? (
       <>
@@ -1465,9 +1612,10 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
             <div
               key={sp.peerId}
               data-testid={`mixue-s3-plaque-${sp.peerId}`}
-              onMouseEnter={() => setHoveredId(peer.id)}
-              onMouseLeave={() => setHoveredId(null)}
-              onClick={() => onSelectPeer(selectedPeerId === peer.id ? null : peer.id)}
+              data-overlay-interactive="true"
+              onMouseEnter={() => emitStoreHover(pl)}
+              onMouseLeave={() => clearStoreHover(peer.id)}
+              onClick={() => fireStoreDrill(pl)}
               style={{
                 position: 'absolute',
                 left: sp.cardLeft,
@@ -1592,15 +1740,15 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
             position={[cxU, 0, czU]}
             onPointerOver={(e) => {
               e.stopPropagation();
-              setHoveredId(peer.id);
+              emitStoreHover(placement);
             }}
             onPointerOut={(e) => {
               e.stopPropagation();
-              setHoveredId((prev) => (prev === peer.id ? null : prev));
+              clearStoreHover(peer.id);
             }}
             onClick={(e) => {
               e.stopPropagation();
-              onSelectPeer(isSelected ? null : peer.id);
+              fireStoreDrill(placement);
             }}
           >
             {/* 1:1 Floor Slab (45-deg crimson hatch on 165 sqm heavy-rent third-space negative benchmark) */}
