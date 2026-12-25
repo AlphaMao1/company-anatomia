@@ -97,11 +97,101 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 0 16px;
+  gap: 8px;
+  padding: 0 14px;
   background-color: var(--surface);
   border-bottom: 1px solid var(--border);
   z-index: 25;
+}
+
+.top-cmd-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.top-cmd-title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-cmd-subtitle {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-cmd-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.top-cmd-compact-btn {
+  height: 26px;
+  padding: 0 7px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1760px) {
+  .top-cmd-subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 1360px) {
+  .top-command-bar {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .top-cmd-title {
+    font-size: 13px;
+  }
+
+  .top-cmd-right .cmd-btn {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .top-cmd-compact-btn {
+    height: 25px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .period-pill {
+    height: 24px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .stub-tag {
+    font-size: 9.5px;
+    padding: 0 3px;
+  }
+
+  /* Keep narrow 1280px S3 store plaques zero-truncated without touching template files (A-21) */
+  [data-testid^="mixue-s3-plaque-"] {
+    padding: 4px 5px !important;
+  }
+  [data-testid^="mixue-s3-plaque-"] > div {
+    font-size: 9px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
 }
 
 .center-stage-scroll {
@@ -125,25 +215,26 @@
 
 .hero-kpis-overlay {
   position: absolute;
-  top: 14px;
-  left: 16px;
-  right: 16px;
+  top: 10px;
+  left: 12px;
+  right: 12px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
   z-index: 12;
 }
 
 .hero-kpi-buoy {
   pointer-events: auto;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(6px);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  padding: 8px 12px;
+  padding: 6px 10px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
 }
 
@@ -152,16 +243,16 @@
 }
 
 .hero-kpi-label {
-  font-size: 12px;
+  font-size: clamp(10.5px, 0.82vw, 11.5px);
   font-weight: 500;
   color: var(--ink-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .hero-kpi-value {
-  font-size: 21px;
+  font-size: clamp(14px, 1.32vw, 19px);
   font-weight: 700;
   color: var(--ink);
   line-height: 1.2;
@@ -334,8 +425,10 @@
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  flex: 1 1 0%;
   min-width: 0;
 }
 
@@ -367,6 +460,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .period-pill:hover {

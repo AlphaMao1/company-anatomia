@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useMemo } from 'react';
 import { ArrowLeft, Box, Layers } from 'lucide-react';
 import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
 import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
@@ -42,6 +42,16 @@ export const S6UnitModelStage: React.FC = () => {
   const setHoveredPartId = useWorkbenchStore((s) => s.setHoveredPartId);
   const setExplodeRatio = useWorkbenchStore((s) => s.setExplodeRatio);
   const escapeBack = useWorkbenchStore((s) => s.escapeBack);
+
+  // Guarantee S6 opens cleanly at scrollTop === 0 so capsule tabs & explode slider are 100% visible (MAJ-5)
+  useLayoutEffect(() => {
+    if (typeof document !== 'undefined') {
+      const scrollEl = document.querySelector('[data-testid="center-stage-scroll"]');
+      if (scrollEl && scrollEl.scrollTop !== 0) {
+        scrollEl.scrollTop = 0;
+      }
+    }
+  }, [activeCapsuleId]);
 
   const meta = compiledPack.pack.meta;
   const s6 = compiledPack.pack.scene.s6_unit_economics;
@@ -296,10 +306,10 @@ export const S6UnitModelStage: React.FC = () => {
                   <div
                     style={{
                       fontSize: 11,
+                      lineHeight: 1.28,
                       color: 'var(--ink-muted)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
+                      whiteSpace: 'normal',
+                      overflowWrap: 'anywhere',
                     }}
                     title={shortTitle}
                   >
@@ -400,11 +410,11 @@ export const S6UnitModelStage: React.FC = () => {
                     <div
                       style={{
                         fontSize: 10.5,
+                        lineHeight: 1.3,
                         color: 'var(--ink-muted)',
                         marginTop: 3,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
+                        whiteSpace: 'normal',
+                        overflowWrap: 'anywhere',
                       }}
                       title={suppliers}
                     >

@@ -49,26 +49,45 @@ export const S3PeerArenaStage: React.FC = () => {
           <div className="hero-kpi-buoy">
             <div className="hero-kpi-label">1:1 真实物理比例尺基准</div>
             <div className="hero-kpi-value tabular-nums-mono">
-              {s3.peers.length} 强同台 ({isRocket ? '米制高度 m' : '标准店型 ㎡'})
+              <span style={{ whiteSpace: 'nowrap' }}>{s3.peers.length} 强同台</span>{' '}
+              <span style={{ whiteSpace: 'nowrap', fontSize: '0.82em', fontWeight: 600 }}>
+                ({isRocket ? '米制 m' : '标准店 ㎡'})
+              </span>
             </div>
           </div>
           <div className="hero-kpi-buoy">
             <div className="hero-kpi-label">本标的主力型号 / 店型</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--prussian)' }}>
-              {subjectPeers[0]?.product_or_format_name.slice(0, 14)} ({subjectPeers[0]?.physical_height_or_area_m}
-              {s3.metric_ruler_unit})
+              {(() => {
+                const rawName = subjectPeers[0]?.product_or_format_name ?? '';
+                const concise = isRocket
+                  ? rawName.replace(/[\u4e00-\u9fff].*$/, '').trim() || rawName.slice(0, 12)
+                  : rawName.replace(/^\d+\s*㎡\s*/, '').slice(0, 6) || rawName.slice(0, 8);
+                return (
+                  <>
+                    <span>{concise}</span>{' '}
+                    <span style={{ whiteSpace: 'nowrap', fontSize: '0.84em' }}>
+                      ({subjectPeers[0]?.physical_height_or_area_m}
+                      {s3.metric_ruler_unit})
+                    </span>
+                  </>
+                );
+              })()}
             </div>
           </div>
           <div className="hero-kpi-buoy">
             <div className="hero-kpi-label">{isRocket ? '可回收复用比例' : '核心食材自产率'}</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--verdigris)' }}>
-              +{Math.round((subjectPeers[0]?.reusable_or_self_owned_ratio ?? 0) * 100)}% 实心编码
+              <span style={{ whiteSpace: 'nowrap' }}>
+                +{Math.round((subjectPeers[0]?.reusable_or_self_owned_ratio ?? 0) * 100)}% 实心编码
+              </span>
             </div>
           </div>
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">对手斜纹反例对照 ({externalPeers.length} 家竞品)</div>
+            <div className="hero-kpi-label">对手反例对照 ({externalPeers.length} 家竞品)</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--danger)' }}>
-              45° 斜纹 = 报废 / 刚性高租
+              <span style={{ whiteSpace: 'nowrap' }}>45°斜纹</span>{' '}
+              <span style={{ whiteSpace: 'nowrap', fontSize: '0.84em' }}>报废/高租</span>
             </div>
           </div>
         </div>

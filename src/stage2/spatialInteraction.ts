@@ -27,6 +27,10 @@ export const OPTICAL_DRILLDOWN_DURATION_MS = 380;
 
 export const TURNTABLE_ISOMETRIC_MAX_AZIMUTH_RAD = 0.92;
 export const TURNTABLE_GLOBE_MAX_AZIMUTH_RAD = 1.55;
+/** Tighter ±22° azimuth clamp on S3 1:1 lineup so adjacent pads/nameplates never cross or collide (MAJ-8) */
+export const TURNTABLE_S3_LINEUP_MAX_AZIMUTH_RAD = 0.38;
+/** Post-layer-switch click cooldown so rapid multi-clicks spanning a transition never skip intermediate layers (MIN-3) */
+export const POST_LAYER_SWITCH_CLICK_COOLDOWN_MS = 260;
 export const TURNTABLE_MIN_ELEVATION_DELTA_RAD = -0.34;
 export const TURNTABLE_MAX_ELEVATION_DELTA_RAD = 0.48;
 export const TURNTABLE_ELEVATION_FLOOR_RAD = 0.06;
@@ -94,11 +98,14 @@ export function isPointerTravelDrag(maxTravelPx: number): boolean {
 export function clampTurntableAngles(
   azimuthRad: number,
   elevationRad: number,
-  options?: { readonly allowWideGlobeOrbit?: boolean },
+  options?: { readonly allowWideGlobeOrbit?: boolean; readonly maxAzimuthRad?: number },
 ): { readonly azimuthRad: number; readonly elevationRad: number } {
-  const maxAz = options?.allowWideGlobeOrbit
-    ? TURNTABLE_GLOBE_MAX_AZIMUTH_RAD
-    : TURNTABLE_ISOMETRIC_MAX_AZIMUTH_RAD;
+  const maxAz =
+    typeof options?.maxAzimuthRad === 'number' && Number.isFinite(options.maxAzimuthRad)
+      ? Math.max(0.05, options.maxAzimuthRad)
+      : options?.allowWideGlobeOrbit
+        ? TURNTABLE_GLOBE_MAX_AZIMUTH_RAD
+        : TURNTABLE_ISOMETRIC_MAX_AZIMUTH_RAD;
   const az = Math.max(-maxAz, Math.min(maxAz, Number.isFinite(azimuthRad) ? azimuthRad : 0));
   const el = Math.max(
     TURNTABLE_MIN_ELEVATION_DELTA_RAD,

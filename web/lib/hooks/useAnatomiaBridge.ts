@@ -125,8 +125,17 @@ export function useAnatomiaBridge(): void {
     };
     window.addEventListener('keydown', onKeyDown);
 
+    // Global non-passive ctrl+wheel / meta+wheel pinch-zoom guard across the entire workbench (MIN-2, A-21)
+    const onGlobalWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('wheel', onGlobalWheel, { passive: false });
+
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('wheel', onGlobalWheel);
       delete window.__anatomia;
     };
   }, []);

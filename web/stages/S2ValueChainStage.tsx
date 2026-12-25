@@ -80,7 +80,9 @@ export const S2ValueChainStage: React.FC = () => {
         <div className="hero-kpis-overlay">
           <div className="hero-kpi-buoy">
             <div className="hero-kpi-label">上游具名核心供应节点</div>
-            <div className="hero-kpi-value tabular-nums-mono">{upCount} 家实名实体</div>
+            <div className="hero-kpi-value tabular-nums-mono">
+              <span style={{ whiteSpace: 'nowrap' }}>{upCount} 家实名实体</span>
+            </div>
           </div>
           <div className="hero-kpi-buoy">
             <div className="hero-kpi-label">传统层层外包基准成本</div>
@@ -89,15 +91,17 @@ export const S2ValueChainStage: React.FC = () => {
             </div>
           </div>
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">垂直整合自产实时成本 ({activePeriodId})</div>
+            <div className="hero-kpi-label">垂直整合实时成本 ({activePeriodId})</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--prussian)' }}>
               {formatMoneyInScale(intVal, outCostCell.scale, outCostCell.currency, 2)}
             </div>
           </div>
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">砍掉双重毛利截留降幅 · 下游客户</div>
+            <div className="hero-kpi-label">去中间加价降幅 · 下游客群</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--verdigris)' }}>
-              −{formatFiniteNumber(savingPct, 1)}% · {downCount} 大客群
+              <span style={{ whiteSpace: 'nowrap' }}>−{formatFiniteNumber(savingPct, 1)}%</span>
+              {' · '}
+              <span style={{ whiteSpace: 'nowrap' }}>{downCount} 大客群</span>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -7,6 +7,7 @@ import {
   Link2,
   Monitor,
   Redo2,
+  RotateCcw,
   Table2,
   Undo2,
 } from 'lucide-react';
@@ -21,6 +22,9 @@ export const TopCommandBar: React.FC = () => {
   const viewMode = useWorkbenchStore((s) => s.viewMode);
   const pastCount = useWorkbenchStore((s) => s.past.length);
   const futureCount = useWorkbenchStore((s) => s.future.length);
+  const turntableDirty = useWorkbenchStore((s) => s.turntableDirty);
+  const turntableAzimuthDeg = useWorkbenchStore((s) => s.turntableAzimuthDeg);
+  const morphActive = useWorkbenchStore((s) => s.morphState.active);
 
   const setPeriod = useWorkbenchStore((s) => s.setPeriod);
   const setSnapshot = useWorkbenchStore((s) => s.setSnapshot);
@@ -29,14 +33,40 @@ export const TopCommandBar: React.FC = () => {
   const undo = useWorkbenchStore((s) => s.undo);
   const redo = useWorkbenchStore((s) => s.redo);
   const escapeBack = useWorkbenchStore((s) => s.escapeBack);
+  const resetTurntable = useWorkbenchStore((s) => s.resetTurntable);
   const syncUrlNow = useWorkbenchStore((s) => s.syncUrlNow);
 
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
+  const periodScrollRef = useRef<HTMLDivElement | null>(null);
 
   const meta = compiledPack.pack.meta;
   const cal = meta.calendar;
   const actualIdx = cal.fiscal_years.indexOf(cal.actual_through);
   const stub = cal.stub_period;
+
+  const is3DLayer =
+    activeLayer === 'S1' ||
+    activeLayer === 'S2' ||
+    activeLayer === 'S3' ||
+    activeLayer === 'S5';
+
+  // Keep active period pill scrolled cleanly into view inside the horizontal timeline without shifting page scroll
+  useEffect(() => {
+    const container = periodScrollRef.current;
+    if (!container) return;
+    const activeSelector = activeSnapshotId
+      ? `[data-testid="snapshot-pill-${activeSnapshotId}"]`
+      : `[data-testid="period-pill-${activePeriodId}"]`;
+    const activeEl = container.querySelector(activeSelector) as HTMLElement | null;
+    if (!activeEl) return;
+    const cRect = container.getBoundingClientRect();
+    const eRect = activeEl.getBoundingClientRect();
+    if (eRect.left < cRect.left) {
+      container.scrollLeft += eRect.left - cRect.left - 8;
+    } else if (eRect.right > cRect.right) {
+      container.scrollLeft += eRect.right - cRect.right + 8;
+    }
+  }, [activePeriodId, activeSnapshotId, turntableDirty]);
 
   const handleCopyShareUrl = () => {
     const fullUrl = syncUrlNow();
@@ -49,47 +79,45 @@ export const TopCommandBar: React.FC = () => {
 
   return (
     <header className="top-command-bar" data-testid="top-command-bar">
-      {/* Left: Esc Reverse Step-Back + Layer Title & Subtitle */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      {/* Left: Esc Reverse Step-Back + Un-Occluded Turntable Reset Pill (MAJ-1) + Non-Overlapping Title (MAJ-2) */}
+      <div className="top-cmd-left">
         {activeLayer !== 'S1' && (
           <button
             type="button"
             data-testid="hero-esc-back-btn"
-            className="cmd-btn"
+            className="cmd-btn top-cmd-compact-btn"
             onClick={escapeBack}
-            style={{ height: 26, padding: '0 7px', fontSize: 11.5, flexShrink: 0 }}
             title="按 Esc 逐级退回上一空间尺度层"
           >
             <ArrowLeft size={12} strokeWidth={1.6} />
             <span>Esc</span>
           </button>
         )}
-        <span
-          style={{
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 700,
-            fontSize: 14.5,
-            color: 'var(--ink)',
-            whiteSpace: 'nowrap',
-          }}
-        >
+        {is3DLayer && !morphActive && turntableDirty && (
+          <button
+            type="button"
+            data-testid="turntable-reset-btn"
+            className="cmd-btn active top-cmd-compact-btn"
+            onClick={resetTurntable}
+            title="复位正交工程轴测标准视角（也可双击画布空白处复位）"
+          >
+            <RotateCcw size={12} strokeWidth={1.6} />
+            <span>视角复位</span>
+            <span className="tabular-nums-mono" style={{ fontSize: 10.5, opacity: 0.92 }}>
+              {turntableAzimuthDeg}°
+            </span>
+          </button>
+        )}
+        <span className="top-cmd-title">
           {meta.layer_titles[activeLayer]}
         </span>
-        <span
-          style={{
-            fontSize: 12,
-            color: 'var(--ink-muted)',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
+        <span className="top-cmd-subtitle" title={meta.layer_subtitles[activeLayer]}>
           {meta.layer_subtitles[activeLayer]}
         </span>
       </div>
 
       {/* Center: Pure Full Fiscal Year Timeline + Isolated Read-Only Snapshots (A-13) */}
-      <div className="period-timeline-scroll">
+      <div className="period-timeline-scroll" ref={periodScrollRef}>
         <div className="period-pill-group" role="tablist" aria-label="完整会计年度时间轴">
           {cal.fiscal_years.map((fy, idx) => {
             const isActive = activeSnapshotId === null && activePeriodId === fy;
@@ -154,7 +182,7 @@ export const TopCommandBar: React.FC = () => {
       </div>
 
       {/* Right: Dual-Skin Toggle | Stage/Table Flip | Undo/Redo | Share URL */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+      <div className="top-cmd-right">
         <button
           type="button"
           className="cmd-btn"
