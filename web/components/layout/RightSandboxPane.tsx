@@ -20,12 +20,14 @@ import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
 import { formatFiniteNumber, formatValveValue } from '../../lib/formatters.js';
 import { ValvePopover } from '../common/ValvePopover.js';
 import { CellStateBadge } from '../common/EvidenceBadge.js';
+import { t, UiLang } from '../../i18n/uiStrings.js';
 
 export const RightSandboxPane: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const activeLayer = useWorkbenchStore((s) => s.activeLayer);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const lang = useWorkbenchStore((s) => s.lang);
   const activePresetId = useWorkbenchStore((s) => s.activePresetId);
   const pendingPresetConfirmId = useWorkbenchStore((s) => s.pendingPresetConfirmId);
   const rightSandboxCollapsed = useWorkbenchStore((s) => s.rightSandboxCollapsed);
@@ -143,7 +145,7 @@ export const RightSandboxPane: React.FC = () => {
         className="right-sandbox-collapsed-strip"
         data-testid="sandbox-pane"
         onClick={() => setRightSandboxCollapsed(false)}
-        title="展开右侧常驻物理推演沙盘"
+        title={t(lang, 'sandbox.expand_title')}
       >
         <PanelRightOpen size={16} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
         <div
@@ -155,7 +157,7 @@ export const RightSandboxPane: React.FC = () => {
             color: 'var(--ink-secondary)',
           }}
         >
-          物理耦合推演沙盘 ({valves.length} 阀)
+          {t(lang, 'sandbox.collapsed_strip')} ({valves.length})
         </div>
         {modifiedValves.length > 0 && (
           <span
@@ -193,13 +195,13 @@ export const RightSandboxPane: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <Sliders size={15} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
             <span style={{ fontWeight: 700, fontSize: 13.5, fontFamily: 'var(--font-heading)' }}>
-              常驻物理推演沙盘
+              {t(lang, 'sandbox.title')}
             </span>
             <span
               className="tabular-nums-mono"
               style={{ fontSize: 11, color: 'var(--ink-muted)' }}
             >
-              ({valves.length} 叶子阀)
+              ({valves.length} {t(lang, 'sandbox.leaf_valves')})
             </span>
           </div>
 
@@ -210,18 +212,18 @@ export const RightSandboxPane: React.FC = () => {
               data-testid="sandbox-reset-btn"
               style={{ height: 26, padding: '0 8px', fontSize: 11.5 }}
               onClick={resetAll}
-              title="一键还原全部滑块与表格覆写至基准锚点"
+              title={t(lang, 'sandbox.reset_title')}
             >
               <RotateCcw size={12} strokeWidth={1.5} />
-              <span>还原</span>
+              <span>{t(lang, 'sandbox.reset')}</span>
             </button>
             <button
               type="button"
               className="cmd-btn"
               style={{ height: 26, padding: '0 6px' }}
               onClick={() => setRightSandboxCollapsed(true)}
-              title="折叠为 44px 侧边条"
-              aria-label="折叠沙盘"
+              title={t(lang, 'sandbox.collapse_title')}
+              aria-label={t(lang, 'sandbox.collapse_aria')}
             >
               <PanelRightClose size={13} strokeWidth={1.5} />
             </button>
@@ -271,7 +273,7 @@ export const RightSandboxPane: React.FC = () => {
             }}
           >
             <span style={{ color: 'var(--ink)', fontWeight: 600 }}>
-              切换预设将覆盖当前手动调参，是否继续？
+              {t(lang, 'sandbox.preset_confirm_msg')}
             </span>
             <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
               <button
@@ -280,7 +282,7 @@ export const RightSandboxPane: React.FC = () => {
                 style={{ height: 23, padding: '0 7px', fontSize: 11 }}
                 onClick={confirmPresetSwitch}
               >
-                确认
+                {t(lang, 'sandbox.confirm')}
               </button>
               <button
                 type="button"
@@ -288,7 +290,7 @@ export const RightSandboxPane: React.FC = () => {
                 style={{ height: 23, padding: '0 7px', fontSize: 11 }}
                 onClick={cancelPresetSwitch}
               >
-                取消
+                {t(lang, 'sandbox.cancel')}
               </button>
             </div>
           </div>
@@ -311,7 +313,7 @@ export const RightSandboxPane: React.FC = () => {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="搜索物理阀门、驱动因子或分组…"
+            placeholder={t(lang, 'sandbox.search_placeholder')}
             data-testid="sandbox-search-input"
             style={{
               width: '100%',
@@ -395,14 +397,15 @@ export const RightSandboxPane: React.FC = () => {
                 justifyContent: 'space-between',
               }}
             >
-              <span>本层核心置顶驱动 ({meta.layer_titles[activeLayer]})</span>
+              <span>{t(lang, 'sandbox.top_pinned')} ({meta.layer_titles[activeLayer]})</span>
               <span className="tabular-nums-mono" style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
-                静态排序
+                {t(lang, 'sandbox.static_sort')}
               </span>
             </div>
             {staticTopPinnedValves.map((v) => (
               <ValveSliderCard
                 key={v.id}
+                lang={lang}
                 valve={v}
                 report={reportByValveId.get(v.id)}
                 activePeriodId={activePeriodId}
@@ -434,11 +437,12 @@ export const RightSandboxPane: React.FC = () => {
                 justifyContent: 'space-between',
               }}
             >
-              <span>已改动阀门 ({modifiedValves.length})</span>
+              <span>{t(lang, 'sandbox.modified_group')} ({modifiedValves.length})</span>
             </div>
             {modifiedValves.map((v) => (
               <ValveSliderCard
                 key={`mod-${v.id}`}
+                lang={lang}
                 valve={v}
                 report={reportByValveId.get(v.id)}
                 activePeriodId={activePeriodId}
@@ -500,6 +504,7 @@ export const RightSandboxPane: React.FC = () => {
                 grp.items.map((v) => (
                   <ValveSliderCard
                     key={v.id}
+                    lang={lang}
                     valve={v}
                     report={reportByValveId.get(v.id)}
                     activePeriodId={activePeriodId}
@@ -534,6 +539,7 @@ export const RightSandboxPane: React.FC = () => {
 };
 
 interface ValveSliderCardProps {
+  readonly lang: UiLang;
   readonly valve: ValveSpec;
   readonly report?: ValveOverrideReport;
   readonly activePeriodId: string;
@@ -546,6 +552,7 @@ interface ValveSliderCardProps {
 }
 
 const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
+  lang,
   valve,
   report,
   activePeriodId,
@@ -608,7 +615,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
     }
     const clamped = Math.max(valve.min, Math.min(valve.max, parsed));
     if (clamped !== parsed) {
-      setClampHint(`已钳位至 [${valve.min}, ${valve.max}]`);
+      setClampHint(`${t(lang, 'sandbox.clamped_prefix')} [${valve.min}, ${valve.max}]`);
       setTimeout(() => setClampHint(null), 2200);
     } else {
       setClampHint(null);
@@ -624,10 +631,10 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
 
   const semanticsBadge =
     valve.semantics.kind === 'ramp_target'
-      ? `${valve.semantics.target_period_id} 目标`
+      ? `${valve.semantics.target_period_id} ${t(lang, 'sandbox.sem_target')}`
       : valve.semantics.kind === 'run_rate_level'
-        ? '运行水平'
-        : '里程碑年份';
+        ? t(lang, 'sandbox.sem_run_rate')
+        : t(lang, 'sandbox.sem_milestone');
 
   const snapToStep = (raw: number, fine: boolean): number => {
     if (valve.semantics.kind === 'event_timing') {
@@ -665,8 +672,8 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
             color: 'var(--ink-muted)',
             flexShrink: 0,
           }}
-          title="查看物理含义、校准依据、耦合公式与传导链"
-          aria-label={`${valve.label} 说明`}
+          title={t(lang, 'sandbox.help_title')}
+          aria-label={valve.label}
         >
           <HelpCircle size={14} strokeWidth={1.5} />
         </button>
@@ -705,7 +712,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
           )}
 
           {isHistoricalView && (
-            <span style={{ color: 'var(--ink-muted)' }}>历史实数回显</span>
+            <span style={{ color: 'var(--ink-muted)' }}>{t(lang, 'sandbox.hist_echo')}</span>
           )}
         </div>
 
@@ -725,7 +732,11 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
               fontWeight: 700,
             }}
           >
-            <span>{report.overrideBadgeText}</span>
+            <span>
+              {lang === 'en'
+                ? `${report.overriddenYearCount} yr${report.overriddenYearCount > 1 ? 's' : ''} overridden`
+                : report.overrideBadgeText}
+            </span>
             <button
               type="button"
               onClick={() => onClearTableOverride(valve.target_driver_id)}
@@ -738,7 +749,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
                 fontWeight: 700,
                 fontSize: 10,
               }}
-              title="清除表格逐年覆写，恢复滑块控制"
+              title={t(lang, 'sandbox.clear_table_ov')}
             >
               ×
             </button>
@@ -751,11 +762,11 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
       {/* Piecewise-Linear Track (Center 60% Historical Fine Band) + Direct Numeric Input */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div className="piecewise-track-wrap" style={{ flex: 1 }}>
-          <div className="piecewise-band-bg" title="中段 60% 历史/指引精细调节带" />
+          <div className="piecewise-band-bg" title={t(lang, 'sandbox.band_title')} />
           <div
             className="base-anchor-tick"
             style={{ left: `${anchorRatio * 100}%` }}
-            title={`基准锚点: ${valve.anchors.base_anchor}`}
+            title={`${t(lang, 'sandbox.anchor_prefix')} ${valve.anchors.base_anchor}`}
           />
           <input
             type="range"
@@ -799,7 +810,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
           inputMode="decimal"
           className="tabular-nums-mono"
           data-testid={`valve-input-${valve.id}`}
-          aria-label={`${valve.label} 数值直输`}
+          aria-label={lang === 'en' ? `${valve.label} direct input` : `${valve.label} 数值直输`}
           value={draftText !== null ? draftText : String(Number(currentSliderValue.toFixed(4)))}
           onFocus={(e) => {
             skipNextBlurCommitRef.current = false;
@@ -864,7 +875,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
       >
         <span>{valve.min}</span>
         <span style={{ color: 'var(--prussian)', fontWeight: 600 }}>
-          {formatValveValue(currentSliderValue, valve.unit, valve.currency, valve.scale)}
+          {formatValveValue(currentSliderValue, valve.unit, valve.currency, valve.scale, lang)}
         </span>
         <span>{valve.max}</span>
       </div>

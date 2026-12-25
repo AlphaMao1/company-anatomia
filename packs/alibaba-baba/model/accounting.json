@@ -1,0 +1,1282 @@
+{
+  "shard": "accounting",
+  "monetary_unit": "currency",
+  "monetary_scale": 100000000,
+  "currency": "CNY",
+  "profit_waterfall_mode": "segment_ebit",
+  "historical_segment_ebit_disclosed_periods": [],
+  "historical_segment_operating_income": {},
+  "historical_product_line_gross_profits": {},
+  "sbc_expense_split": {
+    "cogs": 0.1365,
+    "rd": 0.4059,
+    "sga": 0.4576
+  },
+  "segments": [
+    {
+      "id": "china_ecommerce",
+      "label": "淘天及中国电商集团",
+      "revenue_node_id": "rev_china_ecommerce",
+      "cash_cogs_node_id": "china_ecom_cash_cogs",
+      "cash_rd_node_id": "china_ecom_cash_rd",
+      "cash_sga_node_id": "china_ecom_cash_sga",
+      "sbc_node_id": "china_ecom_sbc",
+      "da_allocation_asset_ids": [
+        "commerce_fulfillment_assets"
+      ],
+      "is_intersegment_supplier": false,
+      "include_in_carveout": true
+    },
+    {
+      "id": "cloud_intelligence",
+      "label": "阿里云智能与通义 AI",
+      "revenue_node_id": "rev_cloud_intelligence",
+      "cash_cogs_node_id": "cloud_cash_cogs",
+      "cash_rd_node_id": "cloud_cash_rd",
+      "cash_sga_node_id": "cloud_cash_sga",
+      "sbc_node_id": "cloud_sbc",
+      "da_allocation_asset_ids": [
+        "ai_cloud_servers",
+        "datacenter_buildings"
+      ],
+      "is_intersegment_supplier": true,
+      "include_in_carveout": true
+    },
+    {
+      "id": "aidc_intl",
+      "label": "阿里国际数字商业 (AIDC)",
+      "revenue_node_id": "rev_aidc",
+      "cash_cogs_node_id": "aidc_cash_cogs",
+      "cash_rd_node_id": "aidc_cash_rd",
+      "cash_sga_node_id": "aidc_cash_sga",
+      "sbc_node_id": "aidc_sbc",
+      "da_allocation_asset_ids": [],
+      "is_intersegment_supplier": false,
+      "include_in_carveout": false
+    },
+    {
+      "id": "all_others",
+      "label": "生态其他（菜鸟/盒马/高德/大文娱）",
+      "revenue_node_id": "rev_all_others",
+      "cash_cogs_node_id": "others_cash_cogs",
+      "cash_rd_node_id": "others_cash_rd",
+      "cash_sga_node_id": "others_cash_sga",
+      "sbc_node_id": "others_sbc",
+      "da_allocation_asset_ids": [],
+      "is_intersegment_supplier": true,
+      "include_in_carveout": false
+    }
+  ],
+  "eliminations": {
+    "intersegment_revenue_elim_node_id": "intersegment_elim_revenue",
+    "intersegment_cogs_elim_node_id": "intersegment_elim_cogs"
+  },
+  "asset_classes": [
+    {
+      "id": "ai_cloud_servers",
+      "label": "阿里云 GPU 与服务器算力硬件池",
+      "segment_id": "cloud_intelligence",
+      "capex_node_id": "capex_cloud_servers",
+      "useful_life_node_id": "d_gpu_useful_life_years",
+      "da_node_id": "vintage_da_cloud_servers",
+      "anchor_nbv_driver_id": "d_anchor_ppe_cloud_servers",
+      "anchor_rem_factor_driver_id": "d_anchor_rem_factor_servers",
+      "anchor_net_book_value": {
+        "value": 1568.0,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Form 20-F Note R101 Computer equipment gross 2387.60 / 4335.22 applied to PP&E net 2826.99"
+      },
+      "max_span": 12,
+      "in_cogs_ratio": 0.9
+    },
+    {
+      "id": "datacenter_buildings",
+      "label": "智算园区厂房与液冷机电基建池",
+      "segment_id": "cloud_intelligence",
+      "capex_node_id": "capex_dc_buildings",
+      "useful_life_node_id": "d_dc_building_life_years",
+      "da_node_id": "vintage_da_dc_buildings",
+      "anchor_nbv_driver_id": "d_anchor_ppe_dc_buildings",
+      "anchor_rem_factor_driver_id": "d_anchor_rem_factor_buildings",
+      "anchor_net_book_value": {
+        "value": 924.0,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Form 20-F Note R101 Buildings & CIP share of PP&E net 2826.99"
+      },
+      "max_span": 25,
+      "in_cogs_ratio": 0.8
+    },
+    {
+      "id": "commerce_fulfillment_assets",
+      "label": "电商履约与通用设备资产池",
+      "segment_id": "china_ecommerce",
+      "capex_node_id": "capex_commerce_assets",
+      "useful_life_node_id": "d_commerce_asset_life_years",
+      "da_node_id": "vintage_da_commerce_assets",
+      "anchor_nbv_driver_id": "d_anchor_ppe_commerce_assets",
+      "anchor_rem_factor_driver_id": "d_anchor_rem_factor_commerce",
+      "anchor_net_book_value": {
+        "value": 334.99,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "2826.99 - 1568.00 - 924.00 = 334.99 exact residual"
+      },
+      "max_span": 15,
+      "in_cogs_ratio": 0.5
+    }
+  ],
+  "working_capital": {
+    "dso_node_id": "d_dso_days",
+    "dio_node_id": "d_dio_days",
+    "dpo_node_id": "d_dpo_days"
+  },
+  "tax_and_interest": {
+    "effective_tax_rate_node_id": "d_effective_tax_rate_pct",
+    "opening_nol_balance": {
+      "value": 0.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled"
+    },
+    "nol_offset_cap_ratio": 0.8,
+    "cash_yield_rate_node_id": "d_cash_yield_rate_pct",
+    "debt_interest_rate_node_id": "d_debt_interest_rate_pct",
+    "penalty_overdraft_rate_node_id": "d_penalty_overdraft_rate_pct"
+  },
+  "bridge_items": {
+    "intangibles_goodwill": {
+      "roll": {
+        "mode": "flat"
+      },
+      "links": {
+        "income_statement": [
+          "sgaExpense (amortIntangibles)",
+          "impairmentExpense"
+        ],
+        "balance_sheet": [
+          "intangibles_and_goodwill"
+        ],
+        "cash_flow_statement": [
+          "daAddBack"
+        ],
+        "disclosure_notes": [
+          "2026-03-31 商誉 2,473.78 亿 + 无形资产净值 169.83 亿 = 2,643.61 亿元，预测期按 flat 结转"
+        ]
+      }
+    },
+    "deferred_revenue": {
+      "roll": {
+        "mode": "ratio_of",
+        "driver_node_id": "consolidated_revenue",
+        "anchor_ratio": 0.0804
+      },
+      "links": {
+        "income_statement": [
+          "revenue"
+        ],
+        "balance_sheet": [
+          "deferred_revenue"
+        ],
+        "cash_flow_statement": [
+          "workingCapitalCashChange"
+        ],
+        "disclosure_notes": [
+          "2026-03-31 流动+非流动递延收入及客户预收款合计 823.00 亿元（占收 8.04%），随云预付与商户年费同比例滚存"
+        ]
+      }
+    },
+    "lease_rou_and_liab": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "lease_interest_rate": 0.049,
+      "annual_lease_principal_payment": 48.0,
+      "annual_new_lease_additions": 48.0,
+      "links": {
+        "income_statement": [
+          "sgaExpense (amortRou)",
+          "leaseFinanceInterest"
+        ],
+        "balance_sheet": [
+          "lease_rou_assets",
+          "lease_liabilities"
+        ],
+        "cash_flow_statement": [
+          "usGaapLeasePrincipalAdj"
+        ],
+        "disclosure_notes": [
+          "遵循 US GAAP ASC 842：经营租赁现金流计入 OCF；Note 19 折现率 4.90%，加权剩余租期 7.3 年"
+        ]
+      }
+    },
+    "sbc": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "links": {
+        "income_statement": [
+          "cogs",
+          "rdExpense",
+          "sgaExpense",
+          "sbcExpense"
+        ],
+        "balance_sheet": [
+          "paid_in_capital_and_apic",
+          "retained_earnings"
+        ],
+        "cash_flow_statement": [
+          "sbcAddBack (GAAP OCF only; never added back in DCF UFCF)"
+        ],
+        "disclosure_notes": [
+          "按 Form 20-F Note R90 费用结构分摊 SBC（COGS 13.7% / R&D 40.6% / SG&A 45.8%），DCF 估值扣减真实经济成本"
+        ]
+      }
+    },
+    "financing_and_dividends": {
+      "roll": {
+        "mode": "schedule"
+      },
+      "links": {
+        "income_statement": [
+          "interestExpense"
+        ],
+        "balance_sheet": [
+          "notes_and_bank_debt",
+          "retained_earnings"
+        ],
+        "cash_flow_statement": [
+          "cffTotal"
+        ],
+        "disclosure_notes": [
+          "期初有息债务余额 2,599.96 亿元按 3.8% 计息；现金为资产负债表唯一平衡项"
+        ]
+      }
+    },
+    "other_buckets": {
+      "roll": {
+        "mode": "flat"
+      },
+      "links": {
+        "income_statement": [],
+        "balance_sheet": [
+          "other_current_assets",
+          "other_non_current_assets",
+          "other_current_liabilities",
+          "other_non_current_liabilities",
+          "other_equity_and_oci"
+        ],
+        "cash_flow_statement": [
+          "workingCapitalCashChange"
+        ],
+        "disclosure_notes": [
+          "包含蚂蚁集团权益法投资 2,068.03 亿与非流动权益证券 4,499.42 亿，显式结转无隐藏 plug"
+        ]
+      }
+    }
+  },
+  "anchor_balance_sheet": {
+    "anchor_date": "2026-03-31",
+    "cash_and_equivalents": {
+      "value": 1315.3,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited"
+    },
+    "short_term_investments": {
+      "value": 1553.1,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited"
+    },
+    "accounts_receivable": {
+      "value": 580.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Estimated trade receivables subset of audited Current Prepayments, receivables & other 2518.37"
+    },
+    "inventory": {
+      "value": 240.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Estimated direct-sales inventory subset of audited Current Prepayments, receivables & other 2518.37"
+    },
+    "other_current_assets": {
+      "value": 2419.29,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Restricted cash 420.38 + Current equity sec 300.54 + Remaining prepayments & other 1698.37"
+    },
+    "ppe_net": {
+      "value": 2826.99,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited"
+    },
+    "lease_rou_assets": {
+      "value": 392.02,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited",
+      "note": "Form 20-F Note 19 Operating lease ROU assets RMB 39,202M"
+    },
+    "intangibles_and_goodwill": {
+      "value": 2643.61,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Audited Goodwill 2473.78 + Intangible assets net 169.83"
+    },
+    "other_non_current_assets": {
+      "value": 7125.39,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Non-current equity sec 4499.42 + Equity method investees 2068.03 + Remaining non-current prepayments 557.94"
+    },
+    "total_assets": {
+      "value": 19095.7,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited"
+    },
+    "accounts_payable": {
+      "value": 1450.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Estimated trade payables subset of audited Accrued expenses, AP & other 3598.93"
+    },
+    "deferred_revenue": {
+      "value": 823.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Audited Current deferred rev & advances 774.15 + Non-current deferred rev 48.85"
+    },
+    "other_current_liabilities": {
+      "value": 2208.74,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Remaining accrued & other 2100.08 + Tax payable 106.30 + Merchant deposits 2.36"
+    },
+    "notes_and_bank_debt": {
+      "value": 2599.96,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Current bank 282.24 + Non-current bank 474.50 + Senior notes 1174.85 + Convertible notes 558.61 + Exchangeable bonds 109.76"
+    },
+    "sale_leaseback_debt": {
+      "value": 0.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited"
+    },
+    "lease_liabilities": {
+      "value": 217.26,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited",
+      "note": "Form 20-F Note 19 Total operating lease liabilities RMB 21,726M"
+    },
+    "other_non_current_liabilities": {
+      "value": 534.04,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Deferred tax liab 460.60 + Non-current other liab 241.85 - Non-current lease liab 168.41"
+    },
+    "total_liabilities": {
+      "value": 7833.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited"
+    },
+    "paid_in_capital_and_apic": {
+      "value": 3525.04,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Ordinary shares 0.01 + APIC 3850.86 - Treasury 361.41 + Statutory 166.28 - AOCI 130.70"
+    },
+    "retained_earnings": {
+      "value": 7083.82,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "tag": "audited"
+    },
+    "other_equity_and_oci": {
+      "value": 0.0,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "note": "AOCI already netted into paid_in_capital_and_apic"
+    },
+    "non_controlling_interest": {
+      "value": 653.84,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Audited Noncontrolling interests 575.39 + Audited Mezzanine equity 78.45"
+    },
+    "total_equity": {
+      "value": 11262.7,
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "precision": 2,
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "tag": "modeled",
+      "is_backsolved": true,
+      "derivation_formula": "Audited Total equity 11184.25 + Audited Mezzanine equity 78.45"
+    }
+  },
+  "historical_periods": {
+    "FY24A": {
+      "revenue": {
+        "value": 9411.68,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 5863.23,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "gross_profit": {
+        "value": 3548.45,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "9411.68 - 5863.23"
+      },
+      "rd_expense": {
+        "value": 522.56,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 1787.18,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "S&M 1151.41 + G&A 419.85 + Intang amort/imp 215.92"
+      },
+      "impairment_expense": {
+        "value": 105.21,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "operating_income": {
+        "value": 1133.5,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "interest_income": {
+        "value": 0.0,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "FY24 net interest & investment income was -99.64 (net equity loss), reclassified into other_non_op_income so interest_income >= 0"
+      },
+      "interest_expense": {
+        "value": 79.47,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "other_non_op_income": {
+        "value": -115.42,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Net interest & inv loss -99.64 + Other income 61.57 + Equity method investees -77.35"
+      },
+      "income_tax_expense": {
+        "value": 225.29,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "net_income": {
+        "value": 713.32,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 445.04,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "PP&E D&A 266.40 + Intang amort 178.64"
+      },
+      "sbc_expense": {
+        "value": 185.46,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "gaap_ocf": {
+        "value": 1825.93,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 320.87,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": 1505.06,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "OCF 1825.93 - CapEx 320.87"
+      },
+      "cash_and_investments": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "modeled",
+        "na_reason": "undisclosed"
+      },
+      "total_debt": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "modeled",
+        "na_reason": "undisclosed"
+      },
+      "total_assets": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "modeled",
+        "na_reason": "undisclosed"
+      },
+      "total_liabilities": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "modeled",
+        "na_reason": "undisclosed"
+      },
+      "total_equity": {
+        "value": null,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "modeled",
+        "na_reason": "undisclosed"
+      }
+    },
+    "FY25A": {
+      "revenue": {
+        "value": 9963.47,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 5982.85,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "gross_profit": {
+        "value": 3980.62,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "9963.47 - 5982.85"
+      },
+      "rd_expense": {
+        "value": 571.51,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 1938.35,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "S&M 1440.21 + G&A 442.39 + Intang amort 63.36 - Other gains 7.61"
+      },
+      "impairment_expense": {
+        "value": 61.71,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "operating_income": {
+        "value": 1409.05,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "interest_income": {
+        "value": 207.59,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited",
+        "note": "Interest and investment income, net"
+      },
+      "interest_expense": {
+        "value": 95.96,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "other_non_op_income": {
+        "value": 93.53,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Other income 33.87 + Equity method investees 59.66"
+      },
+      "income_tax_expense": {
+        "value": 354.45,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "net_income": {
+        "value": 1259.76,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 424.59,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "PP&E D&A 292.60 + Intang amort 131.99"
+      },
+      "sbc_expense": {
+        "value": 139.7,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "gaap_ocf": {
+        "value": 1635.09,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 859.72,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": 775.37,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "OCF 1635.09 - CapEx 859.72"
+      },
+      "cash_and_investments": {
+        "value": 3743.13,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Cash 1454.87 + STI 2288.26"
+      },
+      "total_debt": {
+        "value": 2307.03,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "225.62 + 499.09 + 1223.98 + 358.34"
+      },
+      "total_assets": {
+        "value": 18042.27,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "total_liabilities": {
+        "value": 7141.21,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "total_equity": {
+        "value": 10901.06,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Total equity 10783.93 + Mezzanine 117.13"
+      }
+    },
+    "FY26A": {
+      "revenue": {
+        "value": 10236.7,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "cogs": {
+        "value": 6161.36,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "gross_profit": {
+        "value": 4075.34,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "10236.70 - 6161.36"
+      },
+      "rd_expense": {
+        "value": 665.33,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "sga_expense": {
+        "value": 2813.36,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "S&M 2450.23 + G&A 330.82 + Intang amort 50.79 - Other gains 18.48"
+      },
+      "impairment_expense": {
+        "value": 95.15,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "operating_income": {
+        "value": 501.5,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "interest_income": {
+        "value": 875.12,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited",
+        "note": "Interest and investment income, net"
+      },
+      "interest_expense": {
+        "value": 97.93,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "other_non_op_income": {
+        "value": 43.03,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Other income 15.18 + Equity method investees 27.85"
+      },
+      "income_tax_expense": {
+        "value": 300.45,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "net_income": {
+        "value": 1021.27,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "da_total": {
+        "value": 471.18,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "PP&E D&A 370.67 + Intang amort 100.51"
+      },
+      "sbc_expense": {
+        "value": 111.8,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "gaap_ocf": {
+        "value": 762.13,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "capex": {
+        "value": 1260.63,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "fcf": {
+        "value": -498.5,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "flow",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "OCF 762.13 - CapEx 1260.63"
+      },
+      "cash_and_investments": {
+        "value": 2868.4,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Cash 1315.30 + STI 1553.10"
+      },
+      "total_debt": {
+        "value": 2599.96,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Bank 756.74 + Notes 1174.85 + Conv 558.61 + Exch 109.76"
+      },
+      "total_assets": {
+        "value": 19095.7,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "total_liabilities": {
+        "value": 7833.0,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      },
+      "total_equity": {
+        "value": 11262.7,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Total equity 11184.25 + Mezzanine 78.45"
+      }
+    }
+  }
+}

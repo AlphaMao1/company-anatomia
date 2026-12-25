@@ -1,0 +1,378 @@
+{
+  "schema_version": "2.2.0",
+  "slug": "alibaba-baba",
+  "company_name": "阿里巴巴",
+  "company_name_en": "Alibaba Group Holding (09988.HK / BABA)",
+  "ticker": "09988.HK",
+  "exchange": "HKEX",
+  "archetype": "platform_marketplace",
+  "accounting_profile": "US_GAAP",
+  "reporting_currency": "CNY",
+  "trading_currency": "HKD",
+  "as_of_price_date": "2026-12-24",
+  "spot_price": {
+    "value": 83.75,
+    "unit": "HKD/share",
+    "scale": 1,
+    "currency": "HKD",
+    "measure_kind": "stock",
+    "precision": 2,
+    "source_id": "SRC-BABA-HKEX-QUOTE-202612",
+    "tag": "official",
+    "note": "HKEX 09988.HK closing price HK$83.75 on 2026-12-24 (NYSE: BABA ADS US$85.29, 1 ADS = 8 ordinary shares)"
+  },
+  "current_diluted_shares": {
+    "value": 19.916161,
+    "unit": "share",
+    "scale": 1000000000,
+    "currency": null,
+    "measure_kind": "stock",
+    "precision": 6,
+    "source_id": "SRC-BABA-HKEX-FF301-202611",
+    "tag": "official",
+    "note": "HKEX Monthly Return FF301 as of 2026-11-30: 19,916,161,114 issued ordinary shares (0 treasury shares); convertible notes out-of-the-money and deducted as debt in EV bridge"
+  },
+  "debt_status_statement": "截至 2026-03-31 审计锚点，账面现金及短期投资合计 2,868.40 亿元（现金 1,315.30 亿 + 短期投资 1,553.10 亿，不含受限现金 420.38 亿），另有非流动权益证券与权益法投资（含蚂蚁集团 33% 股权）合计 6,567.45 亿元；计息债务合计 2,599.96 亿元（银行借款 756.74 亿 + 无抵押优先票据 1,174.85 亿 + 可转债 558.61 亿 + 可交换债 109.76 亿），表内经营租赁负债 217.26 亿元，非控股及夹层权益 653.84 亿元；2026-05-13 期后宣告 FY26 年度股息约 168.26 亿元（US$1.05/ADS）。",
+  "layer_titles": {
+    "S1": "01 市场空间",
+    "S2": "02 产业链条",
+    "S3": "03 同业对比",
+    "S4": "04 公司财务",
+    "S5": "05 规模运转",
+    "S6": "06 单点模型",
+    "VALUATION": "∑ 估值与三表"
+  },
+  "layer_subtitles": {
+    "S1": "阿里云 AI 算力电力天花板 × 中国线上社零 × 跨境出海三维矩阵",
+    "S2": "GPU/光模块/绿电上游 → 阿里云通义与淘天双中枢 → 菜鸟与亿级商户生态",
+    "S3": "中国互联网与 AI 云五强 1:1 智算与履约设施架构对决",
+    "S4": "四大分部合并与 895.6 亿内消对账（8.15 万亿生态 GMV 严格表外隔离）",
+    "S5": "3,800 亿 AI 算力 CapEx 浪潮、6 年服务器 vintage() 折旧池与回本飞轮",
+    "S6": "100MW 液冷智算集群百万 Token 账本 & 百元电商 GMV 货币化漏斗",
+    "VALUATION": "US GAAP 三表 + 四分部 SOTP + CNY→HKD 汇率桥 + AI/竞争联合情景"
+  },
+  "calendar": {
+    "fiscal_years": [
+      "FY24A",
+      "FY25A",
+      "FY26A",
+      "FY27E",
+      "FY28E",
+      "FY29E",
+      "FY30E",
+      "FY31E"
+    ],
+    "fiscal_year_numbers": [
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030,
+      2031
+    ],
+    "actual_through": "FY26A",
+    "fiscal_year_end_mmdd": "03-31",
+    "snapshots": [
+      {
+        "snapshot_id": "FY26A_AUDITED",
+        "label": "FY26A 审计年报基线 (截至 2026-03-31)",
+        "kind": "YTD",
+        "period_end": "2026-03-31",
+        "metrics": {
+          "revenue": {
+            "value": 10236.7,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "china_ecom_rev": {
+            "value": 5542.17,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "cloud_rev": {
+            "value": 1581.32,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "aidc_rev": {
+            "value": 1441.7,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "china_ecom_adj_ebita": {
+            "value": 1075.09,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "cloud_adj_ebita": {
+            "value": 142.65,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "aidc_adj_ebita": {
+            "value": -20.51,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "gaap_ebit": {
+            "value": 501.5,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "tag": "audited"
+          },
+          "cloud_power_capacity_mw": {
+            "value": 1380,
+            "unit": "MW",
+            "scale": 1,
+            "currency": null,
+            "measure_kind": "stock",
+            "precision": 0,
+            "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+            "tag": "industry"
+          }
+        }
+      },
+      {
+        "snapshot_id": "H1_FY27_INTERIM",
+        "label": "H1 FY27 6-K 半年实数 (截至 2026-09-30)",
+        "kind": "H1",
+        "period_end": "2026-09-30",
+        "metrics": {
+          "revenue": {
+            "value": 5404.72,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official"
+          },
+          "ai_cloud_compute_rev": {
+            "value": 1094.1,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official",
+            "note": "重组后 AI Cloud & Compute Services 同比 +49%"
+          },
+          "unified_ecom_rev": {
+            "value": 4030.99,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official"
+          },
+          "ai_cloud_adj_ebita": {
+            "value": 144.66,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official",
+            "note": "同比 +125%，Q2 EBITA 率升至 14.5%"
+          },
+          "unified_ecom_adj_ebita": {
+            "value": 786.0,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official",
+            "note": "闪购减亏推动同比 +53%"
+          },
+          "gaap_ocf": {
+            "value": 386.35,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official"
+          },
+          "ai_capex_6m": {
+            "value": 1181.23,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "flow",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official",
+            "note": "半年 AI 算力资本开支已达 1,181.23 亿元"
+          },
+          "ppe_net_anchor_sept": {
+            "value": 3389.07,
+            "unit": "currency",
+            "scale": 100000000,
+            "currency": "CNY",
+            "measure_kind": "stock",
+            "precision": 2,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "tag": "official"
+          }
+        }
+      }
+    ]
+  },
+  "sources": [
+    {
+      "source_id": "SRC-BABA-SEC-20F-FY26",
+      "title": "Alibaba Group Holding Limited Form 20-F (FY2024–FY2026 Audited Annual Report)",
+      "provider": "SEC EDGAR Official Filing (PwC Zhong Tian LLP Audited)",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-05-20",
+      "accessed_at": "2026-12-25",
+      "url_or_locator": "docs/primary_filings/00_Alibaba_FY24_FY26_20F_AND_H1FY27_PRIMARY.md",
+      "filing_form": "Form 20-F Annual Report",
+      "excerpt": "Audited FY24-FY26 consolidated revenue RMB 941,168M / 996,347M / 1,023,670M; GAAP EBIT 113,350M / 140,905M / 50,150M; 2026-03-31 total assets RMB 1,909,570M = liabilities 783,300M + mezzanine 7,845M + equity 1,118,425M."
+    },
+    {
+      "source_id": "SRC-BABA-SEC-6K-H1FY27",
+      "title": "Alibaba Group Form 6-K Exhibit 99.1 — September Quarter 2026 & H1 FY2027 Results",
+      "provider": "SEC EDGAR Official Filing",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-11-19",
+      "accessed_at": "2026-12-25",
+      "url_or_locator": "docs/primary_filings/00_Alibaba_FY24_FY26_20F_AND_H1FY27_PRIMARY.md",
+      "filing_form": "Form 6-K Interim Report",
+      "excerpt": "Six months ended 2026-09-30 revenue RMB 540,472M (+9% YoY); AI Cloud & Compute Services RMB 109,410M (+49% YoY, EBITA RMB 14,466M, +125% YoY); CapEx RMB 118,123M."
+    },
+    {
+      "source_id": "SRC-BABA-HKEX-FF301-202611",
+      "title": "Alibaba Group HKEX Monthly Return (FF301) as of 30 November 2026",
+      "provider": "HKEX / SEC Form 6-K Official Filing",
+      "authority_tier": "regulatory_filing",
+      "published_at": "2026-12-04",
+      "accessed_at": "2026-12-25",
+      "url_or_locator": "docs/primary_filings/00_Alibaba_FY24_FY26_20F_AND_H1FY27_PRIMARY.md",
+      "filing_form": "Monthly Return FF301 (Form 6-K)",
+      "excerpt": "Issued ordinary shares (excluding treasury shares) as of 30 November 2026: 19,916,161,114 ordinary shares; treasury shares: 0."
+    },
+    {
+      "source_id": "SRC-BABA-HKEX-QUOTE-202612",
+      "title": "HKEX 09988.HK & NYSE BABA Market Closing Quote (2026-12-24)",
+      "provider": "HKEX / NYSE Official Market Data",
+      "authority_tier": "company_official",
+      "published_at": "2026-12-24",
+      "accessed_at": "2026-12-25",
+      "url_or_locator": "https://www.hkex.com.hk/Market-Data/Securities-Prices/Equities/Equities-Quote?sym=9988",
+      "excerpt": "09988.HK closed at HK$83.75 on 2026-12-24 (NYSE BABA US$85.29; CNY/HKD spot ~1.168)."
+    },
+    {
+      "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+      "title": "China Public Cloud, AI MaaS & E-commerce Competitive Benchmarks (2026)",
+      "provider": "IDC / Omdia / Peer Regulatory Filings Synthesis",
+      "authority_tier": "broker_research",
+      "published_at": "2026-12-15",
+      "accessed_at": "2026-12-25",
+      "url_or_locator": "docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md",
+      "excerpt": "Alibaba Cloud holds ~36% mainland China IaaS share and leading Qwen MaaS invocation share; China retail e-commerce GMV and peer data center power benchmarks."
+    },
+    {
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "title": "Alibaba Group Dual-Engine Physics & SOTP DCF Calibration",
+      "provider": "Company Anatomia Quantitative Modeling Framework",
+      "authority_tier": "broker_research",
+      "published_at": "2026-12-25",
+      "accessed_at": "2026-12-25",
+      "url_or_locator": "docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md",
+      "excerpt": "Leaf physical drivers for 100MW AI compute clusters, Taobao GMV-to-CMR take rate funnel, 3-pool vintage() D&A, and 8-state joint scenario probability matrix."
+    }
+  ],
+  "off_statement_metrics": [
+    {
+      "id": "off_bs_china_gmv",
+      "label": "表外淘天中国商业年度生态 GMV (约 8.15 万亿元)",
+      "boundary_warning": "表外双边平台商品交易总额（GMV）非 GAAP 营业收入；GAAP 财报仅按约 4.22% 货币化率确认客户管理收入 CMR（3,438.67 亿元），严格画于 S4 财报虚线框外。",
+      "values_by_period": {
+        "FY24A": {
+          "value": 75500.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry",
+          "note": "行业口径估算 FY24 淘天生态 GMV ~7.55 万亿元"
+        },
+        "FY25A": {
+          "value": 78500.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry",
+          "note": "行业口径估算 FY25 淘天生态 GMV ~7.85 万亿元"
+        },
+        "FY26A": {
+          "value": 81500.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 0,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Audited FY26 CMR 3,438.67 / implied 4.219% take rate"
+        }
+      }
+    }
+  ]
+}

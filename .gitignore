@@ -5,5 +5,7 @@ dist-test/
 .env.*
 !.env.example
 *.log
+*.pyc
+__pycache__/
 .DS_Store
 Thumbs.db

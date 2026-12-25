@@ -18,6 +18,7 @@ export interface S2StageBandLabels {
 export function createS2BlueprintDeckTexture(
   palette: ThemePalette,
   stageBandLabels?: S2StageBandLabels,
+  lang: 'zh' | 'en' = 'zh',
 ): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
 
@@ -161,21 +162,21 @@ export function createS2BlueprintDeckTexture(
     {
       xw: -3.52,
       code: '01 · UPSTREAM',
-      title: stageBandLabels?.upstream ?? '上游原料与核心供给',
+      title: stageBandLabels?.upstream ?? (lang === 'en' ? 'Upstream Raw & Core Supply' : '上游原料与核心供给'),
       accent: palette.inkSecondary,
       fill: palette.surfaceBg,
     },
     {
       xw: 0.42,
       code: '02 · VERTICAL CORE',
-      title: stageBandLabels?.midstream ?? '垂直整合智造中枢',
+      title: stageBandLabels?.midstream ?? (lang === 'en' ? 'Vertically Integrated Core' : '垂直整合智造中枢'),
       accent: palette.primary,
       fill: palette.primarySoft,
     },
     {
       xw: 3.52,
       code: '03 · DOWNSTREAM',
-      title: stageBandLabels?.downstream ?? '下游交付与终端变现',
+      title: stageBandLabels?.downstream ?? (lang === 'en' ? 'Downstream Delivery & Offtake' : '下游交付与终端变现'),
       accent: palette.profit,
       fill: palette.surfaceBg,
     },
@@ -214,7 +215,7 @@ export function createS2BlueprintDeckTexture(
     ctx.fillStyle = palette.ink;
     ctx.font = `700 31px ${fontHeading}`;
     ctx.textAlign = 'center';
-    ctx.fillText(z.title, 0, 0);
+    ctx.fillText(z.title, 0, 0, bw - 26);
     ctx.restore();
 
     ctx.restore();

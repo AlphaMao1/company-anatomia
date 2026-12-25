@@ -10,12 +10,18 @@ import { z } from 'zod';
 import { S1MarketSceneSchema, S3PeerArenaSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
-import { formatFiniteNumber, formatMoneyInScale } from '../../lib/formatters.js';
 import {
-  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  formatPeerCapacityValueText,
+  formatPeerUnitEconText,
+  isNegativeBenchmarkPeer,
+  resolveS3ArenaLabels,
+} from '../../lib/s3ArenaLabels.js';
+import {
+  getSpatialDrilldownHint,
   StageDrilldownRequest,
   StageHoverTelemetry,
 } from '../interactionContract.js';
+import type { UiLang } from '../../i18n/uiStrings.js';
 
 type S1SceneSpec = z.infer<typeof S1MarketSceneSchema>;
 type S3SceneSpec = z.infer<typeof S3PeerArenaSceneSchema>;
@@ -217,6 +223,7 @@ export interface MixueUrbanTerrain3DProps {
   readonly spec?: S1SceneSpec;
   readonly bindings: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
+  readonly lang?: UiLang;
   readonly hoveredId?: string | null;
   readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
   readonly onDrilldown?: (request: StageDrilldownRequest) => void;
@@ -425,6 +432,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
   spec,
   bindings,
   palette,
+  lang = 'zh',
   hoveredId = null,
   onHoverTelemetry,
   onDrilldown,
@@ -828,10 +836,13 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
       id: `s1_zone_${zone.id}`,
       title: zone.titleCn,
       subtitle: zone.subtitleCn,
-      metricText: `在营 ${Math.round(zone.activeStores).toLocaleString()} ${zone.unitLabel} / SAM 上限 ${Math.round(zone.ceiling).toLocaleString()} ${zone.unitLabel}`,
-      badgeText: `渗透率 ${penPct}%`,
+      metricText:
+        lang === 'en'
+          ? `Active ${Math.round(zone.activeStores).toLocaleString()} ${zone.unitLabel} / SAM Cap ${Math.round(zone.ceiling).toLocaleString()} ${zone.unitLabel}`
+          : `在营 ${Math.round(zone.activeStores).toLocaleString()} ${zone.unitLabel} / SAM 上限 ${Math.round(zone.ceiling).toLocaleString()} ${zone.unitLabel}`,
+      badgeText: lang === 'en' ? `Penetration ${penPct}%` : `渗透率 ${penPct}%`,
       targetLayer: 'S2',
-      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      drilldownHint: getSpatialDrilldownHint('S1', lang),
       worldFocusPoint: [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))],
     });
   };
@@ -1114,6 +1125,7 @@ export const MixueUrbanTerrain3D: React.FC<MixueUrbanTerrain3DProps> = ({
 export interface MixueStoreChessboard3DProps {
   readonly spec: S3SceneSpec;
   readonly palette: ThemePalette;
+  readonly lang?: UiLang;
   readonly selectedPeerId: string | null;
   readonly onSelectPeer: (peerId: string | null) => void;
   readonly hoveredPeerId?: string | null;
@@ -1427,6 +1439,7 @@ interface ProjectedStorePlaque {
 export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
   spec,
   palette,
+  lang = 'zh',
   selectedPeerId,
   onSelectPeer,
   onHoverTelemetry,
@@ -1454,6 +1467,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
     };
   }, [hoveredId]);
 
+  const labels = useMemo(() => resolveS3ArenaLabels(spec, lang), [spec, lang]);
+
   const placements: readonly StorePlacement[] = useMemo(() => {
     const gapU = 0.84;
     const raw = spec.peers.map((peer) => {
@@ -1469,7 +1484,7 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
         areaSqm,
         wU,
         dU,
-        isHeavyLoss: areaSqm >= 120,
+        isHeavyLoss: isNegativeBenchmarkPeer(peer, spec),
       };
     });
 
@@ -1484,7 +1499,7 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
       const czU = rearDatumZ + it.dU * 0.5;
       return { ...it, cxU, czU };
     });
-  }, [spec.peers]);
+  }, [spec]);
 
   const boardAssets = useMemo(() => {
     const plinthParts: THREE.BufferGeometry[] = [];
@@ -1595,21 +1610,22 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
 
   const emitStoreHover = (pl: StorePlacement) => {
     setHoveredId(pl.peer.id);
-    const capVal = pl.peer.capacity_metric_value.value ?? 0;
-    const priceVal = pl.peer.unit_price_or_cost_value.value ?? 0;
+    const capText = formatPeerCapacityValueText(pl.peer, spec, false, lang);
+    const unitText = formatPeerUnitEconText(pl.peer, lang);
     onHoverTelemetry?.({
       id: pl.peer.id,
       title: `${pl.peer.company_name} · ${pl.peer.product_or_format_name}`,
-      subtitle: `1:1 比例尺 ${pl.areaSqm}㎡ (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`,
-      metricText: `全球 ${formatFiniteNumber(capVal, 0)} 家 · 主力杯单价 ${formatMoneyInScale(
-        priceVal,
-        pl.peer.unit_price_or_cost_value.scale,
-        pl.peer.unit_price_or_cost_value.currency,
-        1,
-      )}`,
-      badgeText: `自产率 ${Math.round(pl.peer.reusable_or_self_owned_ratio * 100)}%`,
+      subtitle:
+        lang === 'en'
+          ? `1:1 Scale ${pl.areaSqm}m² (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`
+          : `1:1 比例尺 ${pl.areaSqm}㎡ (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`,
+      metricText: `${labels.capacityBarLabel} ${capText} · ${labels.unitEconomicsBarLabel} ${unitText}`,
+      badgeText: `${labels.ratioShortLabel} ${Math.round(pl.peer.reusable_or_self_owned_ratio * 100)}%`,
       targetLayer: 'S4',
-      drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
+      drilldownHint:
+        lang === 'en'
+          ? `${getSpatialDrilldownHint('S3', lang)} (Frozen Strip)`
+          : `${getSpatialDrilldownHint('S3', lang)}（冻结铭牌）`,
       worldFocusPoint: computeStoreWorldAnchor(pl),
     });
   };
@@ -1650,7 +1666,9 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
             borderRadius: 'var(--radius-pill)',
           }}
         >
-          SCMP 1:1 建筑平面比例尺 · 细格 1.0m × 1.0m · 粗格 5.0m × 5.0m
+          {lang === 'en'
+            ? 'SCMP 1:1 Architectural Floorplan Scale · Minor 1.0m × 1.0m · Major 5.0m × 5.0m'
+            : 'SCMP 1:1 建筑平面比例尺 · 细格 1.0m × 1.0m · 粗格 5.0m × 5.0m'}
         </div>
 
         <svg
@@ -1693,8 +1711,13 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
               ? palette.danger
               : palette.profit;
           const isHi = selectedPeerId === sp.peerId || hoveredId === sp.peerId;
-          const storesCount = Math.round(peer.capacity_metric_value.value ?? 0).toLocaleString();
-          const cupPrice = (peer.unit_price_or_cost_value.value ?? 0).toFixed(1);
+          const capCompact = formatPeerCapacityValueText(peer, spec, true, lang);
+          const unitCompact = formatPeerUnitEconText(peer, lang);
+          const negLabel = spec.arena_labels
+            ? labels.negativeBenchmarkBadge
+            : lang === 'en'
+              ? 'Heavy-Rent Loss'
+              : '重租亏损反例';
 
           return (
             <div
@@ -1748,14 +1771,15 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
                   className="tabular-nums-mono"
                   style={{ fontSize: 11, fontWeight: 700, color: accent, flexShrink: 0 }}
                 >
-                  {areaSqm}㎡
+                  {areaSqm}
+                  {lang === 'en' ? 'm²' : '㎡'}
                 </span>
               </div>
               <div
                 className="tabular-nums-mono"
                 style={{ fontSize: 10, fontWeight: 600, color: 'var(--ink-secondary)' }}
               >
-                {widthM.toFixed(1)}×{depthM.toFixed(1)}m · ¥{cupPrice}
+                {widthM.toFixed(1)}×{depthM.toFixed(1)}m · {unitCompact}
               </div>
               <div
                 className="tabular-nums-mono"
@@ -1769,8 +1793,8 @@ export const MixueStoreChessboard3D: React.FC<MixueStoreChessboard3DProps> = ({
                 }}
               >
                 {isHeavyLoss
-                  ? `${storesCount}店 · 重租亏损反例`
-                  : `${storesCount}店 · 自产${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`}
+                  ? `${capCompact} · ${negLabel}`
+                  : `${capCompact} · ${labels.ratioShortLabel}${lang === 'en' ? ' ' : ''}${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`}
               </div>
             </div>
           );

@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { GitBranch, X } from 'lucide-react';
 import { ValveSpec } from '../../../src/schema/valves.js';
 import { SourceCard } from '../../../src/schema/meta.js';
+import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
+import { t } from '../../i18n/uiStrings.js';
 
 export interface ValvePopoverProps {
   readonly valve: ValveSpec;
@@ -24,6 +26,7 @@ export const ValvePopover: React.FC<ValvePopoverProps> = ({
   onClose,
   onInspectCausalDag,
 }) => {
+  const lang = useWorkbenchStore((s) => s.lang);
   const popRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export const ValvePopover: React.FC<ValvePopoverProps> = ({
     <div
       ref={popRef}
       role="dialog"
-      aria-label={`${valve.label} 物理阀门溯源说明`}
+      aria-label={valve.label}
       data-testid={`valve-popover-${valve.id}`}
       style={{
         position: 'fixed',
@@ -88,7 +91,7 @@ export const ValvePopover: React.FC<ValvePopoverProps> = ({
         <div>
           <div style={{ fontWeight: 700, fontSize: 13 }}>{valve.label}</div>
           <div className="tabular-nums-mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-            绑定叶子驱动: {valve.target_driver_id} · 区间 [{valve.min}, {valve.max}] {valve.unit}
+            {t(lang, 'popover.bound_driver')} {valve.target_driver_id} · {t(lang, 'popover.range')} [{valve.min}, {valve.max}] {valve.unit}
           </div>
         </div>
         <button
@@ -96,7 +99,7 @@ export const ValvePopover: React.FC<ValvePopoverProps> = ({
           onClick={onClose}
           className="cmd-btn"
           style={{ height: 24, padding: '0 6px' }}
-          aria-label="关闭阀门说明"
+          aria-label={t(lang, 'popover.close_aria')}
         >
           <X size={13} strokeWidth={1.5} />
         </button>
@@ -104,26 +107,26 @@ export const ValvePopover: React.FC<ValvePopoverProps> = ({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12 }}>
         <div>
-          <span style={{ fontWeight: 700, color: 'var(--prussian)' }}>物理含义：</span>
+          <span style={{ fontWeight: 700, color: 'var(--prussian)' }}>{t(lang, 'popover.meaning')}</span>
           <span>{valve.doc.meaning}</span>
         </div>
         <div>
-          <span style={{ fontWeight: 700, color: 'var(--verdigris)' }}>校准依据：</span>
+          <span style={{ fontWeight: 700, color: 'var(--verdigris)' }}>{t(lang, 'popover.calibration')}</span>
           <span>{valve.doc.calibration}</span>
           {sourceCard && (
             <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 2 }}>
-              出处: {sourceCard.title} ({sourceCard.published_at})
+              {t(lang, 'popover.source')} {sourceCard.title} ({sourceCard.published_at})
             </div>
           )}
         </div>
         <div>
-          <span style={{ fontWeight: 700, color: 'var(--ochre)' }}>耦合公式：</span>
+          <span style={{ fontWeight: 700, color: 'var(--ochre)' }}>{t(lang, 'popover.formula')}</span>
           <span className="tabular-nums-mono" style={{ fontSize: 11.5 }}>
             {valve.doc.formula}
           </span>
         </div>
         <div>
-          <span style={{ fontWeight: 700, color: 'var(--ink)' }}>传导链条：</span>
+          <span style={{ fontWeight: 700, color: 'var(--ink)' }}>{t(lang, 'popover.transmission')}</span>
           <span>{valve.doc.transmission}</span>
         </div>
       </div>
@@ -147,7 +150,7 @@ export const ValvePopover: React.FC<ValvePopoverProps> = ({
           }}
         >
           <GitBranch size={13} strokeWidth={1.5} />
-          <span>查看传导因果图</span>
+          <span>{t(lang, 'popover.open_dag')}</span>
         </button>
       </div>
     </div>,

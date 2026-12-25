@@ -9,6 +9,7 @@ import { ThemeId } from './colorTokens.js';
  */
 
 export type StageViewMode = 'stage' | 'table';
+export type WorkbenchLang = 'zh' | 'en';
 
 export interface GenericSerializableWorkbenchState<TSlug extends string = string> {
   readonly companySlug: TSlug;
@@ -16,6 +17,7 @@ export interface GenericSerializableWorkbenchState<TSlug extends string = string
   readonly activePeriodId: string;
   readonly activeSnapshotId: string | null;
   readonly theme: ThemeId;
+  readonly lang?: WorkbenchLang;
   readonly activePresetId: string;
   readonly viewMode: StageViewMode;
   readonly s4CarveoutEnabled: boolean;
@@ -43,6 +45,9 @@ export function serializeGenericWorkbenchQuery<TSlug extends string>(
     params.set('sn', state.activeSnapshotId);
   }
   params.set('th', state.theme);
+  if (state.lang === 'en') {
+    params.set('lang', 'en');
+  }
   params.set('pr', state.activePresetId);
   if (state.viewMode !== 'stage') {
     params.set('vm', state.viewMode);
@@ -106,6 +111,7 @@ export function parseGenericWorkbenchQuery<TSlug extends string = string>(
     activePeriodId?: string;
     activeSnapshotId?: string | null;
     theme?: ThemeId;
+    lang?: WorkbenchLang;
     activePresetId?: string;
     viewMode?: StageViewMode;
     s4CarveoutEnabled?: boolean;
@@ -146,6 +152,11 @@ export function parseGenericWorkbenchQuery<TSlug extends string = string>(
   const th = params.get('th');
   if (th === 'studio' || th === 'codex') {
     out.theme = th;
+  }
+
+  const lang = params.get('lang');
+  if (lang === 'zh' || lang === 'en') {
+    out.lang = lang;
   }
 
   const pr = params.get('pr');

@@ -1,0 +1,41 @@
+{
+  "shard": "scenarios",
+  "default_preset_id": "base",
+  "presets": [
+    {
+      "id": "base",
+      "label": "基线：云增+闪购减亏",
+      "description": "锚定 FY26A 审计基线与 H1 FY27 趋势：阿里云稳步扩至 3,600 MW，淘天 Take Rate 企稳 4.25% 且闪购补贴回落至 22%。",
+      "valve_overrides": {},
+      "table_period_overrides": {}
+    },
+    {
+      "id": "bear",
+      "label": "熊市：价格战+算力折旧承压",
+      "description": "淘天 Take Rate 下探至 3.75%、闪购补贴维持 32%；GPU 经济寿命缩短至 4.5 年，WACC 升至 12.0%。",
+      "valve_overrides": {
+        "v_cloud_target_mw": 2500.0,
+        "v_cloud_rev_per_mw": 1.15,
+        "v_gpu_useful_life_years": 4.5,
+        "v_cmr_take_rate_pct": 3.75,
+        "v_quick_commerce_subsidy_pct": 32.0,
+        "v_wacc_pct": 12.0
+      },
+      "table_period_overrides": {}
+    },
+    {
+      "id": "bull",
+      "label": "牛市：通义 AI 爆发+淘天修复",
+      "description": "通义 Agent 2027 提前商业化、阿里云扩至 4,900 MW 且单 MW 产值升至 1.65 亿，淘天补贴回落至 17%，WACC 降至 9.25%。",
+      "valve_overrides": {
+        "v_cloud_target_mw": 4900.0,
+        "v_cloud_rev_per_mw": 1.65,
+        "v_qwen_agent_inflection_year": 2027,
+        "v_cmr_take_rate_pct": 4.55,
+        "v_quick_commerce_subsidy_pct": 17.0,
+        "v_wacc_pct": 9.25
+      },
+      "table_period_overrides": {}
+    }
+  ]
+}

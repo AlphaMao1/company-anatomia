@@ -1,12 +1,14 @@
 {
   "name": "company-anatomia",
   "version": "2.2.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "Company Anatomia v2.2 — Interactive 3D/2.5D Commercial Anatomy, Deterministic Multi-Period Accounting & Joint-Scenario Valuation Engine",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pages": "vite build --base=./",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "build:test": "tsc -p tsconfig.test.json",

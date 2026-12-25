@@ -26,11 +26,87 @@ import {
 export { formatS6PartCostLabel, resolveS6CapsuleUnitSuffix };
 export type { S6UnitCostSuffix };
 
+function measureVisualUnits(text: string): number {
+  let u = 0;
+  for (let i = 0; i < text.length; i++) {
+    u += text.charCodeAt(i) > 0x2e80 ? 1.0 : 0.56;
+  }
+  return u;
+}
+
+function formatCapsuleTabLabel(
+  cap: { readonly title: string; readonly tab_label?: string },
+  totalCapsules: number,
+): string {
+  if (cap.tab_label && cap.tab_label.trim().length > 0) {
+    return cap.tab_label.trim();
+  }
+  const cleaned = cap.title
+    .replace(/\s*2\.5D\s*(?:轴测)?(?:爆炸)?剖面$/i, '')
+    .replace(/\s*(?:物理与价值链)?(?:分层)?(?:轴测)?(?:爆炸)?剖面$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const maxUnits = totalCapsules >= 4 ? 9.4 : totalCapsules === 3 ? 13.0 : 19.5;
+  if (measureVisualUnits(cleaned) <= maxUnits) {
+    return cleaned;
+  }
+
+  // Prefer keeping the first semantic clause before "/" or "vs" when it fits cleanly
+  const primaryClause = cleaned.split(/\s*(?:\/|vs)\s*/i)[0]?.trim() ?? '';
+  if (
+    primaryClause.length > 0 &&
+    measureVisualUnits(primaryClause) >= 4.0 &&
+    measureVisualUnits(primaryClause) <= maxUnits
+  ) {
+    return primaryClause;
+  }
+
+  // Token-aware trim so ASCII words/numbers (e.g. "Starlink", "100MW") are never split mid-token
+  const tokens = cleaned.match(/[A-Za-z0-9./+\-]+|\s+|./gu) ?? [];
+  let acc = '';
+  let accUnits = 0;
+  for (const tk of tokens) {
+    const tu = measureVisualUnits(tk);
+    if (accUnits + tu > maxUnits) {
+      break;
+    }
+    acc += tk;
+    accUnits += tu;
+  }
+  return acc.trim() || cleaned.slice(0, 10);
+}
+
+function formatS6SummaryMetricTitle(
+  nodeLabel: string | undefined,
+  unitDisplay: string | undefined,
+  fallbackProp: string,
+): string {
+  const unitClean = (unitDisplay ?? '').trim();
+  if (!nodeLabel) {
+    return unitClean || fallbackProp;
+  }
+  if (!unitClean) {
+    return nodeLabel;
+  }
+  const trailingParen = /[（(]([^（）()]+)[）)]\s*$/.exec(nodeLabel);
+  if (trailingParen) {
+    const existing = trailingParen[1]!.trim();
+    const chosen =
+      existing === unitClean || existing.includes(unitClean)
+        ? existing
+        : unitClean;
+    return nodeLabel.replace(/\s*[（(][^（）()]+[）)]\s*$/, ` (${chosen})`);
+  }
+  return `${nodeLabel} (${unitClean})`;
+}
+
 export const S6UnitModelStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
   const theme = useWorkbenchStore((s) => s.theme);
+  const lang = useWorkbenchStore((s) => s.lang);
   const activeCapsuleId = useWorkbenchStore((s) => s.activeCapsuleId);
   const selectedPartId = useWorkbenchStore((s) => s.selectedPartId);
   const hoveredPartId = useWorkbenchStore((s) => s.hoveredPartId);
@@ -135,12 +211,15 @@ export const S6UnitModelStage: React.FC = () => {
       label: item.part.label,
       formula: item.part.bom_cost_dsl_expression,
       formattedValue: partCostLabelsById[item.part.part_id] ?? '—',
-      benchmarkOrShare: `BOM 占比 ${formatFiniteNumber(item.sharePct, 1)}% · ${item.part.reusable_tag}`,
+      benchmarkOrShare:
+        lang === 'en'
+          ? `BOM Share ${formatFiniteNumber(item.sharePct, 1)}% · ${item.part.reusable_tag}`
+          : `BOM 占比 ${formatFiniteNumber(item.sharePct, 1)}% · ${item.part.reusable_tag}`,
       tag: 'modeled',
       sourceId: meta.sources[0]!.source_id,
       cell: item.cell,
     }));
-  }, [partsEvaluated, partCostLabelsById, meta.sources]);
+  }, [partsEvaluated, partCostLabelsById, meta.sources, lang]);
 
   return (
     <div
@@ -153,6 +232,7 @@ export const S6UnitModelStage: React.FC = () => {
     >
       {/* Top Capsule Selector Bar + Explode 0%..100% Slider + Esc Back (fixed 44px single row for exact screen-pixel Match-Cut, B1) */}
       <div
+        data-testid="s6-toolbar"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -185,11 +265,11 @@ export const S6UnitModelStage: React.FC = () => {
             className="cmd-btn"
             data-testid="s6-esc-back-btn"
             onClick={escapeBack}
-            title="按 Esc 退回上一空间层级"
+            title={lang === 'en' ? 'Press Esc to step back one spatial layer' : '按 Esc 退回上一空间层级'}
             style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             <ArrowLeft size={13} strokeWidth={1.5} />
-            <span>Esc 返回</span>
+            <span>{lang === 'en' ? 'Esc Back' : 'Esc 返回'}</span>
           </button>
 
           {s6.capsules.map((cap) => {
@@ -201,10 +281,11 @@ export const S6UnitModelStage: React.FC = () => {
                 data-testid={`s6-capsule-tab-${cap.capsule_id}`}
                 className={`cmd-btn ${active ? 'active' : ''}`}
                 onClick={() => setActiveCapsuleId(cap.capsule_id)}
+                title={cap.title}
                 style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
               >
                 <Layers size={13} strokeWidth={1.5} />
-                <span>{cap.title.slice(0, 11)}</span>
+                <span>{formatCapsuleTabLabel(cap, s6.capsules.length)}</span>
               </button>
             );
           })}
@@ -220,7 +301,7 @@ export const S6UnitModelStage: React.FC = () => {
               whiteSpace: 'nowrap',
             }}
           >
-            爆炸拆解
+            {lang === 'en' ? 'Explode' : '爆炸拆解'}
           </span>
           <input
             type="range"
@@ -231,7 +312,7 @@ export const S6UnitModelStage: React.FC = () => {
             value={Math.round(explodeRatio * 100)}
             onChange={(e) => setExplodeRatio(Number(e.target.value) / 100)}
             style={{ width: 108, accentColor: 'var(--prussian)', cursor: 'pointer' }}
-            aria-label="轴测爆炸拆解度滑块"
+            aria-label={lang === 'en' ? 'Isometric explode ratio slider' : '轴测爆炸拆解度滑块'}
           />
           <span
             className="tabular-nums-mono"
@@ -254,6 +335,7 @@ export const S6UnitModelStage: React.FC = () => {
         <ExplodedCutawayEngine
           capsule={capsule}
           theme={theme}
+          lang={lang}
           explodeRatio={explodeRatio}
           selectedPartId={selectedPartId}
           hoveredPartId={hoveredPartId}
@@ -293,11 +375,13 @@ export const S6UnitModelStage: React.FC = () => {
             }}
           >
             {summaryEvaluated.map(({ metric, cell }) => {
-              const formatted = formatTaggedCellText(cell, { decimals: 2 });
+              const formatted = formatTaggedCellText(cell, { decimals: 2, lang });
               const nodeLabel = compiledPack.pack.allNodes.get(metric.dsl_expression)?.label;
-              const shortTitle = nodeLabel
-                ? `${nodeLabel} (${metric.unit_display ?? ''})`
-                : (metric.unit_display ?? metric.visual_prop);
+              const shortTitle = formatS6SummaryMetricTitle(
+                nodeLabel,
+                metric.unit_display,
+                metric.visual_prop,
+              );
               return (
                 <div
                   key={metric.visual_prop}
@@ -399,16 +483,26 @@ export const S6UnitModelStage: React.FC = () => {
                     }}
                   >
                     <span>
-                      占比 {formatFiniteNumber(sharePct, 1)}% ·{' '}
+                      {lang === 'en' ? 'Share' : '占比'} {formatFiniteNumber(sharePct, 1)}% ·{' '}
                       {part.reusable_tag === 'reusable'
-                        ? '可复用摊销'
+                        ? lang === 'en'
+                          ? 'Reusable Amort.'
+                          : '可复用摊销'
                         : part.reusable_tag === 'expendable'
-                          ? '单次消耗'
+                          ? lang === 'en'
+                            ? 'Expendable'
+                            : '单次消耗'
                           : part.reusable_tag === 'capex'
-                            ? '资本化投入'
-                            : '持续运营'}
+                            ? lang === 'en'
+                              ? 'CapEx'
+                              : '资本化投入'
+                            : lang === 'en'
+                              ? 'Recurring'
+                              : '持续运营'}
                     </span>
-                    {!part.outline && <span>细件免吞描边</span>}
+                    {!part.outline && (
+                      <span>{lang === 'en' ? 'Outline-Free Micro Part' : '细件免吞描边'}</span>
+                    )}
                   </div>
 
                   {suppliers && (
@@ -423,7 +517,8 @@ export const S6UnitModelStage: React.FC = () => {
                       }}
                       title={suppliers}
                     >
-                      供应节点: {suppliers}
+                      {lang === 'en' ? 'Suppliers: ' : '供应节点: '}
+                      {suppliers}
                     </div>
                   )}
                 </div>
@@ -446,15 +541,19 @@ export const S6UnitModelStage: React.FC = () => {
           >
             {matchCutMetrics && (
               <div>
-                Match-Cut 配准误差: 主轴 {matchCutMetrics.principalAxisErrorDeg}° (≤2°) · 中心{' '}
-                {(matchCutMetrics.centerOffsetRatioOfDiag * 100).toFixed(2)}% (≤2%) · 尺寸{' '}
-                {matchCutMetrics.sizeScaleErrorPct.toFixed(2)}% (±5%)
+                {lang === 'en'
+                  ? `Match-Cut Pose Error: Axis ${matchCutMetrics.principalAxisErrorDeg}° (≤2°) · Center ${(matchCutMetrics.centerOffsetRatioOfDiag * 100).toFixed(2)}% (≤2%) · Scale ${matchCutMetrics.sizeScaleErrorPct.toFixed(2)}% (±5%)`
+                  : `Match-Cut 配准误差: 主轴 ${matchCutMetrics.principalAxisErrorDeg}° (≤2°) · 中心 ${(matchCutMetrics.centerOffsetRatioOfDiag * 100).toFixed(2)}% (≤2%) · 尺寸 ${matchCutMetrics.sizeScaleErrorPct.toFixed(2)}% (±5%)`}
               </div>
             )}
             {capsule.glb_upgrade_slot && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--prussian)' }}>
                 <Box size={11} strokeWidth={1.5} />
-                <span>旗舰真 3D 升级槽位已预留: {capsule.glb_upgrade_slot}</span>
+                <span>
+                  {lang === 'en'
+                    ? `Flagship 3D .glb Upgrade Slot: ${capsule.glb_upgrade_slot}`
+                    : `旗舰真 3D 升级槽位已预留: ${capsule.glb_upgrade_slot}`}
+                </span>
               </div>
             )}
           </div>
@@ -464,7 +563,11 @@ export const S6UnitModelStage: React.FC = () => {
       {/* Below-the-fold AnatomyPlateCard Formula & Provenance Table */}
       <AnatomyPlateCard
         plateId="s6-unit-bom-table"
-        title={`${capsule.title} — 零件级 BOM 耦合公式与供应商溯源明细`}
+        title={
+          lang === 'en'
+            ? `${capsule.title} — Part-Level BOM Formulas & Supplier Provenance`
+            : `${capsule.title} — 零件级 BOM 耦合公式与供应商溯源明细`
+        }
         primaryTag="modeled"
         primarySourceId={meta.sources[0]?.source_id}
         tableRows={plateRows}
@@ -473,11 +576,11 @@ export const S6UnitModelStage: React.FC = () => {
           <table className="ledger-table">
             <thead>
               <tr>
-                <th>总成部件 ID</th>
-                <th>物理组件名称</th>
-                <th>白名单 DSL 成本公式</th>
-                <th className="num">当前单件成本</th>
-                <th className="num">BOM 占比</th>
+                <th>{lang === 'en' ? 'Part ID' : '总成部件 ID'}</th>
+                <th>{lang === 'en' ? 'Physical Component' : '物理组件名称'}</th>
+                <th>{lang === 'en' ? 'Whitelisted DSL Cost Formula' : '白名单 DSL 成本公式'}</th>
+                <th className="num">{lang === 'en' ? 'Unit Cost' : '当前单件成本'}</th>
+                <th className="num">{lang === 'en' ? 'BOM Share' : 'BOM 占比'}</th>
               </tr>
             </thead>
             <tbody>

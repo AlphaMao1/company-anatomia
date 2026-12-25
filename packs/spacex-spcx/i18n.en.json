@@ -1,0 +1,1161 @@
+{
+  "locale": "en",
+  "company_name": "SpaceX",
+  "debt_status_statement": "As of 2026-09-30, carrying debt and finance leases net totaled $38.844B ($38.989B principal less $0.145B unamortized issuance costs): $24.855B net Senior Notes issued June 2026 ($25.000B principal, 5.855% weighted coupon), $0.027B X Notes, $12.979B Valor related-party failed sale-leaseback and other financing ($12.897B Valor), and $0.983B finance lease liabilities; no major note maturities before 2031-07-15.",
+  "layer_titles": {
+    "S1": "01 Market Space",
+    "S2": "02 Value Chain",
+    "S3": "03 Peer Arena",
+    "S4": "04 Financial Ledger",
+    "S5": "05 Scaling & Pools",
+    "S6": "06 Unit Model",
+    "VALUATION": "∑ Valuation & 3-Stmts"
+  },
+  "layer_subtitles": {
+    "S1": "Orbital Capacity, Global Connectivity & AI Compute Ceiling",
+    "S2": "Full-Stack Aerospace & Supercompute Supply Chain",
+    "S3": "Global Top-7 Launch Vehicles 1:1 Metric Scale Arena",
+    "S4": "Space, Starlink & SI Segment P&L and Cash Ledger",
+    "S5": "Booster Turnaround Loop & Multi-Asset Vintage Pools",
+    "S6": "Per-Launch, Per-Satellite, Raptor 3 & 1GW Compute Cutaways",
+    "VALUATION": "Segment SOTP + 10-Yr Fade + Joint-Scenario Valuation Hub"
+  },
+  "snapshots": {
+    "2026Q3": "Q3 2026 Standalone (10-Q)",
+    "TTM_26Q3": "TTM Q3 2026 (Trailing 12M)"
+  },
+  "off_statement_metrics": {
+    "rpo_backlog": {
+      "label": "Remaining Performance Obligations (Backlog / RPO)",
+      "boundary_warning": "Off-statement metric (ASC 606 RPO): reached $62.959B in Q3 2026 (67% expected within 12 months), largely unbilled multi-year compute and launch contracts; strictly excluded from balance-sheet deferred revenue."
+    }
+  },
+  "sources": {
+    "SRC-SPACEX-SEC-10Q-2026Q3-PRIMARY": {
+      "title": "Space Exploration Technologies Corp. Form 10-Q for Q3 2026 Ended September 30, 2026 (CIK 0001181412)",
+      "provider": "U.S. SEC EDGAR Official Filing"
+    },
+    "SRC-SPACEX-SEC-S1A-2026": {
+      "title": "Space Exploration Technologies Corp. Form 424B4 Final Prospectus (PwC Audited FY2023–FY2025)",
+      "provider": "U.S. SEC EDGAR Official Filing"
+    },
+    "SRC-SPCX-NASDAQ-QUOTE-261023": {
+      "title": "NASDAQ Official Closing Quote for SpaceX (SPCX) as of 2026-10-23",
+      "provider": "NASDAQ Stock Market"
+    },
+    "SRC-SPCX-SEC-26Q3": {
+      "title": "SpaceX S-1/424B4 & Q2/Q3 2026 10-Q Secondary Filings Analysis & TTM Synthesis",
+      "provider": "FIN API / Filings Synthesis"
+    },
+    "SRC-SPCX-ZHESHANG-2607": {
+      "title": "Zheshang Securities: SpaceX — Reusable Rockets as Foundation, Starlink Cash Flow Inflection",
+      "provider": "Zheshang Securities Research",
+      "excerpt": "New Falcon 9 build cost $50M ($30M Stage 1, $10M Stage 2, $5M fairing, $0.4M propellant, $4.6M recovery/refurb); marginal reuse cost $15M vs. $74M external list price; 96/134/165 launches in FY23–FY25."
+    },
+    "SRC-SPCX-ZHONGTAI-2604": {
+      "title": "Zhongtai Securities: SpaceX Commercial Aerospace Paradigm Shift & Supply Chain",
+      "provider": "Zhongtai Securities Research",
+      "excerpt": "Raptor 3 sea-level thrust 280t with 3D-printed internal channels; booster B1067 turnaround down to 23 days; Starship V3 height 124.4m with 100–150t LEO payload."
+    },
+    "SRC-SPCX-HUATAI-2605": {
+      "title": "Huatai Securities: Launch Vehicle Economics via Rocket Lab & Falcon 9 Benchmarks",
+      "provider": "Huatai Securities Research",
+      "excerpt": "Electron flew 21 times in 2025 at $9.48M ASP; Neutron targets 13t reusable carbon-composite architecture; vertical integration avoids third-party launch margin leakage."
+    },
+    "SRC-SPCX-DONGWU-2512": {
+      "title": "Soochow / Changjiang / Huaxi Securities: SpaceX Supply Chain & Starship BOM Verification",
+      "provider": "Soochow / Changjiang / Huaxi Research",
+      "excerpt": "Starship full BOM ~$90M ($39M for 39 Raptors + $35M labor + $13M hull/TPS + $3M avionics); verified suppliers include Sunway, Tongyu, Zaisheng, SeAH, Hexcel, and STMicro."
+    },
+    "SRC-SPCX-VALUATION-MODEL": {
+      "title": "SpaceX SOTP DCF & 10-Year Fade Valuation Calibration Methodology",
+      "provider": "Company Anatomia Quantitative Modeling Framework"
+    }
+  },
+  "nodes": {
+    "d_f9_commercial_price_m": {
+      "label": "Falcon 9 External Commercial List Price",
+      "mechanism": "Sets external commercial and defense launch ASP; internal Starlink launches capitalize at marginal cost and eliminate in consolidation."
+    },
+    "d_f9_marginal_ops_cost_m": {
+      "label": "Falcon 9 Marginal Reuse Cash Cost (Stage 2 + Propellant + Refurb)",
+      "mechanism": "Includes expendable Stage 2 ($10.0M), propellant ($0.4M), and droneship recovery & refurbishment ($4.6M)."
+    },
+    "d_booster_max_reuses": {
+      "label": "First-Stage Booster Lifetime Reuses",
+      "mechanism": "Amortizes $30M Stage 1 and $5M fairing hardware; setting reuses to 1 triggers the hard annual booster manufacturing cap."
+    },
+    "d_booster_fleet_size": {
+      "label": "Active Reusable First-Stage Booster Fleet",
+      "mechanism": "Combined with refurbishment turnaround days, sets the physical annual launch cadence envelope."
+    },
+    "d_booster_turnaround_days": {
+      "label": "Booster Recovery & Refurbishment Turnaround Days",
+      "mechanism": "Annual flights per active booster = 365 / turnaround days."
+    },
+    "d_annual_booster_mfg_cap": {
+      "label": "Hawthorne Annual New Booster Build Cap",
+      "mechanism": "At 1x expendable use, limits total flights to 28/year as a hard manufacturing ceiling."
+    },
+    "d_commercial_launch_demand": {
+      "label": "External Commercial & Defense Launch Demand Cap",
+      "mechanism": "Caps high-margin external commercial launches; remaining fleet capacity deploys Starlink and compute satellites."
+    },
+    "d_dragon_and_nasa_rev_b": {
+      "label": "Dragon Crew/Cargo & NASA HLS Annual Milestone Revenue",
+      "mechanism": "Government human spaceflight and deep-space development revenue in the Space segment."
+    },
+    "d_raptor_unit_cost_m": {
+      "label": "Raptor 3 Engine Unit Manufacturing Cost",
+      "mechanism": "39 engines × unit cost directly drives Starship V3 full-vehicle propulsion BOM."
+    },
+    "d_starship_v3_commercial_year": {
+      "label": "Starship V3 Commercial Full-Reuse Launch Year",
+      "mechanism": "Activates 60-satellite V3 deployment and super-heavy commercial revenue via where(period_year >= year)."
+    },
+    "d_starlink_subscribers_m": {
+      "label": "Starlink Global Active Consumer Subscribers",
+      "mechanism": "Drives recurring consumer broadband base revenue and ground gateway load."
+    },
+    "d_starlink_consumer_arpu": {
+      "label": "Starlink Consumer Monthly ARPU",
+      "mechanism": "Blended monthly subscription price balancing emerging-market tiers against high-bandwidth residential plans."
+    },
+    "d_starlink_enterprise_d2c_b": {
+      "label": "Starlink Enterprise, Aviation, Starshield & D2C Annual Revenue",
+      "mechanism": "Covers commercial aviation fleets, maritime, USSF Starshield networks, and MNO direct-to-cell revenue sharing."
+    },
+    "d_sat_unit_mfg_cost_m": {
+      "label": "Starlink V2 Mini / V3 Satellite Unit Manufacturing Cost",
+      "mechanism": "Capitalized with internal launch cost into the in-orbit constellation asset pool and depreciated over orbital life."
+    },
+    "d_sat_useful_life_years": {
+      "label": "LEO Satellite Orbital Depreciation Life",
+      "mechanism": "Controls vintage(conn_sat_capex, life, 15) depreciation cadence without altering DAG topology."
+    },
+    "d_ai_compute_gw": {
+      "label": "SI Ground & Orbital AI Compute Nameplate Capacity (GW)",
+      "mechanism": "Primary SI revenue driver; incremental GW expansion drives heavy GPU & substation CapEx."
+    },
+    "d_ai_utilization_pct": {
+      "label": "AI Compute Cluster Billable Utilization",
+      "mechanism": "Second leaf driver of SI cloud revenue; directly tests sensitivity to 90-day large-tenant churn."
+    },
+    "d_ai_rev_per_gw_b": {
+      "label": "Annualized Cloud & Model Revenue per Utilized GW",
+      "mechanism": "Third leaf driver of SI revenue (~$21B/utilized GW calibrated to Q3 2026 annualized run rate)."
+    },
+    "d_cursor_and_x_rev_b": {
+      "label": "Cursor Coding Subscriptions & X Platform Annual Revenue",
+      "mechanism": "Combines Cursor post-acquisition subscription scale with X subscription and advertising revenue."
+    },
+    "d_ai_capex_per_new_gw_b": {
+      "label": "AI Compute CapEx Intensity per Incremental GW",
+      "mechanism": "Covers GB200/GB300 GPU racks, Megapack power buffering, and liquid-cooled datacenter buildout."
+    },
+    "d_gpu_useful_life_years": {
+      "label": "AI Supercompute GPU Cluster Useful Life",
+      "mechanism": "Drives vintage(si_ai_capex, life, 15) depreciation wave across the SI segment."
+    },
+    "d_facility_useful_life_years": {
+      "label": "Launch Complex & Megafactory Useful Life",
+      "mechanism": "Drives long-lived pad and factory PP&E vintage depreciation."
+    },
+    "d_rd_intensity_pct": {
+      "label": "SI Segment Cash R&D Intensity (Grok & Orbital Compute)",
+      "mechanism": "Drives SI cash R&D exclusively, strictly decoupled from Space and Starlink R&D."
+    },
+    "d_space_capex_pre_starship_b": {
+      "label": "Pre-Starship Launch Site Annual Civil CapEx Baseline",
+      "mechanism": "Peak Starbase and Florida pad construction CapEx prior to Starship commercial rollout."
+    },
+    "d_space_capex_post_starship_b": {
+      "label": "Post-Starship Steady Launch Site Annual CapEx Baseline",
+      "mechanism": "Normalized pad maintenance and expansion CapEx once Starship enters routine service."
+    },
+    "d_space_q4_stub_capex_b": {
+      "label": "Q4 2026E Space Pad & Factory Stub CapEx Baseline",
+      "mechanism": "Bridges 9M26A realized Space CapEx ($3.83B) through Q4E construction commitments."
+    },
+    "d_ai_stub_anchor_gw": {
+      "label": "Q3 2026 Ending Operational AI Compute Anchor (GW)",
+      "mechanism": "Anchors 1.7 GW installed supercompute capacity per Q3 2026 Form 10-Q."
+    },
+    "d_ai_q4_committed_capex_b": {
+      "label": "Q4 2026E Committed GPU Delivery & Facility Stub CapEx",
+      "mechanism": "Aligns Q4E consolidated CapEx with management's $35B–$40B quarterly guidance midpoint (~$36.8B)."
+    },
+    "d_ai_q4_min_capex_b": {
+      "label": "Q4 2026E AI Construction-in-Progress Hard CapEx Floor",
+      "mechanism": "Minimum contractual Q4 hardware spend even under downside compute target stress."
+    },
+    "d_starship_commercial_addon_rev_b": {
+      "label": "Post-Starship Super-Heavy Commercial & Deep-Space Add-on Revenue",
+      "mechanism": "Incremental commercial revenue from 100t-class payloads and orbital stations after Starship rollout."
+    },
+    "d_starship_commercial_ops_cogs_b": {
+      "label": "Starship Commercial Super-Heavy Direct Operating Cash Cost",
+      "mechanism": "Direct methalox propellant, tower catch, and turnaround cash costs for commercial Starship flights."
+    },
+    "d_ai_power_ops_per_gw_b": {
+      "label": "Annual Power & Liquid-Cooling OpEx per Compute GW",
+      "mechanism": "Industrial power and thermal operations cash cost per GW excluding GPU depreciation."
+    },
+    "d_space_min_sbc_b": {
+      "label": "Space Core Aerospace Engineering Annual SBC Floor",
+      "mechanism": "Post-IPO structural stock-based compensation floor for aerospace engineering retention."
+    },
+    "d_dso_days": {
+      "label": "Days Sales Outstanding (DSO)",
+      "mechanism": "Anchored to 2026-09-30 AR ($4.772B), smoothly converging to 24 days as prepaid Starlink and cloud mix grows."
+    },
+    "d_dio_days": {
+      "label": "Days Inventory Outstanding (DIO)",
+      "mechanism": "Cash-COGS basis inventory days anchored to $2.891B Q3 inventory, smoothing cleanly to 95 days."
+    },
+    "d_dpo_days": {
+      "label": "Days Payable Outstanding (DPO)",
+      "mechanism": "Trade payable days across semiconductor and aerospace suppliers."
+    },
+    "d_effective_tax_rate_pct": {
+      "label": "Statutory Effective Corporate Tax Rate",
+      "mechanism": "Blended U.S. federal and state effective tax rate applied after NOL carryforward offsets."
+    },
+    "d_cash_yield_rate_pct": {
+      "label": "Unrestricted Cash & T-Bill Annualized Yield",
+      "mechanism": "Applied strictly to opening positive cash and marketable securities (~4.1% calibrated to Q3 $873M interest income)."
+    },
+    "d_debt_interest_rate_pct": {
+      "label": "Weighted Debt & Sale-Leaseback Interest Rate",
+      "mechanism": "Reflects 5.855% Senior Notes coupon blended with Valor sale-leaseback financing cost."
+    },
+    "d_penalty_overdraft_rate_pct": {
+      "label": "External Funding-Gap Penalty Overdraft Rate",
+      "mechanism": "Triggered only if heavy CapEx depletes the $89.9B liquidity reserve into negative cash."
+    },
+    "d_wacc_pct": {
+      "label": "Consolidated Baseline WACC",
+      "mechanism": "Group discount rate adjusted by segment-specific bps risk spreads in SOTP valuation."
+    },
+    "d_terminal_growth_pct": {
+      "label": "Post-Fade Perpetual Terminal Growth Rate (g)",
+      "mechanism": "Strictly clamped to g <= WACC - 1.0pp with explicit constraint visibility."
+    },
+    "d_fade_years": {
+      "label": "Transparent Steady-State Fade Horizon (Years)",
+      "mechanism": "Linearly fades FY30E growth and CapEx/Revenue toward steady state over 10 explicit years (FY31E–FY40E)."
+    },
+    "d_space_steady_margin_pct": {
+      "label": "Space Steady-State EBIT Margin (Post-Fade)",
+      "mechanism": "Long-term launch operating margin once Starship transitions to routine operations."
+    },
+    "d_conn_steady_margin_pct": {
+      "label": "Connectivity (Starlink) Steady-State EBIT Margin",
+      "mechanism": "Sustains high operating leverage anchored by Q3 2026 realized 45.1% EBIT margin."
+    },
+    "d_si_steady_margin_pct": {
+      "label": "SI Compute & Model Cloud Steady-State EBIT Margin (After SBC)",
+      "mechanism": "Benchmarked to mature hyperscale cloud and frontier AI infrastructure margins."
+    },
+    "d_space_steady_capex_pct": {
+      "label": "Space Steady-State Maintenance CapEx / Revenue",
+      "mechanism": "Mature fleet maintenance CapEx intensity under full reusability."
+    },
+    "d_conn_steady_capex_pct": {
+      "label": "Connectivity Steady-State Replenishment CapEx / Revenue",
+      "mechanism": "Ongoing 5-year LEO constellation replacement CapEx intensity."
+    },
+    "d_si_steady_capex_pct": {
+      "label": "SI Steady-State Refresh CapEx / Revenue",
+      "mechanism": "Converges from >100% buildout intensity to steady GPU refresh cycles."
+    },
+    "d_prob_starship_orbital_breakthrough": {
+      "label": "[Joint P1] Starship V3 Rapid Full Reuse Breakthrough Probability",
+      "mechanism": "Probability weight on Factor 1 rapid-reuse breakthrough outcome (baseline takes residual 1 - p)."
+    },
+    "d_prob_ai_orbital_hypergrowth": {
+      "label": "[Joint P2] 30GW Ground + Orbital AI Hypergrowth Probability",
+      "mechanism": "Probability weight on Factor 2 upside AI compute expansion outcome."
+    },
+    "d_prob_ai_customer_churn_shock": {
+      "label": "[Joint P2-Tail] Major Tenant 90-Day Termination Shock Probability",
+      "mechanism": "Models downside tail risk from Customer B (34.5% of Q3 revenue) exercising its 90-day termination right."
+    },
+    "d_prob_starlink_d2c_dominance": {
+      "label": "[Joint P3] Starlink V3 Gigabit & Global D2C Breakout Probability",
+      "mechanism": "Probability weight on Factor 3 global telecom disruption outcome."
+    },
+    "d_anchor_ppe_space_b": {
+      "label": "Anchor Space Launch Facilities & Fleet PP&E Net Book Value",
+      "mechanism": "Allocates $20.300B of 2026-09-30 $89.483B PP&E net into the unified Space vintage() pool."
+    },
+    "d_anchor_ppe_sat_b": {
+      "label": "Anchor Starlink In-Orbit Satellite PP&E Net Book Value",
+      "mechanism": "Allocates $10.188B of 2026-09-30 PP&E net into the Starlink satellite vintage() pool."
+    },
+    "d_anchor_ppe_ai_b": {
+      "label": "Anchor SI Supercompute & CIP PP&E Net Book Value",
+      "mechanism": "Allocates $58.995B of 2026-09-30 PP&E net into the AI GPU cluster vintage() pool (exact 3-pool sum = $89.483B)."
+    },
+    "d_anchor_rem_factor_space": {
+      "label": "Anchor Space Pool Remaining-Life Calibration Factor",
+      "mechanism": "Calibrates remaining depreciation schedule of anchor launch infrastructure to Q3 realized D&A."
+    },
+    "d_anchor_rem_factor_sat": {
+      "label": "Anchor Satellite Pool Remaining-Life Calibration Factor",
+      "mechanism": "Calibrates remaining orbital life factor (0.72) against Note 5 NBV/gross ratio and Q3 Starlink D&A."
+    },
+    "d_anchor_rem_factor_ai": {
+      "label": "Anchor AI Supercompute Pool Remaining-Life Calibration Factor",
+      "mechanism": "Reflects $23.745B CIP and 15-year datacenter structures blended with GPU racks, aligned to Q3 SI D&A."
+    },
+    "d_space_starship_rd_pre_b": {
+      "label": "Pre-Commercial Starship Test-Flight Cash R&D Baseline",
+      "mechanism": "Independently drives Space flight-test R&D (~$3.6B/yr annualized) with zero SI cross-talk."
+    },
+    "d_space_starship_rd_post_b": {
+      "label": "Post-Commercial Steady Aerospace Cash R&D Baseline",
+      "mechanism": "Normalized V4 and deep-space R&D once Starship enters commercial cadence."
+    },
+    "d_conn_rd_intensity_pct": {
+      "label": "Starlink Dedicated Silicon & D2C Cash R&D Intensity",
+      "mechanism": "Ties Starlink R&D (~3.8% cash R&D/Rev) solely to Connectivity revenue."
+    },
+    "d_cursor_retention_annual_sbc_b": {
+      "label": "Cursor/Mesh Acquisition Unvested Retention SBC Annual Amortization",
+      "mechanism": "Amortizes $23.376B unvested retention awards per 10-Q Note 14 net of expected forfeitures (~$6.4B/yr)."
+    },
+    "d_initial_active_sats": {
+      "label": "FY25 Ending Active In-Orbit Starlink Satellites",
+      "mechanism": "Baseline ~9,400 active satellites at YE 2025 (11,100+ locked at Q3 2026 per 10-Q)."
+    },
+    "d_subs_per_active_sat_m": {
+      "label": "Physical Concurrent Broadband Capacity per Active Satellite (M subs)",
+      "mechanism": "Caps subscriber density (~1,480 subs/active sat) so constellation depletion physically clamps Starlink revenue."
+    },
+    "d_one_year_step": {
+      "label": "Unit Fiscal Year Calendar Step (1 year)",
+      "mechanism": "Maintains strict dimensionless unit safety for annual orbital deorbit rate (1 yr / sat life)."
+    },
+    "d_capex_ap_days": {
+      "label": "Capital Expenditure Accrued Payables Days",
+      "mechanism": "Anchored to $11.827B unpaid PP&E purchases in Q3 10-Q supplementary cash flows (32 days)."
+    },
+    "c_booster_mfg_launch_cap": {
+      "label": "Booster Manufacturing & Fleet Annual Launch Capacity Cap",
+      "mechanism": "Triggers hard cap badge when reuse = 1x limits total flights to Hawthorne's 28 boosters/year."
+    },
+    "c_commercial_launches_fulfilled": {
+      "label": "Fulfilled External Commercial & Defense Launches",
+      "mechanism": "Bounded by total feasible launch capacity after fleet and factory constraints."
+    },
+    "c_effective_starlink_subscribers": {
+      "label": "Constellation-Constrained Active Starlink Subscribers",
+      "mechanism": "Physically clamps effective broadband subscribers when in-orbit satellite bandwidth hits capacity ceiling."
+    },
+    "q_customer_b_concentration_risk": {
+      "label": "Customer B Concentration Risk (34.5% of Q3 Revenue, 90-Day Termination)",
+      "mechanism": "Single AI compute tenant accounts for 34.5% of Q3 2026 revenue with a bilateral 90-day early termination clause.",
+      "open_question": "Can Grok enterprise subscriptions and diversified cloud tenants dilute single-customer share below 15% by 2027–2028?"
+    },
+    "q_starship_tps_and_orbital_refuel": {
+      "label": "Starship Upper-Stage Heat Shield Reuse & Orbital Cryo Refueling",
+      "mechanism": "Full-size V3 1Tbps Starlink and AI1 orbital compute payloads depend on rapid Starship upper-stage turnaround.",
+      "open_question": "Can Starship upper-stage tower catches reach sub-monthly Falcon-class refurbishment cycles in 2026H2–2027?"
+    },
+    "f9_hardware_amort_per_launch": {
+      "label": "Falcon 9 Per-Launch Booster & Fairing Hardware Amortization",
+      "mechanism": "$30M Stage 1 amortized over lifetime reuses + $5M fairing over min(reuses, 15)."
+    },
+    "f9_full_cost_per_launch": {
+      "label": "Falcon 9 Fully Loaded Cost per Launch",
+      "mechanism": "Drops from $50.0M at 1x expendable flight to $16.53M at 25x reuse."
+    },
+    "f9_commercial_gross_margin_pct": {
+      "label": "Falcon 9 External Commercial Launch Gross Margin",
+      "mechanism": "Expands from 32.4% (1x use) to 77.7% (25x reuse) at $74M list price."
+    },
+    "starship_full_bom_m": {
+      "label": "Starship V3 Full New-Build Vehicle BOM (incl. 39 Raptors)",
+      "mechanism": "39 Raptor engines ($39M base) + stainless hull, TPS tiles, labor & avionics ($51M) = $90.0M."
+    },
+    "starship_cost_per_launch_m": {
+      "label": "Starship V3 Full-Reuse Internal Cost per Launch",
+      "mechanism": "Amortized two-stage reuse BOM plus methalox propellant and catch-tower ops (~$10.35M base)."
+    },
+    "internal_launch_cost_per_sat_m": {
+      "label": "Internal Orbital Launch Cost Allocated per Starlink Satellite",
+      "mechanism": "Transitions from Falcon 9 (22 V2 Mini/launch, ~$0.75M/sat) to Starship (60 V3/launch, ~$0.17M/sat)."
+    },
+    "single_sat_capitalized_cost_m": {
+      "label": "All-In Capitalized Cost per Deployed Satellite (Build + Launch)",
+      "mechanism": "Manufacturing BOM plus internal cost-basis launch (~$1.4M–$1.6M vs. $32.72M outsourced Iridium NEXT)."
+    },
+    "ai_utilized_gw": {
+      "label": "SI Effective Billable Compute Scale (Utilized GW)",
+      "mechanism": "Installed GW × utilization; drops to zero cleanly under 0% utilization stress testing."
+    },
+    "total_f9_launches": {
+      "label": "Annual Actual Falcon Family Launches",
+      "mechanism": "Constrained simultaneously by fleet turnaround cadence and Hawthorne new-build cap."
+    },
+    "internal_starlink_launches": {
+      "label": "Dedicated Internal Starlink Constellation Launches",
+      "mechanism": "Residual fleet launch capacity after fulfilling external commercial/defense demand (~74% in FY25A)."
+    },
+    "internal_launch_capitalized_cost_b": {
+      "label": "Internal Starlink Launch Cost Capitalized (100% Eliminated)",
+      "mechanism": "Capitalized at marginal cash launch cost into Starlink PP&E and eliminated symmetrically from consolidated revenue & COGS."
+    },
+    "annual_sats_deployed": {
+      "label": "Annual Newly Deployed Satellites to LEO",
+      "mechanism": "Falcon internal launches × 22 V2 Mini + post-rollout Starship flights × 60 V3 satellites."
+    },
+    "in_orbit_active_sats": {
+      "label": "Period-End Active In-Orbit Starlink Satellites",
+      "mechanism": "Prior active fleet × (1 - 1/life) + new deployments; decays ~20%/yr if launch reuse collapses."
+    },
+    "constellation_max_subscribers_m": {
+      "label": "Constellation Physical Broadband Subscriber Ceiling (M)",
+      "mechanism": "Active in-orbit satellites × concurrent subscriber capacity per satellite."
+    },
+    "space_facilities_capex": {
+      "label": "Space Segment Launch Site & Starbase Annual CapEx",
+      "mechanism": "9M26A locked to 10-Q ($3.832B); tapers from peak construction post-Starship commercialization."
+    },
+    "conn_sat_capex": {
+      "label": "Connectivity Satellite Manufacturing & Internal Launch CapEx",
+      "mechanism": "9M26A locked ($4.242B); forecast driven by annual satellites deployed × unit BOM + internal launch cost."
+    },
+    "si_ai_capex": {
+      "label": "SI AI Supercompute GPU & Orbital Compute CapEx",
+      "mechanism": "9M26A locked ($39.995B); forecast driven by incremental GW capacity plus fleet refresh."
+    },
+    "total_capex_model": {
+      "label": "Consolidated Annual Capital Expenditures (3 Segments)",
+      "mechanism": "Exact sum of Space, Connectivity, and SI CapEx monitored by hierarchy magnitude rules."
+    },
+    "vintage_da_satellites": {
+      "label": "In-Orbit Satellite Constellation vintage() Depreciation Flow",
+      "mechanism": "Single source of truth unifying $10.188B anchor NBV and incremental satellite CapEx cohorts."
+    },
+    "vintage_da_ai_gpu": {
+      "label": "AI Supercompute GPU Cluster vintage() Depreciation Flow",
+      "mechanism": "Single source of truth unifying $58.995B anchor NBV and incremental AI CapEx cohorts."
+    },
+    "vintage_da_space_facilities": {
+      "label": "Launch Sites & Factories vintage() Depreciation Flow",
+      "mechanism": "Single source of truth unifying $20.300B anchor NBV and incremental facility CapEx cohorts."
+    },
+    "space_external_revenue": {
+      "label": "Space External Commercial & Government Revenue",
+      "mechanism": "9M26A locked ($3.35B); forecast driven by external Falcon launches, Dragon/HLS, and Starship commercial payloads."
+    },
+    "space_gross_segment_revenue": {
+      "label": "Space Gross Segment Output (incl. Internal Starlink Launches)",
+      "mechanism": "Segment standalone output including cost-basis internal launches eliminated 100% in consolidation."
+    },
+    "intersegment_elim_revenue": {
+      "label": "Intersegment Internal Launch Revenue Elimination",
+      "mechanism": "Prevents any revenue double-counting from internal Starlink launches."
+    },
+    "intersegment_elim_cogs": {
+      "label": "Intersegment Internal Launch Cost Elimination",
+      "mechanism": "Offsets capitalized internal launch direct costs on consolidation."
+    },
+    "conn_consumer_revenue": {
+      "label": "Connectivity Consumer Broadband Subscription Revenue",
+      "mechanism": "Average constellation-constrained active subscribers × monthly ARPU × 12."
+    },
+    "connectivity_revenue": {
+      "label": "Connectivity (Starlink) Total Segment Revenue",
+      "mechanism": "9M26A locked ($12.796B); forecast combines consumer broadband and enterprise/D2C gated by orbital capacity."
+    },
+    "si_compute_cloud_revenue": {
+      "label": "SI Compute Cloud & Frontier Inference Revenue",
+      "mechanism": "Derived strictly from installed GW × utilization × annualized revenue per utilized GW."
+    },
+    "si_revenue": {
+      "label": "SI (AI, Grok, X & Cursor) Total Segment Revenue",
+      "mechanism": "9M26A locked ($10.94B); forecast sums physical compute cloud output plus Cursor & X subscriptions."
+    },
+    "consolidated_revenue_model": {
+      "label": "Consolidated Group Revenue",
+      "mechanism": "Sum of all three operating segments net of intersegment launch eliminations."
+    },
+    "carveout_aerospace_starlink_revenue": {
+      "label": "[Carveout] Pure Aerospace + Starlink Combined Revenue (Ex-SI)",
+      "mechanism": "Powers the S4 consolidated vs. pure Aerospace + Starlink carveout inspection toggle."
+    },
+    "consolidated_run_rate_rev_b": {
+      "label": "Annualized Physical Run-Rate Consolidated Revenue",
+      "mechanism": "Current-period physical run-rate revenue used for Q4E stub OpEx scaling."
+    },
+    "space_cash_cogs": {
+      "label": "Space Segment Cash COGS (Excl. D&A & SBC)",
+      "mechanism": "Commercial launch marginal costs, Dragon direct costs, and internal launch costs."
+    },
+    "conn_cash_cogs": {
+      "label": "Connectivity Cash COGS (Gateways, Spectrum & Hardware Subsidy)",
+      "mechanism": "Ground operations and terminal subsidies (~23% of rev); satellite D&A injected by 3-statement kernel."
+    },
+    "si_cash_cogs": {
+      "label": "SI Cash COGS (Power, Cooling & Bandwidth OpEx)",
+      "mechanism": "Direct power and liquid-cooling OpEx (~$0.62B/GW); GPU D&A injected by vintage() pool."
+    },
+    "space_cash_rd": {
+      "label": "Space Cash R&D (Starship Test-Flight Development)",
+      "mechanism": "Driven solely by Starship engineering phase, 100% decoupled from SI revenue."
+    },
+    "conn_cash_rd": {
+      "label": "Connectivity Cash R&D (V3 Satellites & D2C Silicon)",
+      "mechanism": "Tied solely to Starlink revenue × dedicated Starlink R&D intensity."
+    },
+    "si_cash_rd": {
+      "label": "SI Cash R&D (Grok Frontier Models & Cursor)",
+      "mechanism": "Driven exclusively by SI segment revenue × SI R&D intensity."
+    },
+    "space_cash_sga": {
+      "label": "Space Cash SG&A",
+      "mechanism": "Lean commercial & government launch administration."
+    },
+    "conn_cash_sga": {
+      "label": "Connectivity Cash SG&A",
+      "mechanism": "Global 164-country direct-to-consumer and enterprise channel operations."
+    },
+    "si_cash_sga": {
+      "label": "SI Cash SG&A",
+      "mechanism": "Enterprise AI cloud sales and platform operations."
+    },
+    "space_sbc": {
+      "label": "Space Stock-Based Compensation (SBC)",
+      "mechanism": "Aerospace engineering equity awards (deducted once in UFCF; added back in GAAP OCF & APIC)."
+    },
+    "conn_sbc": {
+      "label": "Connectivity Stock-Based Compensation (SBC)",
+      "mechanism": "Starlink engineering and operations equity awards."
+    },
+    "si_sbc": {
+      "label": "SI Stock-Based Compensation (incl. Cursor Acquisition Retention)",
+      "mechanism": "9M26 locked ($2.932B per Note 18); Q4E–FY29E explicitly amortizes Cursor unvested retention awards."
+    }
+  },
+  "valves": {
+    "v_f9_commercial_price": {
+      "label": "Falcon 9 External List Price (Run Rate)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "External commercial and defense list price per Falcon 9 mission ($M/launch).",
+        "calibration": "Rose from $62M (2016) to $67M (2022), $70M (2025), and $74M official list price (2026).",
+        "formula": "External Launch Revenue = Fulfilled Commercial Launches × List Price",
+        "transmission": "S6 Launch Gross Margin -> S3 Peer $/kg Coordinate -> S4 Space Revenue & OCF"
+      }
+    },
+    "v_booster_max_reuses": {
+      "label": "First-Stage Booster Lifetime Reuses (Run Rate)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "Cumulative flights and recoveries per $30M Falcon first-stage booster before retirement.",
+        "calibration": "Fleet leader reached 34 reuses by Q1 2026; dialing to 1x stress-tests expendable economics.",
+        "formula": "Full Cost = $30M/Reuses + $5M/min(Reuses,15) + $15M; Mfg Cap = 28/yr × Reuses",
+        "transmission": "S6 Amortization -> S5 Mfg Hard Cap Badge -> Internal Starlink Launch CapEx"
+      }
+    },
+    "v_booster_fleet_size": {
+      "label": "Active Booster Fleet Size (FY30E Target)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "Active reusable first-stage boosters rotating across four East/West Coast launch complexes.",
+        "calibration": "22–24 active boosters supported 165+ annual missions across FY25–FY26.",
+        "formula": "Fleet Turnaround Cap = Fleet Size × (365 / Turnaround Days)",
+        "transmission": "S5 Launch Cadence Envelope -> External Fulfillment & Internal Starlink Deployment"
+      }
+    },
+    "v_booster_turnaround_days": {
+      "label": "Booster Refurbishment Turnaround Days (Run Rate)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "Average days from droneship return through inspection to next ignition.",
+        "calibration": "Record turnaround 23 days (B1067); fleet average 28–44 days.",
+        "formula": "Flights per Booster / Year = 365 / Turnaround Days",
+        "transmission": "S5 Total Launch Throughput -> Starlink Replenishment Pace"
+      }
+    },
+    "v_commercial_launch_demand": {
+      "label": "External Commercial & Defense Demand (FY30E Target)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "Annual launch demand from third-party satellite operators, NASA, and USSF.",
+        "calibration": "33, 45, and 43 external launches in FY23–FY25 (~74% of flights went to internal Starlink).",
+        "formula": "Fulfilled External = min(Commercial Demand, Fleet & Factory Launch Cap)",
+        "transmission": "S4 High-Margin Space External Revenue vs. Internal Starlink Capacity"
+      }
+    },
+    "v_raptor_unit_cost": {
+      "label": "Raptor 3 Unit Engine Cost (Run Rate)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "Manufacturing cost per full-flow staged-combustion Raptor methalox engine ($M/unit).",
+        "calibration": "Raptor 1 >$2M -> Raptor 2 ~$1M -> Raptor 3 3D-printed target <$0.5M.",
+        "formula": "Starship Propulsion BOM = 39 Engines × Raptor Unit Cost",
+        "transmission": "S6 Raptor Cutaway -> Starship Vehicle BOM -> V3 Satellite Launch CapEx"
+      }
+    },
+    "v_starship_v3_year": {
+      "label": "Starship V3 Commercial Rollout Year (Milestone)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "Year Starship V3 enters commercial two-stage reuse carrying 60 V3 satellites per flight (2031 = delayed beyond explicit window).",
+        "calibration": "11 integrated flight tests & tower catches completed by Q1 2026; target 2026H2–2027.",
+        "formula": "where(period_year >= Rollout Year, Starship/60, Falcon9/22)",
+        "transmission": "Lossless where() switch on per-sat launch CapEx & super-heavy commercial revenue"
+      }
+    },
+    "v_facility_useful_life": {
+      "label": "Launch Site & Megafactory Useful Life (Run Rate)",
+      "group_label": "1 · Launch & Fleet Physics Engine",
+      "doc": {
+        "meaning": "Blended depreciation life of launch pads, factories, and heavy machinery (years).",
+        "calibration": "10-Q Note 5 standard facility useful life spans 15–25 years.",
+        "formula": "vintage(space_facilities_capex, Life, 25, anchor_nbv, rem_factor)",
+        "transmission": "Links $20.30B anchor facility pool & new pad CapEx into Space P&L & tax shield"
+      }
+    },
+    "v_starlink_subscribers_2030": {
+      "label": "Starlink Active Consumer Subscribers (FY30E Target)",
+      "group_label": "2 · Starlink Connectivity & Constellation Engine",
+      "doc": {
+        "meaning": "Global active residential and individual Starlink subscribers by FY30E (millions).",
+        "calibration": "2.3M (FY23) -> 4.4M (FY24) -> 8.9M (FY25) -> 13.6M (Q3 2026 across 164 countries).",
+        "formula": "Consumer Broadband Revenue = Active Subs × Monthly ARPU × 12",
+        "transmission": "S1 Orbital Funnel -> S4 Connectivity Cash Engine -> Funds Starship & AI CapEx"
+      }
+    },
+    "v_starlink_consumer_arpu": {
+      "label": "Starlink Consumer Monthly ARPU (Run Rate)",
+      "group_label": "2 · Starlink Connectivity & Constellation Engine",
+      "doc": {
+        "meaning": "Blended monthly residential broadband revenue per subscriber (USD/month).",
+        "calibration": "Declined from $99 (FY23) to $66 (Q1 2026) with emerging-market mix, rebounding to $69 in Q3 2026.",
+        "formula": "Annual Revenue / Sub = Monthly ARPU × 12",
+        "transmission": "High fixed constellation D&A means ARPU changes flow nearly 100% into EBIT & FCF"
+      }
+    },
+    "v_starlink_enterprise_d2c_2030": {
+      "label": "Enterprise, Aviation, Starshield & D2C Revenue (FY30E Target)",
+      "group_label": "2 · Starlink Connectivity & Constellation Engine",
+      "doc": {
+        "meaning": "Annual revenue from aviation (>12k aircraft), maritime, USSF Starshield, and MNO D2C ($B).",
+        "calibration": "Exceeded $2.1B in Q3 2026 alone ($8.5B+ annualized run rate).",
+        "formula": "Connectivity Revenue = Consumer Broadband + Enterprise/Aviation/D2C",
+        "transmission": "High-margin zero-subsidy revenue supporting 45%+ Starlink operating margins"
+      }
+    },
+    "v_sat_unit_mfg_cost": {
+      "label": "Starlink V2/V3 Satellite Manufacturing Cost (Run Rate)",
+      "group_label": "2 · Starlink Connectivity & Constellation Engine",
+      "doc": {
+        "meaning": "Redmond factory BOM cost per mass-produced LEO broadband satellite ($M/sat).",
+        "calibration": "Vertically integrated phased array & laser ISL achieve ~$1.4M all-in deployed cost (-95.7% vs. Iridium).",
+        "formula": "Constellation CapEx = Annual Sats Deployed × Unit Cost + Internal Launch Cost",
+        "transmission": "S2 Margin Capture -> S5 Satellite Vintage Pool -> Connectivity Gross Margin"
+      }
+    },
+    "v_sat_useful_life": {
+      "label": "Satellite Orbital Useful Life (Run Rate)",
+      "group_label": "2 · Starlink Connectivity & Constellation Engine",
+      "doc": {
+        "meaning": "Accounting depreciation and orbital replacement cycle from deployment to deorbit (years).",
+        "calibration": "Standard 5-year LEO atmospheric drag and thruster service life.",
+        "formula": "vintage(conn_sat_capex, Life, 15, anchor_nbv, rem_factor)",
+        "transmission": "Fixed-span convolution updates annual Connectivity D&A and steady replenishment load"
+      }
+    },
+    "v_ai_compute_gw_2030": {
+      "label": "SI Compute Nameplate Capacity GW (FY30E Target)",
+      "group_label": "3 · SI Supercompute, Orbital AI & R&D Engine",
+      "doc": {
+        "meaning": "Combined terrestrial Colossus and orbital AI1 compute power capacity by FY30E (GW).",
+        "calibration": "0.8 GW (FY25) -> 1.7 GW (Q3 2026) -> 2.5–3 GW (YE 2026 guidance) -> ~13 GW target (YE 2027).",
+        "formula": "SI Revenue = Installed GW × Utilization × Rev/Utilized GW + Cursor & X",
+        "transmission": "Simultaneously drives SI cloud revenue, massive incremental GPU CapEx, and 4-yr D&A wave"
+      }
+    },
+    "v_ai_utilization": {
+      "label": "AI Compute Cluster Billable Utilization (Run Rate)",
+      "group_label": "3 · SI Supercompute, Orbital AI & R&D Engine",
+      "doc": {
+        "meaning": "Share of nameplate AI compute converted into external cloud leases and paid token inference (%).",
+        "calibration": "80% industry baseline; dialing to 0% stress-tests idle GPU fixed-depreciation burn.",
+        "formula": "Utilized GW = Nameplate GW × Utilization %",
+        "transmission": "Tests SI operating leverage and cash runway when fixed GPU D&A persists under low utilization"
+      }
+    },
+    "v_ai_rev_per_gw": {
+      "label": "Annualized Revenue per Utilized GW (Run Rate)",
+      "group_label": "3 · SI Supercompute, Orbital AI & R&D Engine",
+      "doc": {
+        "meaning": "Annual cloud lease and Grok API revenue generated per 1 GW of fully utilized compute ($B/GW·yr).",
+        "calibration": "Q3 2026 ~1.55 GW average generated $6.95B ex-Cursor (~$21B/utilized GW annualized).",
+        "formula": "Compute Cloud Revenue = Utilized GW × Rev per Utilized GW",
+        "transmission": "Paired with CapEx/GW to govern full-cycle AI supercompute ROIC and payback"
+      }
+    },
+    "v_gpu_useful_life": {
+      "label": "AI GPU Cluster Useful Life (Run Rate)",
+      "group_label": "3 · SI Supercompute, Orbital AI & R&D Engine",
+      "doc": {
+        "meaning": "Economic depreciation life of H100/GB200/GB300 accelerator clusters before architecture obsolescence (years).",
+        "calibration": "Q3 2026 group D&A hit $3.6B ($14.4B annualized), dominated by heavy AI GPU depreciation.",
+        "formula": "vintage(si_ai_capex, Life, 15, anchor_nbv, rem_factor)",
+        "transmission": "Controls SI gross margin and GAAP EBIT breakeven slope (non-cash but impacts tax shield)"
+      }
+    },
+    "v_rd_intensity": {
+      "label": "SI Segment Cash R&D Intensity (Excl. Space/Starlink)",
+      "group_label": "3 · SI Supercompute, Orbital AI & R&D Engine",
+      "doc": {
+        "meaning": "SI cash R&D spend on Grok frontier training and orbital compute architecture as % of SI revenue.",
+        "calibration": "Converging rapidly toward ~16%–18.5% as compute cloud revenue scales.",
+        "formula": "SI Cash R&D = SI Revenue × SI Cash R&D Intensity %",
+        "transmission": "S4 Sankey R&D Ribbon -> SI Operating Income -> Consolidated OCF & FCF"
+      }
+    },
+    "v_wacc": {
+      "label": "Consolidated Baseline WACC (Run Rate)",
+      "group_label": "4 · SOTP, Fade Horizon & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Group weighted average cost of capital discounting unlevered free cash flows (%).",
+        "calibration": "Anchored at 10.2% blending monopoly launch/Starlink cash flows with high-beta frontier AI.",
+        "formula": "DF(t) = (1 + WACC_seg)^(-(t - as_of_2026_10_23))",
+        "transmission": "Discounts explicit, 10-yr fade, and terminal cash flows; enforces g <= WACC - 1.0pp"
+      }
+    },
+    "v_terminal_growth": {
+      "label": "Post-Fade Perpetual Growth Rate g (Clamped <= WACC-1pp)",
+      "group_label": "4 · SOTP, Fade Horizon & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Perpetual UFCF growth rate beyond FY40E (post 10-year fade horizon) (%).",
+        "calibration": "4.0% baseline anchored to nominal GDP + orbital infrastructure penetration.",
+        "formula": "TV = UFCF_final × (1 + g_eff) / (WACC - g_eff); disabled if UFCF_final <= 0",
+        "transmission": "Governs PV(Terminal Value) and terminal share of Enterprise Value"
+      }
+    },
+    "v_fade_years": {
+      "label": "Transparent Steady-State Fade Horizon (Years)",
+      "group_label": "4 · SOTP, Fade Horizon & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Number of explicit years after FY30E over which growth and CapEx/Rev linearly converge to steady state.",
+        "calibration": "Default 10 years (FY31E–FY40E) for 171% CapEx/Rev buildout; expandable year-by-year in Valuation Hub.",
+        "formula": "EV = PV(Explicit) + PV(Fade) + PV(Terminal)",
+        "transmission": "Eliminates terminal distortion from applying Gordon Growth directly to peak-CapEx year 5"
+      }
+    },
+    "v_prob_starship_breakthrough": {
+      "label": "[Scenario Prob] Starship V3 Rapid Full-Reuse Breakthrough",
+      "group_label": "4 · SOTP, Fade Horizon & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability of Factor 1 breakthrough (2026 rollout, $0.45M Raptor 3, 40x reuse); residual 1 - P goes to baseline.",
+        "calibration": "Physically couples with orbital compute and V3 constellation CapEx.",
+        "formula": "E[V] = Σ P(s) × V(s) = Baseline SOTP + Σ Marginals + Coupling Interaction",
+        "transmission": "Drives Cartesian joint expected value E[V] and non-linear coupling bar"
+      }
+    },
+    "v_prob_ai_hypergrowth": {
+      "label": "[Scenario Prob] 30GW Ground + Orbital AI Hypergrowth",
+      "group_label": "4 · SOTP, Fade Horizon & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability weight on Factor 2 upside outcome (30 GW installed by FY30E at 90% utilization).",
+        "calibration": "Combined with 20% left-tail churn risk and 45% residual baseline (sum strictly = 1.0).",
+        "formula": "P(30GW) + P(Churn Shock) + P(Base Residual) === 1.0",
+        "transmission": "Evaluates 12-state Cartesian valuation matrix with Starship & Starlink factors"
+      }
+    },
+    "v_prob_ai_churn_shock": {
+      "label": "[Scenario Prob] Major Tenant 90-Day Termination Tail Risk",
+      "group_label": "4 · SOTP, Fade Horizon & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability weight on Factor 2 downside outcome (Customer B termination dropping utilization to 58%).",
+        "calibration": "10-Q discloses Customer B at 34.5% of Q3 revenue with 90-day early termination option.",
+        "formula": "P(30GW) + P(Churn Shock) + P(Base Residual) === 1.0",
+        "transmission": "Completes n - 1 = 2 independent sliders for the 3-state AI compute factor"
+      }
+    },
+    "v_prob_starlink_d2c": {
+      "label": "[Scenario Prob] Starlink V3 Gigabit & Global D2C Breakout",
+      "group_label": "4 · SOTP, Fade Horizon & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability of Factor 3 breakout (52M subscribers + $36B enterprise/D2C revenue by FY30E).",
+        "calibration": "EchoStar spectrum closing targeted Nov 2027 paired with V3 constellation expansion.",
+        "formula": "P(D2C Breakout) + P(Base Residual) === 1.0",
+        "transmission": "Completes the 4th independent probability slider across the 12-state joint tree"
+      }
+    }
+  },
+  "scenarios": {
+    "base": {
+      "label": "Q3 2026 Base Case",
+      "description": "Anchored to Q3 2026 10-Q actuals (13.6M -> 34M Starlink subs, 1.7GW -> 16GW AI compute, 2027 Starship rollout, 10-yr fade)."
+    },
+    "bear": {
+      "label": "Cautious / Compute Cooldown",
+      "description": "Tenant churn drops AI utilization to 62%, FY30E compute stalls at 7GW, Starship slips to 2029, WACC rises to 11.8%."
+    },
+    "bull": {
+      "label": "Starship V3 + Orbital AI Breakout",
+      "description": "Rapid late-2026 Starship reuse, $0.5M Raptor 3, FY30E compute hits 28GW and Starlink surpasses 48M subscribers."
+    }
+  },
+  "segments": {
+    "space": "Space Launch & Deep Space",
+    "connectivity": "Connectivity (Starlink)",
+    "si": "SI Compute, Grok, X & Cursor"
+  },
+  "segments_sotp": {
+    "space": "Space Launch & Orbital Infrastructure",
+    "connectivity": "Connectivity (Starlink Broadband & D2C)",
+    "si": "SI Supercompute Cloud, Grok, X & Cursor"
+  },
+  "asset_classes": {
+    "space_facilities": "Starbase & Launch Complexes",
+    "starlink_constellation": "Starlink In-Orbit Constellation Pool",
+    "ai_gpu_clusters": "Colossus & Orbital AI Compute Clusters"
+  },
+  "bridge_items": {
+    "intangibles_goodwill": [
+      "SEC 10-Q Note 6: 2026-09-30 Goodwill $48.423B (incl. Cursor $36.646B) unamortized; finite-lived intangibles net $6.333B; EchoStar $19.6B spectrum deal closes Nov 2027 ($0.856B deposit only in Other assets)."
+    ],
+    "deferred_revenue": [
+      "Strictly on-balance-sheet unearned contract liabilities ($17.520B); off-BS $62.959B RPO/Backlog excluded."
+    ],
+    "sbc": [
+      "4-way SBC closure: expensed in IS, added back in GAAP OCF, credited to APIC, NEVER added back in DCF UFCF."
+    ],
+    "other_buckets": [
+      "Unenumerated anchor balance-sheet items explicitly isolated in named other_* buckets with zero hidden plugs."
+    ]
+  },
+  "ev_to_equity_bridge": {
+    "bridge_cash_and_mkt_sec": "Add: Unrestricted Cash & Marketable Securities (2026-09-30: $51.294B + $38.561B)",
+    "bridge_senior_notes_and_other_debt": "Less: Senior Notes & Conventional Debt Net (Note 9: $24.855B + $0.027B + $0.082B)",
+    "bridge_valor_sale_leaseback": "Less: Valor Related-Party Compute Sale-Leaseback Debt (Note 9: $12.897B)",
+    "bridge_finance_lease_liabilities": "Less: Finance Lease Liabilities (Note 9: $0.983B; Total Debt & Leases = $38.844B)"
+  },
+  "strategic_factors": {
+    "factor_starship_v3": {
+      "label": "Starship V3 Rapid Full Reuse & Raptor 3 Cost Breakthrough",
+      "mechanism": "Late-2026 rollout + $0.45M Raptor 3 + 45-booster fleet physically cuts Starlink satellite deployment CapEx.",
+      "outcomes": {
+        "gradual_base": {
+          "label": "Gradual Rollout (Base)",
+          "description": "2027 commercial entry with baseline Raptor cost curve."
+        },
+        "rapid_full_reuse": {
+          "label": "Rapid Full-Reuse Breakthrough",
+          "description": "Late-2026 rollout, $0.45M Raptor 3, and 40x booster lifetime reuse."
+        }
+      }
+    },
+    "factor_ai_orbital_cloud": {
+      "label": "Ground + Orbital AI Compute Scale & Tenant Retention",
+      "mechanism": "Spans 30GW upside breakout and 90-day major-tenant termination left tail across 12 joint states.",
+      "outcomes": {
+        "steady_15gw_base": {
+          "label": "16GW Steady Buildout (Base)",
+          "description": "FY30E 16GW installed at 82% utilization (automatic residual weight)."
+        },
+        "orbital_30gw_hypergrowth": {
+          "label": "30GW Ground + Orbital Hypergrowth",
+          "description": "FY30E leaps to 30GW at 90% utilization and $24.5B/GW annualized yield."
+        },
+        "customer_b_termination_shock": {
+          "label": "Tenant Termination & Compute Cooldown (Left Tail)",
+          "description": "Customer B early exit cuts utilization to 58% and slows FY30E capacity to 7.5GW (negative ΔV)."
+        }
+      }
+    },
+    "factor_starlink_d2c_v3": {
+      "label": "Starlink V3 Gigabit Broadband & Global Direct-to-Cell",
+      "mechanism": "EchoStar spectrum integration + V3 1Tbps constellation unlocks urban broadband and global mobile D2C.",
+      "outcomes": {
+        "rural_and_aviation_base": {
+          "label": "34M Subs Baseline Penetration",
+          "description": "Dominates underserved broadband, aviation, and maritime verticals."
+        },
+        "global_telco_disruption": {
+          "label": "52M Subs + Global D2C Breakout",
+          "description": "FY30E reaches 52M subscribers with Enterprise/D2C revenue surpassing $36B."
+        }
+      }
+    }
+  },
+  "scene": {
+    "s1_primary_scale_label": "10^7 m Low-Earth Orbital Shells (340–570 km LEO)",
+    "five_axis_boundary": {
+      "product_scope": "Commercial orbital launch + LEO broadband/D2C connectivity + frontier AI compute infrastructure (excl. unquantified lunar economy)",
+      "geography": "164+ licensed nations & international maritime/air corridors (excl. China & Russia per prospectus)",
+      "customer_segment": "Underserved rural/suburban households, aviation/maritime & AI cloud tenants, NASA/USSF sovereign agencies",
+      "time_basis": "Annual recurring revenue and annual launch/compute market flow (FY26E–FY30E)",
+      "unit_basis": "USD Billions / Year ($B)"
+    },
+    "funnel_stages": {
+      "tam_prospectus_narrative": {
+        "label": "Prospectus Broad Narrative TAM ($28.5T incl. $22.7T Enterprise IT)",
+        "physical_bottleneck_note": "Includes broad enterprise digitization spend; non-infrastructure water must be squeezed out"
+      },
+      "tam_core_infra": {
+        "label": "De-Watered Core Infrastructure TAM (Launch $370B + Broadband $1.6T + AI Cloud $2.4T)",
+        "physical_bottleneck_note": "Anchored to 2030E global 164.5GW AI compute power and satellite spectrum capacity"
+      },
+      "sam_serviceable": {
+        "label": "Spectrum, Grid & Launch-Pad Serviceable Market (SAM)",
+        "physical_bottleneck_note": "Bounded by ITU Ku/Ka/E spectrum allocations, 1Tbps/sat throughput, and North American grid interconnection"
+      },
+      "som_captured": {
+        "label": "SpaceX Live Sandbox Captured Annual Revenue (SOM)",
+        "physical_bottleneck_note": "Dynamically coupled from fleet cadence, Starlink subscriber ramp, and AI compute GW"
+      }
+    },
+    "s1_visual_bindings": {
+      "leo_satellite_cloud_density": "Active Sats",
+      "subscriber_beam_coverage_m": "M Active Subs"
+    },
+    "stage_band_labels": {
+      "upstream": "Upstream Aerospace Alloys, Silicon & Optics",
+      "midstream": "Vertically Integrated Manufacturing & Compute Core",
+      "downstream": "Sovereign Launch, Starlink & Frontier AI Offtake"
+    },
+    "entities": {
+      "ent_stmicro": {
+        "name": "STMicroelectronics",
+        "country_or_region": "Switzerland / Europe",
+        "role_summary": "Core BiCMOS phased-array RF front-end ASIC supplier for Starlink terminals",
+        "contract_or_share_detail": "Over 10M+ user-terminal phased-array RF chipsets shipped"
+      },
+      "ent_hexcel": {
+        "name": "Hexcel Corporation",
+        "country_or_region": "United States",
+        "role_summary": "High-modulus aerospace carbon-fiber prepreg for fairings & interstages",
+        "contract_or_share_detail": "Enables >15 ocean-recovery reuse cycles per Falcon fairing half"
+      },
+      "ent_seah": {
+        "name": "SeAH Holdings (Specialty Steel)",
+        "country_or_region": "South Korea / U.S. Plant",
+        "role_summary": "High-temperature superalloys for Starship & Raptor engines",
+        "contract_or_share_detail": "$155.3M U.S. specialty alloy mill built for commercial aerospace supply"
+      },
+      "ent_sunway": {
+        "name": "Sunway Communication",
+        "country_or_region": "China",
+        "role_summary": "Exclusive direct supplier of high-frequency connectors for Starlink ground dishes",
+        "contract_or_share_detail": "Multi-year sole-source precision connector supplier since 2022"
+      },
+      "ent_zaisheng": {
+        "name": "Zaisheng Technology",
+        "country_or_region": "China",
+        "role_summary": "High-silica aerospace thermal insulation fiber for engine bays",
+        "contract_or_share_detail": "Continuous supplier of aerospace-grade thermal blankets since 2020"
+      },
+      "ent_tongyu": {
+        "name": "Tongyu Communication",
+        "country_or_region": "China",
+        "role_summary": "Certified MacroWiFi Starlink-direct microwave antenna assemblies",
+        "contract_or_share_detail": "Passed SpaceX interface qualification with batch delivery orders"
+      },
+      "ent_spacex_core": {
+        "name": "SpaceX Vertically Integrated Core (Hawthorne / Starbase / Redmond / Colossus)",
+        "country_or_region": "United States (CA/TX/WA/FL)",
+        "role_summary": "85%+ in-house engines, airframes, satellites, laser ISL & liquid-cooled compute",
+        "contract_or_share_detail": "4 launch complexes + 3 droneships + 1.7GW+ AI supercompute closed loop"
+      },
+      "ent_nasa_ussf": {
+        "name": "NASA & U.S. Space Force (USSF / Starshield)",
+        "country_or_region": "United States",
+        "role_summary": "Commercial crew, HLS lunar lander & sovereign Starshield defense network",
+        "contract_or_share_detail": "Customer A represented 20.9% of FY25 / 16.6% of Q3 2026 revenue"
+      },
+      "ent_anthropic_cloud": {
+        "name": "Frontier AI Cloud Anchor Tenant (Customer B / Anthropic et al.)",
+        "country_or_region": "United States",
+        "role_summary": "Long-term supercompute cloud tenant on Colossus I/II clusters",
+        "contract_or_share_detail": "34.5% of Q3 2026 group revenue (~$1.25B/mo with 90-day termination right)"
+      },
+      "ent_tmobile_airlines": {
+        "name": "T-Mobile / KDDI / United / Royal Caribbean Ecosystem",
+        "country_or_region": "164 Countries",
+        "role_summary": "30+ country D2C MNO partners & 12,000+ contracted commercial aircraft",
+        "contract_or_share_detail": "Supports 13.6M broadband households & 22M monthly active D2C handsets"
+      }
+    },
+    "edges": {
+      "edge_stmicro_spx": "BiCMOS Phased-Array RF Silicon",
+      "edge_hexcel_spx": "Fairing Carbon Composites",
+      "edge_seah_spx": "High-Temp Superalloy Steel",
+      "edge_sunway_spx": "Sole-Source Ground Terminal Connectors",
+      "edge_zaisheng_spx": "High-Silica Thermal Insulation",
+      "edge_tongyu_spx": "Certified MacroWiFi Antennas",
+      "edge_spx_nasa": "Dragon / HLS / Starshield Sovereign Delivery",
+      "edge_spx_anthropic": "Colossus AI Cloud Lease (34.5% Q3 Rev)",
+      "edge_spx_telco": "Global Broadband, Aviation & D2C Links"
+    },
+    "margin_capture_comparison": {
+      "title": "Outsourced Constellation (Iridium NEXT) vs. SpaceX Vertically Integrated Cost per Deployed Satellite",
+      "outsourced_benchmark_label": "Iridium NEXT (Thales Outsourced Bus + Commercial Launch)",
+      "integrated_company_label": "SpaceX In-House V2/V3 Sat + Cost-Basis Reusable Launch",
+      "cost_saving_summary": "Eliminates double vendor margin stacking, cutting all-in deployed cost per satellite to ~$1.4M–$1.6M (>95% CapEx savings)."
+    },
+    "peers": {
+      "peer_starship_v3": {
+        "company_name": "SpaceX",
+        "product_or_format_name": "Starship V3 Super-Heavy Full Reuse",
+        "annual_volume_note": "11 integrated flight tests; Mechazilla tower catch validated",
+        "moat_differentiation_note": "100% stainless two-stage full reuse + 39 Raptors; 60 V3 satellites per flight",
+        "short_header": "STARSHIP V3"
+      },
+      "peer_new_glenn": {
+        "company_name": "Blue Origin",
+        "product_or_format_name": "New Glenn Heavy-Lift",
+        "annual_volume_note": "2 orbital test flights ramping in 2025",
+        "moat_differentiation_note": "Reusable booster & fairing supporting Amazon Kuiper constellation",
+        "short_header": "NEW GLENN"
+      },
+      "peer_falcon_heavy": {
+        "company_name": "SpaceX",
+        "product_or_format_name": "Falcon Heavy Tri-Core",
+        "annual_volume_note": "11 consecutive missions at 100% success",
+        "moat_differentiation_note": "Three reusable first-stage cores for high-energy defense & deep-space missions",
+        "short_header": "FALCON HEAVY"
+      },
+      "peer_falcon_9": {
+        "company_name": "SpaceX",
+        "product_or_format_name": "Falcon 9 Block 5 Workhorse",
+        "annual_volume_note": "165 flights in 2025 (>80% of global upmass)",
+        "moat_differentiation_note": "Up to 34 reuses per booster; $15M marginal cash cost vs. $74M list price",
+        "short_header": "FALCON 9 B5"
+      },
+      "peer_zhuque_3": {
+        "company_name": "LandSpace",
+        "product_or_format_name": "Zhuque-3 (ZQ-3) Stainless Methalox",
+        "annual_volume_note": "Completed first-stage land recovery test in Aug 2026",
+        "moat_differentiation_note": "Leading Chinese commercial stainless-steel reusable methalox launcher",
+        "short_header": "ZHUQUE-3 ZQ3"
+      },
+      "peer_vulcan": {
+        "company_name": "ULA (United Launch Alliance)",
+        "product_or_format_name": "Vulcan Centaur Expendable Heavy",
+        "annual_volume_note": "Low-cadence sovereign defense missions",
+        "moat_differentiation_note": "100% expendable hardware (red 45° hatched counter-example) with elevated unit cost",
+        "short_header": "VULCAN VC4"
+      },
+      "peer_rocket_lab": {
+        "company_name": "Rocket Lab",
+        "product_or_format_name": "Neutron (43m) / Electron (18m)",
+        "annual_volume_note": "21 Electron launches in 2025 (#2 globally); carbon-composite Neutron reusable",
+        "moat_differentiation_note": "High-cadence dedicated small-launch + vertically integrated space systems",
+        "short_header": "NEUTRON+18m"
+      }
+    },
+    "carveout_toggle_labels": {
+      "consolidated_label": "Consolidated Group (Incl. SI Compute & Cursor)",
+      "carveout_label": "Carveout View: Pure Aerospace + Starlink Cash Engine"
+    },
+    "drilldown_hotspots": {
+      "hs_booster_ring": "Falcon / Starship Unit Cutaway",
+      "hs_constellation_pool": "Starlink Satellite Full-Cycle Ledger",
+      "hs_raptor_bay": "Raptor 3 Engine Core Cutaway",
+      "hs_colossus_cluster": "1 GW AI Supercompute Cutaway"
+    },
+    "s5_visual_bindings": {
+      "active_fleet_boosters": "Boosters",
+      "annual_total_launches": "Flights/yr",
+      "satellite_vintage_da_b": "$B/yr",
+      "gpu_vintage_da_b": "$B/yr",
+      "space_facilities_vintage_da_b": "$B/yr"
+    },
+    "capsules": {
+      "cap_falcon_starship": {
+        "title": "Falcon 9 / Starship Single-Launch 2.5D Exploded Cutaway",
+        "tab_label": "Falcon / Starship",
+        "subtitle": "34x booster reuse amortization vs. expendable Stage 2 against $74M external list price",
+        "cost_display_unit": "$M",
+        "parts": {
+          "stage1_merlin_octaweb": "Stage 1 Al-Li Tank & 9x Merlin 1D (Reusable)",
+          "interstage_grid_fins": "Interstage, Landing Legs & Droneship Refurb",
+          "stage2_mvac_expendable": "Stage 2 & MVac Engine (Expendable, 66.7% of Marginal Cost)",
+          "fairing_half_shells": "Carbon Fairing Halves (Ocean Recovery Reuse)"
+        },
+        "summary_metrics": {
+          "full_launch_cost_m": "$M/launch",
+          "commercial_gross_margin": "%"
+        }
+      },
+      "cap_starlink_sat": {
+        "title": "Starlink V2/V3 Satellite Lifecycle Cutaway",
+        "tab_label": "Starlink Sat",
+        "subtitle": "Phased-array silicon, laser ISL, Hall thrusters & 5-year orbital payback ledger",
+        "cost_display_unit": "$M",
+        "parts": {
+          "sat_phased_array": "Ku/Ka/E Phased-Array T/R Deck & In-House ASIC",
+          "sat_isl_and_bus": "Vacuum Laser ISL & Argon Hall-Effect Bus",
+          "sat_launch_allocation": "Internal Reusable Launch CapEx Allocation"
+        },
+        "summary_metrics": {
+          "capitalized_sat_cost_m": "$M/sat",
+          "annual_sat_da_m": "$M/yr"
+        }
+      },
+      "cap_raptor_engine": {
+        "title": "Raptor 3 Full-Flow Staged-Combustion Engine Cutaway",
+        "tab_label": "Raptor 3",
+        "subtitle": "3D-printed internal cooling channels driving unit cost toward $0.5M (×39 multiplier)",
+        "cost_display_unit": "$M",
+        "parts": {
+          "raptor_turbopumps": "Dual Oxygen/Fuel-Rich Turbopump Assembly",
+          "raptor_ffsc_chamber": "SLM 3D-Printed Integrated Regenerative Chamber",
+          "raptor_nozzle_gimbal": "High-Expansion Regenerative Bell Nozzle & Gimbal"
+        },
+        "summary_metrics": {
+          "raptor_unit_cost_m": "$M/engine",
+          "starship_39_engines_bom_m": "$M/vehicle"
+        }
+      },
+      "cap_ai_1gw_cluster": {
+        "title": "1 GW Supercompute / Orbital AI1 Module Cutaway",
+        "tab_label": "1GW Compute",
+        "subtitle": "GB200/GB300 liquid racks, Megapack power buffering & 4-year D&A unit economics",
+        "cost_display_unit": "$B",
+        "parts": {
+          "ai_gb300_liquid_rack": "High-Density GPU Compute & Optical Fabric (~72% CapEx)",
+          "ai_power_megapack": "Substation, Gas Turbines & Megapack Storage (~16% CapEx)",
+          "ai_liquid_thermal": "Liquid Cooling Loops & Fiber/Starlink Backhaul (~12% CapEx)"
+        },
+        "summary_metrics": {
+          "rev_per_1gw_b": "$B/GW·yr",
+          "capex_per_1gw_b": "$B/GW"
+        }
+      }
+    },
+    "due_diligence_prompts": {
+      "dd_customer_b": {
+        "title": "Top Tenant = 34.5% of Q3 Revenue with 90-Day Exit: Can Compute Utilization Hold?",
+        "risk_summary": "A single compute tenant drives over one-third of revenue with a 90-day early termination option; dial down AI utilization to test fixed GPU depreciation squeeze."
+      },
+      "dd_capex_burn": {
+        "title": "How Fast Does $55B+ Annualized CapEx Deplete the $51B Net Cash Cushion?",
+        "risk_summary": "IPO proceeds and Senior Notes built $89.9B gross liquidity, yet $35–40B quarterly CapEx guidance tests cash runway and external funding-gap triggers."
+      },
+      "dd_starship_delay": {
+        "title": "What If Starship V3 Full Reuse Slips to 2029–2030?",
+        "risk_summary": "V3 1Tbps and AI1 satellites require Starship's payload bay; delaying the rollout milestone locks in higher per-sat CapEx and compresses joint coupling upside."
+      },
+      "dd_starlink_arpu": {
+        "title": "Where Is the Floor for Starlink Consumer ARPU After Falling from $99 to $69?",
+        "risk_summary": "Emerging-market growth doubles subscribers while diluting ARPU; verify whether Enterprise, Aviation & Starshield offset residential mix shift."
+      },
+      "dd_valuation_gap": {
+        "title": "What Joint Breakthrough Odds Does the $2.0T Market Cap ($147.49/sh) Imply?",
+        "risk_summary": "Compare baseline SOTP against joint-scenario E[V] to unpack the market's implied probabilities for Starship full reuse and 30GW AI compute."
+      }
+    }
+  }
+}

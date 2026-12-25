@@ -28,11 +28,22 @@ import mixueScenarios from '../../packs/mixue-02097/model/scenarios.json';
 import mixueAccounting from '../../packs/mixue-02097/model/accounting.json';
 import mixueValuation from '../../packs/mixue-02097/model/valuation.json';
 
-export type BenchmarkCompanySlug = 'spacex-spcx' | 'mixue-02097';
+import alibabaMeta from '../../packs/alibaba-baba/meta.json';
+import alibabaScene from '../../packs/alibaba-baba/scene.json';
+import alibabaUnit from '../../packs/alibaba-baba/model/unit.json';
+import alibabaFleet from '../../packs/alibaba-baba/model/fleet.json';
+import alibabaSegments from '../../packs/alibaba-baba/model/segments.json';
+import alibabaDrivers from '../../packs/alibaba-baba/model/drivers.json';
+import alibabaScenarios from '../../packs/alibaba-baba/model/scenarios.json';
+import alibabaAccounting from '../../packs/alibaba-baba/model/accounting.json';
+import alibabaValuation from '../../packs/alibaba-baba/model/valuation.json';
+
+export type BenchmarkCompanySlug = 'spacex-spcx' | 'mixue-02097' | 'alibaba-baba';
 
 export const BENCHMARK_COMPANY_SLUGS: readonly BenchmarkCompanySlug[] = [
   'spacex-spcx',
   'mixue-02097',
+  'alibaba-baba',
 ] as const;
 
 const RAW_PACK_BUNDLES: Readonly<Record<BenchmarkCompanySlug, CompanyPackBundleInput>> = {
@@ -62,13 +73,26 @@ const RAW_PACK_BUNDLES: Readonly<Record<BenchmarkCompanySlug, CompanyPackBundleI
     packDir: 'bundle://mixue-02097',
     customTsLines: 0,
   },
+  'alibaba-baba': {
+    meta: alibabaMeta,
+    scene: alibabaScene,
+    unit: alibabaUnit,
+    fleet: alibabaFleet,
+    segments: alibabaSegments,
+    drivers: alibabaDrivers,
+    scenarios: alibabaScenarios,
+    accounting: alibabaAccounting,
+    valuation: alibabaValuation,
+    packDir: 'bundle://alibaba-baba',
+    customTsLines: 0,
+  },
 };
 
 const loadedCache = new Map<BenchmarkCompanySlug, LoadedCompanyPack>();
 const compiledCache = new Map<BenchmarkCompanySlug, CompiledCompanyPack>();
 
 export function isRegisteredCompanySlug(slug: string): slug is BenchmarkCompanySlug {
-  return slug === 'spacex-spcx' || slug === 'mixue-02097';
+  return slug === 'spacex-spcx' || slug === 'mixue-02097' || slug === 'alibaba-baba';
 }
 
 export function getLoadedBenchmarkPack(slug: BenchmarkCompanySlug): LoadedCompanyPack {

@@ -16,10 +16,11 @@ import {
   SeamCollector,
 } from '../cad/aerospaceCad.js';
 import {
-  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  getSpatialDrilldownHint,
   StageDrilldownRequest,
   StageHoverTelemetry,
 } from '../interactionContract.js';
+import type { UiLang } from '../../i18n/uiStrings.js';
 
 type S1SceneSpec = z.infer<typeof S1MarketSceneSchema>;
 
@@ -29,6 +30,7 @@ export interface S1MarketSpace3DProps {
   readonly spec: S1SceneSpec;
   readonly bindings: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
+  readonly lang?: UiLang;
   readonly animateIdle: boolean;
   readonly hoveredId?: string | null;
   readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
@@ -40,6 +42,7 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   spec,
   bindings,
   palette,
+  lang = 'zh',
   animateIdle,
   hoveredId = null,
   onHoverTelemetry,
@@ -52,7 +55,8 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
     !hoveredId &&
     Boolean(spec.template_params.continuous_idle_rotation) &&
     spec.template_id !== 'orbital_globe_shells_3d' &&
-    spec.template_id !== 'city_tier_density_terrain_3d';
+    spec.template_id !== 'city_tier_density_terrain_3d' &&
+    spec.template_id !== 'compute_grid_topology_3d';
 
   useFrame((_, delta) => {
     if (!shouldSpinRoot || !rootRef.current) {
@@ -90,6 +94,7 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
         spec={spec}
         bindings={bindings}
         palette={palette}
+        lang={lang}
         animateIdle={
           animateIdle && !hoveredId && Boolean(spec.template_params.continuous_idle_rotation)
         }
@@ -107,6 +112,7 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
           spec={spec}
           bindings={bindings}
           palette={palette}
+          lang={lang}
           hoveredId={hoveredId}
           onHoverTelemetry={onHoverTelemetry}
           onDrilldown={onDrilldown}
@@ -117,14 +123,16 @@ export const S1MarketSpace3D: React.FC<S1MarketSpace3DProps> = ({
   }
 
   return (
-    <group ref={rootRef} rotation={[0, -0.6, 0]}>
-      <ComputeGridTopologyScene
+    <group ref={rootRef} rotation={[0, -0.58, 0]}>
+      <ComputeGridTopology3D
         spec={spec}
         bindings={bindings}
         palette={palette}
+        lang={lang}
         hoveredId={hoveredId}
         onHoverTelemetry={onHoverTelemetry}
-        onFireDrill={fireDrill}
+        onDrilldown={onDrilldown}
+        shouldSuppressClick={shouldSuppressClick}
       />
     </group>
   );
@@ -138,6 +146,7 @@ const OrbitalGlobeShellsScene: React.FC<{
   readonly spec: S1SceneSpec;
   readonly bindings: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
+  readonly lang: UiLang;
   readonly animateIdle: boolean;
   readonly hoveredId: string | null;
   readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
@@ -150,6 +159,7 @@ const OrbitalGlobeShellsScene: React.FC<{
   spec,
   bindings,
   palette,
+  lang,
   animateIdle,
   hoveredId,
   onHoverTelemetry,
@@ -482,12 +492,18 @@ const OrbitalGlobeShellsScene: React.FC<{
     instantHoverFreezeRef.current = true;
     onHoverTelemetry?.({
       id: 's1_earth_core',
-      title: '全球轨道覆盖边界与 9 大洲际信关站',
+      title:
+        lang === 'en'
+          ? 'Global Orbital Coverage & 9 Continental Gateways'
+          : '全球轨道覆盖边界与 9 大洲际信关站',
       subtitle: spec.five_axis_boundary.geography,
-      metricText: `在轨 ${Math.round(satCountRaw).toLocaleString()} 颗星 · 覆盖 ${subsM.toFixed(2)}M 活跃户`,
-      badgeText: 'SAM/SOM 五轴边界',
+      metricText:
+        lang === 'en'
+          ? `${Math.round(satCountRaw).toLocaleString()} Active Sats · ${subsM.toFixed(2)}M Active Subs`
+          : `在轨 ${Math.round(satCountRaw).toLocaleString()} 颗星 · 覆盖 ${subsM.toFixed(2)}M 活跃户`,
+      badgeText: lang === 'en' ? '5-Axis SAM/SOM' : 'SAM/SOM 五轴边界',
       targetLayer: 'S2',
-      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      drilldownHint: getSpatialDrilldownHint('S1', lang),
       worldFocusPoint: [GLOBE_CENTER[0], GLOBE_CENTER[1] + 0.35, GLOBE_CENTER[2]],
     });
   };
@@ -497,12 +513,18 @@ const OrbitalGlobeShellsScene: React.FC<{
     instantHoverFreezeRef.current = true;
     onHoverTelemetry?.({
       id: 's1_leo_constellation',
-      title: 'Walker-Delta 340 / 550 km 双壳层星座',
+      title:
+        lang === 'en'
+          ? 'Walker-Delta 340 / 550 km Dual-Shell Constellation'
+          : 'Walker-Delta 340 / 550 km 双壳层星座',
       subtitle: spec.template_params.primary_scale_label,
-      metricText: `${Math.round(satCountRaw).toLocaleString()} 颗在轨活跃星 · OISL 星间硅光激光组网`,
-      badgeText: '53° / 43° 轨道倾角',
+      metricText:
+        lang === 'en'
+          ? `${Math.round(satCountRaw).toLocaleString()} In-Orbit Sats · OISL Laser Mesh`
+          : `${Math.round(satCountRaw).toLocaleString()} 颗在轨活跃星 · OISL 星间硅光激光组网`,
+      badgeText: lang === 'en' ? '53° / 43° Inclination' : '53° / 43° 轨道倾角',
       targetLayer: 'S2',
-      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      drilldownHint: getSpatialDrilldownHint('S1', lang),
       worldFocusPoint: [
         Number(e.point.x.toFixed(3)),
         Number(e.point.y.toFixed(3)),
@@ -516,12 +538,21 @@ const OrbitalGlobeShellsScene: React.FC<{
     instantHoverFreezeRef.current = true;
     onHoverTelemetry?.({
       id: 's1_starlink_v3_hero',
-      title: 'Starlink V3 旗舰卫星总成 (1:25 机械剖视)',
-      subtitle: '双翼卷展 ROSA 太阳翼 + 1 Tbps 相控阵 + 4× OISL 激光 + D2C',
-      metricText: `整星 ~2,000 kg · 支撑 ${subsM.toFixed(2)} 百万有效活跃户`,
+      title:
+        lang === 'en'
+          ? 'Starlink V3 Flagship Spacecraft (1:25 Cutaway)'
+          : 'Starlink V3 旗舰卫星总成 (1:25 机械剖视)',
+      subtitle:
+        lang === 'en'
+          ? 'Twin ROSA Solar Wings + 1 Tbps Phased Array + 4× OISL Laser + D2C'
+          : '双翼卷展 ROSA 太阳翼 + 1 Tbps 相控阵 + 4× OISL 激光 + D2C',
+      metricText:
+        lang === 'en'
+          ? `~2,000 kg Mass · Supporting ${subsM.toFixed(2)}M Active Subs`
+          : `整星 ~2,000 kg · 支撑 ${subsM.toFixed(2)} 百万有效活跃户`,
       badgeText: '1:25 HERO',
       targetLayer: 'S2',
-      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      drilldownHint: getSpatialDrilldownHint('S1', lang),
       worldFocusPoint: [HERO_CENTER[0] + 0.14, HERO_CENTER[1] + 0.22, HERO_CENTER[2]],
     });
   };
@@ -796,7 +827,7 @@ const OrbitalGlobeShellsScene: React.FC<{
               whiteSpace: 'nowrap',
             }}
           >
-            4× OISL 硅光星间激光终端
+            {lang === 'en' ? '4× OISL Laser Inter-Sat Terminals' : '4× OISL 硅光星间激光终端'}
           </div>
         </SceneHtmlAnchor>
 
@@ -813,7 +844,7 @@ const OrbitalGlobeShellsScene: React.FC<{
               whiteSpace: 'nowrap',
             }}
           >
-            双翼卷展 ROSA 太阳翼阵列
+            {lang === 'en' ? 'Twin Roll-Out ROSA Solar Wings' : '双翼卷展 ROSA 太阳翼阵列'}
           </div>
         </SceneHtmlAnchor>
 
@@ -830,7 +861,9 @@ const OrbitalGlobeShellsScene: React.FC<{
               whiteSpace: 'nowrap',
             }}
           >
-            1 Tbps 相控阵 + D2C 手机直连 + 氩电推
+            {lang === 'en'
+              ? '1 Tbps Phased Array + D2C LTE + Argon Hall'
+              : '1 Tbps 相控阵 + D2C 手机直连 + 氩电推'}
           </div>
         </SceneHtmlAnchor>
 
@@ -871,7 +904,9 @@ const OrbitalGlobeShellsScene: React.FC<{
                 whiteSpace: 'nowrap',
               }}
             >
-              在轨活跃星: {Math.round(satCountRaw).toLocaleString('en-US')} 颗 · 覆盖 {subsM.toFixed(2)}M 户
+              {lang === 'en'
+                ? `Active Sats: ${Math.round(satCountRaw).toLocaleString('en-US')} · ${subsM.toFixed(2)}M Active Subs`
+                : `在轨活跃星: ${Math.round(satCountRaw).toLocaleString('en-US')} 颗 · 覆盖 ${subsM.toFixed(2)}M 户`}
             </div>
             <div
               style={{
@@ -881,7 +916,9 @@ const OrbitalGlobeShellsScene: React.FC<{
                 whiteSpace: 'nowrap',
               }}
             >
-              沙盘联动：随右屏订阅户与发射频次滑块实时更新密度
+              {lang === 'en'
+                ? 'Live Sandbox: Updates density via subscriber & launch sliders'
+                : '沙盘联动：随右屏订阅户与发射频次滑块实时更新密度'}
             </div>
           </div>
         </SceneHtmlAnchor>
@@ -891,80 +928,4 @@ const OrbitalGlobeShellsScene: React.FC<{
 };
 
 import { MixueUrbanTerrain3D } from './mixueUrbanAndRetail3D.js';
-
-const ComputeGridTopologyScene: React.FC<{
-  readonly spec: S1SceneSpec;
-  readonly bindings: Readonly<Record<string, number>>;
-  readonly palette: ThemePalette;
-  readonly hoveredId: string | null;
-  readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
-  readonly onFireDrill: (
-    e: ThreeEvent<MouseEvent>,
-    entityId: string,
-    fallbackFocus?: readonly [number, number, number],
-  ) => void;
-}> = ({ spec, palette, hoveredId, onHoverTelemetry, onFireDrill }) => {
-  const baseGeo = useMemo(() => new THREE.BoxGeometry(9, 0.3, 9), []);
-  const podGeo = useMemo(() => new THREE.BoxGeometry(1.4, 1.8, 1.4), []);
-
-  useEffect(() => {
-    return () => {
-      baseGeo.dispose();
-      podGeo.dispose();
-    };
-  }, [baseGeo, podGeo]);
-
-  const pods: Array<[number, number, number]> = [];
-  for (let gx = -1; gx <= 1; gx++) {
-    for (let gz = -1; gz <= 1; gz++) {
-      pods.push([gx * 2.4, 1.05, gz * 2.4]);
-    }
-  }
-
-  return (
-    <group position={[0, -0.8, 0]}>
-      <DraftingMesh
-        geometry={baseGeo}
-        fillHex={palette.surfaceBg}
-        outlineHex={palette.outlineInk}
-        creaseHex={palette.creaseInk}
-        onClick={(e) => onFireDrill(e, 's1_compute_base')}
-      />
-      {pods.map((pos, idx) => {
-        const podId = `s1_pod_${idx}`;
-        const isHi = hoveredId === podId;
-        return (
-          <DraftingMesh
-            key={idx}
-            geometry={podGeo}
-            position={pos}
-            fillHex={isHi ? palette.warning : idx === 4 ? palette.primary : palette.subtleBg}
-            outlineHex={palette.outlineInk}
-            creaseHex={palette.creaseInk}
-            onPointerOver={(e) => {
-              e.stopPropagation();
-              onHoverTelemetry?.({
-                id: podId,
-                title: `算力拓扑节点 #${idx + 1}`,
-                subtitle: spec.template_params.primary_scale_label,
-                metricText: spec.five_axis_boundary.unit_basis,
-                targetLayer: 'S2',
-                drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
-                worldFocusPoint: [
-                  Number(e.point.x.toFixed(3)),
-                  Number(e.point.y.toFixed(3)),
-                  Number(e.point.z.toFixed(3)),
-                ],
-              });
-            }}
-            onPointerOut={(e) => {
-              e.stopPropagation();
-              onHoverTelemetry?.(null);
-            }}
-            onClick={(e) => onFireDrill(e, podId)}
-          />
-        );
-      })}
-    </group>
-  );
-};
+import { ComputeGridTopology3D } from './ComputeGridTopology3D.js';

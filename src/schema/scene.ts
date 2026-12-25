@@ -228,10 +228,27 @@ export const PeerPhysicalArenaEntrySchema = z
   })
   .strict();
 
+export const S3ArenaLabelsSchema = z
+  .object({
+    ruler_badge_label: z.string().min(1).max(32),
+    subject_model_heading: z.string().min(1).max(32),
+    ratio_kpi_heading: z.string().min(1).max(32),
+    negative_benchmark_badge: z.string().min(1).max(32),
+    capacity_bar_label: z.string().min(1).max(24),
+    unit_economics_bar_label: z.string().min(1).max(24),
+    ratio_short_label: z.string().min(1).max(16),
+  })
+  .strict();
+
 export const S3PeerArenaSceneSchema = z
   .object({
-    template_id: z.enum(['metric_scale_lineup_1to1_3d', 'store_format_chessboard_1to1_3d']),
+    template_id: z.enum([
+      'metric_scale_lineup_1to1_3d',
+      'store_format_chessboard_1to1_3d',
+      'compute_campus_arena_1to1_3d',
+    ]),
     metric_ruler_unit: z.enum(['m', 'sqm']),
+    arena_labels: S3ArenaLabelsSchema.optional(),
     peers: z.array(PeerPhysicalArenaEntrySchema).min(4),
     visual_bindings: z.array(DataVisualBindingSchema).default([]),
   })
@@ -349,6 +366,7 @@ export const S6UnitCapsuleSchema = z
   .object({
     capsule_id: z.string().min(1),
     title: z.string().min(1),
+    tab_label: z.string().min(1).max(24).optional(),
     subtitle: z.string().min(1),
     cost_display_unit: z.string().min(1).optional(),
     master_exploded_sheet_asset: z.string().min(1),
@@ -428,6 +446,7 @@ export type SceneJson = z.infer<typeof SceneJsonSchema>;
 export type S1TerrainZone = z.infer<typeof S1TerrainZoneSchema>;
 export type S2FacilityArchetype = z.infer<typeof S2FacilityArchetypeSchema>;
 export type S3CadProfile = z.infer<typeof S3CadProfileSchema>;
+export type S3ArenaLabels = z.infer<typeof S3ArenaLabelsSchema>;
 export type PeerPhysicalArenaEntry = z.infer<typeof PeerPhysicalArenaEntrySchema>;
 export type S5StationArchetype = z.infer<typeof S5StationArchetypeSchema>;
 export type S6IllustrationKind = z.infer<typeof S6IllustrationKindSchema>;

@@ -11,11 +11,13 @@ import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
 import { formatFiniteNumber, formatMoneyInScale } from '../lib/formatters.js';
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
 import { useMediaMotion } from '../lib/hooks/useMediaMotion.js';
+import { t, UiLang } from '../i18n/uiStrings.js';
 
 export const S5ScalingStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const lang = useWorkbenchStore((s) => s.lang);
   const triggerBlueprintMorphToS6 = useWorkbenchStore((s) => s.triggerBlueprintMorphToS6);
   const prefersReducedMotion = useMediaMotion();
 
@@ -101,17 +103,17 @@ export const S5ScalingStage: React.FC = () => {
       const lifeVal = evaluation.modelEval.getNumberOrNull(ac.useful_life_node_id, activePeriodId) ?? 0;
       return {
         id: ac.id,
-        label: `${ac.label} (统一 vintage 折旧池)`,
+        label: `${ac.label} ${t(lang, 's5.vintage_pool_suffix')}`,
         formula: `vintage(${ac.capex_node_id}, ${ac.useful_life_node_id}=${formatFiniteNumber(lifeVal, 1)}yr, anchor=${ac.anchor_net_book_value.value})`,
-        formattedValue: formatMoneyInScale(daVal, scale, curr, 2),
-        benchmarkOrShare: `同期新增 CapEx ${formatMoneyInScale(capexVal, scale, curr, 2)}`,
+        formattedValue: formatMoneyInScale(daVal, scale, curr, 2, false, lang),
+        benchmarkOrShare: `${t(lang, 's5.same_period_capex')} ${formatMoneyInScale(capexVal, scale, curr, 2, false, lang)}`,
         tag: 'modeled',
         sourceId: ac.anchor_net_book_value.source_id,
         cell: daCell,
         inspectNodeId: ac.da_node_id,
       };
     });
-  }, [assetClasses, evaluation.modelEval, activePeriodId, scale, curr]);
+  }, [assetClasses, evaluation.modelEval, activePeriodId, scale, curr, lang]);
 
   return (
     <div data-testid="stage-S5">
@@ -153,10 +155,10 @@ export const S5ScalingStage: React.FC = () => {
         >
           <div>
             <div style={{ fontWeight: 700, fontSize: 13.5, fontFamily: 'var(--font-heading)' }}>
-              450ms Blueprint Morph 钻取入口（相机反向配准切入 06 单点爆炸剖面）
+              {t(lang, 's5.morph_title')}
             </div>
             <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-              点击上方 3D 准星框或下方任一核心构件，执行 3D 正交归位 → 1px 蓝图网格溶出 → 25% 轻拉爆
+              {t(lang, 's5.morph_sub')}
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -177,12 +179,12 @@ export const S5ScalingStage: React.FC = () => {
 
         <AnatomyPlateCard
           plateId="s5-vintage-cohorts"
-          title="多资产 vintage(capex, life) 折旧队列分解与三表 PP&E 折旧单一真相源对账"
+          title={t(lang, 's5.vintage_title')}
           primaryTag="modeled"
           primarySourceId={assetClasses[0]?.anchor_net_book_value.source_id}
           tableRows={tableRows}
         >
-          <VintageStackedChartSvg series={vintageSeries} scale={scale} currency={curr} />
+          <VintageStackedChartSvg series={vintageSeries} scale={scale} currency={curr} lang={lang} />
         </AnatomyPlateCard>
       </div>
     </div>
@@ -197,7 +199,8 @@ const VintageStackedChartSvg: React.FC<{
   }>;
   readonly scale: number;
   readonly currency: string;
-}> = ({ series, scale, currency }) => {
+  readonly lang: UiLang;
+}> = ({ series, scale, currency, lang }) => {
   if (series.length === 0) return null;
   const w = 880;
   const h = 240;
@@ -274,7 +277,7 @@ const VintageStackedChartSvg: React.FC<{
               fill="var(--ink)"
               className="tabular-nums-mono"
             >
-              {formatMoneyInScale(running, scale, currency, 2)}
+              {formatMoneyInScale(running, scale, currency, 2, false, lang)}
             </text>
             <text
               x={cx}

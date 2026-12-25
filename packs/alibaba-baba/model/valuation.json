@@ -1,0 +1,245 @@
+{
+  "shard": "valuation",
+  "wacc_node_id": "d_wacc_pct",
+  "terminal_growth_node_id": "d_terminal_growth_pct",
+  "fade_years_node_id": "d_fade_years",
+  "max_fade_years": 15,
+  "unlevered_tax_rate_node_id": "d_effective_tax_rate_pct",
+  "intangibles_owner_segment_id": "china_ecommerce",
+  "segments_sotp": [
+    {
+      "segment_id": "china_ecommerce",
+      "label": "淘天及中国电商集团",
+      "wacc_delta_bps": -30,
+      "steady_state_ebit_margin_node_id": "d_ecom_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_ecom_steady_capex_pct",
+      "steady_state_da_to_capex_ratio": 0.95,
+      "steady_state_nwc_to_delta_rev": -0.02
+    },
+    {
+      "segment_id": "cloud_intelligence",
+      "label": "阿里云智能与通义 AI",
+      "wacc_delta_bps": 0,
+      "steady_state_ebit_margin_node_id": "d_cloud_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_cloud_steady_capex_pct",
+      "steady_state_da_to_capex_ratio": 0.92,
+      "steady_state_nwc_to_delta_rev": 0.01
+    },
+    {
+      "segment_id": "aidc_intl",
+      "label": "阿里国际数字商业 (AIDC)",
+      "wacc_delta_bps": 120,
+      "steady_state_ebit_margin_node_id": "d_aidc_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_aidc_steady_capex_pct",
+      "steady_state_da_to_capex_ratio": 0.95,
+      "steady_state_nwc_to_delta_rev": 0.0
+    },
+    {
+      "segment_id": "all_others",
+      "label": "生态其他（菜鸟/盒马/高德/大文娱）",
+      "wacc_delta_bps": 80,
+      "steady_state_ebit_margin_node_id": "d_others_steady_margin_pct",
+      "steady_state_capex_to_rev_node_id": "d_others_steady_capex_pct",
+      "steady_state_da_to_capex_ratio": 0.95,
+      "steady_state_nwc_to_delta_rev": 0.01
+    }
+  ],
+  "ev_to_equity_bridge": [
+    {
+      "id": "bridge_cash_and_st_inv",
+      "label": "加：无受限现金及短期投资 (2,868.40 亿元)",
+      "balance_sheet_slot": "cash_and_investments",
+      "sign": 1,
+      "cell": {
+        "value": 2868.4,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Audited Cash 1315.30 + Short-term investments 1553.10 (excludes 420.38 restricted cash)"
+      }
+    },
+    {
+      "id": "bridge_unconsolidated_investments",
+      "label": "加：蚂蚁集团及非并表战略投资（60%折价, 3,940.47 亿元）",
+      "balance_sheet_slot": "unconsolidated_investments",
+      "sign": 1,
+      "cell": {
+        "value": 3940.47,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "0.60 * (Non-current equity sec 4499.42 + Equity method investees 2068.03) — 40% holding-company conglomerate discount"
+      }
+    },
+    {
+      "id": "bridge_notes_and_bank_debt",
+      "label": "减：银行借款、优先票据、可转债及可交换债 (2,599.96 亿元)",
+      "balance_sheet_slot": "notes_and_bank_debt",
+      "sign": -1,
+      "cell": {
+        "value": 2599.96,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Bank 756.74 + Senior notes 1174.85 + Convertible 558.61 + Exchangeable 109.76"
+      }
+    },
+    {
+      "id": "bridge_lease_liabilities",
+      "label": "减：表内经营租赁负债 (217.26 亿元)",
+      "balance_sheet_slot": "lease_liabilities",
+      "sign": -1,
+      "cell": {
+        "value": 217.26,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-SEC-20F-FY26",
+        "tag": "audited"
+      }
+    },
+    {
+      "id": "bridge_nci_and_mezzanine",
+      "label": "减：少数股东权益及夹层权益 (653.84 亿元)",
+      "balance_sheet_slot": "non_controlling_interest",
+      "sign": -1,
+      "cell": {
+        "value": 653.84,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "Audited NCI 575.39 + Audited Mezzanine equity 78.45"
+      }
+    },
+    {
+      "id": "bridge_post_anchor_dividend",
+      "label": "减：期后已宣告 FY26 年度现金股息 (168.26 亿元)",
+      "balance_sheet_slot": "post_anchor_declared_dividend",
+      "sign": -1,
+      "cell": {
+        "value": 168.26,
+        "unit": "currency",
+        "scale": 100000000,
+        "currency": "CNY",
+        "measure_kind": "stock",
+        "precision": 2,
+        "source_id": "SRC-BABA-MODEL-CALIBRATION",
+        "tag": "modeled",
+        "is_backsolved": true,
+        "derivation_formula": "18.5804B shares * US$0.13125/share * 6.8998 FX (declared 2026-05-13)"
+      }
+    }
+  ],
+  "strategic_factors": [
+    {
+      "id": "sf_ai_cloud_inflection",
+      "label": "阿里云 AI 推理爆发与通义 MaaS 提速",
+      "mechanism": "若通义大模型与 Agent 商业化提速至 2027 年且并网容量冲至 4,800 MW，云业务迎来戴维斯双击。",
+      "outcomes": [
+        {
+          "id": "cloud_base",
+          "label": "基线稳步扩算力",
+          "description": "按 3,600 MW 与单 MW 1.38 亿元产值稳健扩张。",
+          "is_baseline": true,
+          "default_probability": 0.55,
+          "valve_overrides": {}
+        },
+        {
+          "id": "cloud_ai_supercycle",
+          "label": "AI 推理爆发右侧双击",
+          "description": "装机扩至 4,800 MW、单 MW 产值升至 1.62 亿且 2027 年触发 Agent 拐点。",
+          "is_baseline": false,
+          "default_probability": 0.45,
+          "probability_valve_id": "v_prob_ai_supercycle",
+          "valve_overrides": {
+            "v_cloud_target_mw": 4800.0,
+            "v_cloud_rev_per_mw": 1.62,
+            "v_qwen_agent_inflection_year": 2027
+          }
+        }
+      ]
+    },
+    {
+      "id": "sf_china_ecom_competition",
+      "label": "国内电商格局与淘天 Take Rate 企稳",
+      "mechanism": "检验即时零售与直播电商竞争反复下，淘天货币化率与营销补贴对集团现金牛的冲击。",
+      "outcomes": [
+        {
+          "id": "ecom_stable_base",
+          "label": "Take Rate 企稳 · 闪购减亏",
+          "description": "维持 4.25% Take Rate 与 22% 补贴率稳态修复。",
+          "is_baseline": true,
+          "default_probability": 0.65,
+          "valve_overrides": {}
+        },
+        {
+          "id": "ecom_price_war",
+          "label": "电商与闪购价格战延长",
+          "description": "Take Rate 承压至 3.80% 且闪购补贴率维持 30% 高位。",
+          "is_baseline": false,
+          "default_probability": 0.35,
+          "probability_valve_id": "v_prob_ecom_price_war",
+          "valve_overrides": {
+            "v_cmr_take_rate_pct": 3.8,
+            "v_quick_commerce_subsidy_pct": 30.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "sf_capex_roi_discipline",
+      "label": "3,800 亿 AI 资本开支回报与 GPU 寿命",
+      "mechanism": "评估算力供给过剩或芯片加速迭代导致 GPU 经济寿命缩短至 4.5 年的左尾折旧冲击。",
+      "outcomes": [
+        {
+          "id": "capex_normal_base",
+          "label": "6 年折旧周期与健康回报",
+          "description": "维持单 MW 0.92 亿投资额与 6 年服务器折旧周期。",
+          "is_baseline": true,
+          "default_probability": 0.7,
+          "valve_overrides": {}
+        },
+        {
+          "id": "capex_overbuild_stress",
+          "label": "GPU 寿命缩短与单位投资上行",
+          "description": "GPU 寿命缩至 4.5 年且单 MW 投资升至 1.12 亿元，拉长回本并放大折旧。",
+          "is_baseline": false,
+          "default_probability": 0.3,
+          "probability_valve_id": "v_prob_capex_overbuild",
+          "valve_overrides": {
+            "v_gpu_useful_life_years": 4.5,
+            "v_gpu_capex_per_mw": 1.12
+          }
+        }
+      ]
+    }
+  ],
+  "fx_conversion": {
+    "rate_node_id": "d_fx_cny_to_hkd",
+    "source_currency": "CNY",
+    "target_currency": "HKD",
+    "formula_expression": "fx(fair_value_per_share_reporting, d_fx_cny_to_hkd, \"HKD\")"
+  }
+}

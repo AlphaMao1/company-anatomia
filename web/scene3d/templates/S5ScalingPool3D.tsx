@@ -17,9 +17,10 @@ import {
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
 import {
-  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  getSpatialDrilldownHint,
   StageHoverTelemetry,
 } from '../interactionContract.js';
+import type { UiLang } from '../../i18n/uiStrings.js';
 
 type S5SceneSpec = z.infer<typeof S5ScalingSceneSchema>;
 type S5HotspotSpec = S5SceneSpec['drilldown_hotspots'][number];
@@ -35,6 +36,7 @@ export interface S5ScalingPool3DProps {
   readonly spec: S5SceneSpec;
   readonly bindings: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
+  readonly lang?: UiLang;
   readonly animateIdle: boolean;
   readonly hoveredHotspotId: string | null;
   readonly onHoverHotspot: (id: string | null) => void;
@@ -1205,6 +1207,7 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
   spec,
   bindings,
   palette,
+  lang = 'zh',
   animateIdle,
   hoveredHotspotId,
   onHoverHotspot,
@@ -1972,12 +1975,18 @@ export const S5ScalingPool3D: React.FC<S5ScalingPool3DProps> = ({
             onHoverTelemetry?.({
               id: st.hotspot.hotspot_id,
               title: st.hotspot.label,
-              subtitle: '450ms Blueprint Morph 反向配准工位',
-              metricText: '点击执行正交推镜 → 1px 蓝图网格溶出 → 25% 轻拉爆',
+              subtitle:
+                lang === 'en'
+                  ? '450ms Blueprint Morph Inverse-Registered Station'
+                  : '450ms Blueprint Morph 反向配准工位',
+              metricText:
+                lang === 'en'
+                  ? 'Click for Ortho Push-In → 1px Blueprint Dissolve → 25% Explode'
+                  : '点击执行正交推镜 → 1px 蓝图网格溶出 → 25% 轻拉爆',
               badgeText: 'Blueprint Morph',
               targetLayer: 'S6',
               targetCapsuleId: st.hotspot.target_s6_capsule_id,
-              drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S5} (${st.hotspot.label})`,
+              drilldownHint: `${getSpatialDrilldownHint('S5', lang)} (${st.hotspot.label})`,
               worldFocusPoint: worldFocus,
             });
           },

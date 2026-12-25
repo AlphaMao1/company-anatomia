@@ -1,0 +1,1947 @@
+{
+  "shard": "drivers",
+  "drivers": [
+    {
+      "id": "d_cloud_target_mw",
+      "kind": "driver",
+      "label": "FY31E 阿里云智算并网容量目标 (MW)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 3600.0,
+      "tag": "modeled",
+      "historical_cells": {
+        "FY24A": {
+          "value": 980.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 1100.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY26A": {
+          "value": 1380.0,
+          "unit": "1",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "stock",
+          "precision": 0,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "由 FY26A 约 1,380 MW 活跃供电规模向 FY31E 爬坡，受东数西算绿电并网天花板 c_cloud_active_mw 约束。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cloud_min_mw",
+      "kind": "driver",
+      "label": "阿里云基础算力运营底线 (MW)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 1000.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "保障淘天与政企核心公有云运行的最低装机下限。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cloud_power_ceiling_mw",
+      "kind": "driver",
+      "label": "阿里云智算电力与指标供给天花板 (MW)",
+      "layer": "S1",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 5200.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "张北、乌兰察布、河源及海外节点中期变电并网与能耗指标上限，超限时触发具名物理约束。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cloud_rev_per_mw",
+      "kind": "driver",
+      "label": "阿里云单 MW 年化营收密度 (亿元/MW)",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 1.38,
+      "tag": "modeled",
+      "historical_cells": {
+        "FY24A": {
+          "value": 1.09,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 1.07,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY26A": {
+          "value": 1.15,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY26 Cloud Rev 1,581.32 / 1,380 MW"
+        }
+      },
+      "mechanism": "高密液冷 GPU 与通义 MaaS API 推理密度提升，推升单 MW 年化产值（H1 FY27 外部 AI 云增速已达 +49%）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_qwen_agent_inflection_year",
+      "kind": "driver",
+      "label": "通义千问企业 Agent 商业化放量年份",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 2028,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "企业级 AI Agent 与 QwenWork 规模付费拐点年份，触发额外 12% MaaS 高毛利增厚。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_qwen_maas_uplift_pct",
+      "kind": "driver",
+      "label": "通义 MaaS 商业化拐点营收增厚系数 (%)",
+      "layer": "S5",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 12.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "拐点年份后高毛利大模型 API 与企业套件对单 MW 产值的增量拉动。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_gpu_capex_per_mw",
+      "kind": "driver",
+      "label": "单 MW 液冷智算集群初始资本开支 (亿元/MW)",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "default_value": 0.92,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "每新增 1 MW 液冷 GPU 集群（含服务器、光模块、变电与机房土建）总投资约 0.92 亿元（百兆瓦 92 亿元）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cloud_power_opex_per_mw",
+      "kind": "driver",
+      "label": "单 MW 年化电力与液冷运维成本 (亿元/MW)",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 0.34,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "PUE 1.18 液冷机房年化绿电与冷却运维支出。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cloud_network_ops_pct",
+      "kind": "driver",
+      "label": "阿里云带宽·托管与交付现金成本率 (%)",
+      "layer": "S6",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 28.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "扣除电费与折旧后的公有云带宽、IDC 租用与政企交付直接现金成本占比。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_tokens_trillion_per_100mw",
+      "kind": "driver",
+      "label": "100MW 集群年化有效推理吞吐 (万亿 Token)",
+      "layer": "S6",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2250.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "100MW 液冷集群约 8 万张加速卡，按 MoE FP8 吞吐与 45% 利用率年产 ~2,250 万亿 Token，反算百万 Token 推理成本约 2.19 元。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_gpu_useful_life_years",
+      "kind": "driver",
+      "label": "AI 服务器与 GPU 集群会计折旧年限 (年)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 6.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "驱动 ai_cloud_servers 池统一 vintage() 折旧及单集群折旧负担（当前主流云厂为 5–6 年）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_dc_building_life_years",
+      "kind": "driver",
+      "label": "智算园区厂房与机电基建折旧年限 (年)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 20.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "驱动 datacenter_buildings 资产池 vintage() 折旧。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_commerce_asset_life_years",
+      "kind": "driver",
+      "label": "电商履约与通用设备折旧年限 (年)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 8.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "驱动 commerce_fulfillment_assets 资产池 vintage() 折旧。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_china_gmv_target_trillion",
+      "kind": "driver",
+      "label": "FY31E 淘天生态年化 GMV 目标 (万亿元)",
+      "layer": "S1",
+      "unit": "currency",
+      "scale": 1000000000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 10.2,
+      "tag": "modeled",
+      "historical_cells": {
+        "FY24A": {
+          "value": 7.55,
+          "unit": "currency",
+          "scale": 1000000000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY25A": {
+          "value": 7.85,
+          "unit": "currency",
+          "scale": 1000000000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        },
+        "FY26A": {
+          "value": 8.15,
+          "unit": "currency",
+          "scale": 1000000000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+          "tag": "industry"
+        }
+      },
+      "mechanism": "淘天国内实物电商与即时零售生态总交易额（表外 GMV，仅通过 Take Rate 转化为表内 CMR）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_china_gmv_ceiling_trillion",
+      "kind": "driver",
+      "label": "淘天国内线上可触达 GMV 天花板 (万亿元)",
+      "layer": "S1",
+      "unit": "currency",
+      "scale": 1000000000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 13.5,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "按中国实物网上零售总盘与份额上限测算的淘天中期 GMV 容量边界。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_china_gmv_floor_trillion",
+      "kind": "driver",
+      "label": "淘天国内线上生态 GMV 底线保护 (万亿元)",
+      "layer": "S1",
+      "unit": "currency",
+      "scale": 1000000000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 5.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "淘天国内生态 GMV 物理保护下限。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_order_gmv_unit_cny",
+      "kind": "driver",
+      "label": "S6 单笔标准电商订单 GMV 基准 (100 元)",
+      "layer": "S6",
+      "unit": "currency",
+      "scale": 1,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 100.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "S6 单点漏斗标准化百元订单 GMV 计价基座。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cmr_take_rate_pct",
+      "kind": "driver",
+      "label": "淘天核心电商综合货币化率 CMR Take Rate (%)",
+      "layer": "S6",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 4.25,
+      "tag": "modeled",
+      "historical_cells": {
+        "FY24A": {
+          "value": 4.08,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "3079.50 / 75500 * 100"
+        },
+        "FY25A": {
+          "value": 4.16,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "3267.69 / 78500 * 100"
+        },
+        "FY26A": {
+          "value": 4.22,
+          "unit": "%",
+          "scale": 1,
+          "currency": null,
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "3438.67 / 81500 * 100"
+        }
+      },
+      "mechanism": "全站推广（Quanzhantui）广告渗透 + 0.6% 基础软件技术服务费对淘天 GMV 的综合变现率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_quick_commerce_growth_pct",
+      "kind": "driver",
+      "label": "中国直营·闪购即时零售与 1688 年增速 (%)",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 9.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "淘宝闪购即时零售、天猫超市直营与 1688 批发的合计年度复合增长率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_quick_commerce_subsidy_pct",
+      "kind": "driver",
+      "label": "闪购补贴与 88VIP 营销投入强度 (占 CMR %)",
+      "layer": "S6",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 22.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "刻画 FY26 即时零售大战峰值后补贴率逐步向常态 22% 收敛的利润释放弹性（H1 FY27 电商 EBITA 已同比 +53%）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_aidc_target_revenue",
+      "kind": "driver",
+      "label": "FY31E 阿里国际数字商业 (AIDC) 营收目标 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 2450.0,
+      "tag": "modeled",
+      "historical_cells": {
+        "FY24A": {
+          "value": 1025.98,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 1323.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": 1441.7,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "mechanism": "AliExpress Choice、Trendyol、Lazada 与 Alibaba.com B2B 跨境营收爬坡目标。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_aidc_ceiling_revenue",
+      "kind": "driver",
+      "label": "AIDC 跨境出海中期营收容量天花板 (亿元)",
+      "layer": "S1",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "default_value": 3600.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "受欧美关税合规与海外本地履约能力约束的中期跨境容量上限。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_aidc_cash_opex_ratio_pct",
+      "kind": "driver",
+      "label": "AIDC 现金营业总成本及费用率 (%)",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 94.5,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "FY26A AIDC 经调整 EBITA 率已收窄至 -1.4%，预测期随 Choice 履约效率提升转正至 +5.5% 现金利润率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_others_growth_pct",
+      "kind": "driver",
+      "label": "其他生态（菜鸟/盒马/高德/大文娱）年增速 (%)",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 4.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "剥离高鑫零售与银泰百货后的保留生态稳健增速。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_others_cash_opex_ratio_pct",
+      "kind": "driver",
+      "label": "其他生态现金成本与费用合计比率（含通义 AI 实验室投入 %）",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 111.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "反映 H1 FY27 通义 AI 实验室与应用大幅研发投入（半年亏损 243.6 亿）与菜鸟/高德减亏并行。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_sbc_pct",
+      "kind": "driver",
+      "label": "集团非现金股权激励 SBC 占营收比例 (%)",
+      "layer": "S4",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 1.1,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "FY26A 权益结算 SBC 为 111.80 亿元（占收 1.09%），按 1.1% 预测且 DCF UFCF 不加回。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_dso_days",
+      "kind": "driver",
+      "label": "应收账款周转天数 (DSO)",
+      "layer": "VALUATION",
+      "unit": "day",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 21.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "锚定 FY26A 末应收账款估计余额约 580 亿元对应 ~21 天。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_dio_days",
+      "kind": "driver",
+      "label": "存货周转天数 (DIO)",
+      "layer": "VALUATION",
+      "unit": "day",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 14.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "主要对应天猫超市与盒马直营生鲜库存约 240 亿元。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_dpo_days",
+      "kind": "driver",
+      "label": "应付账款周转天数 (DPO)",
+      "layer": "VALUATION",
+      "unit": "day",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 86.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "对应商超直营与云供应链应付账款 ~1,450 亿元。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_effective_tax_rate_pct",
+      "kind": "driver",
+      "label": "集团有效所得税率 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 22.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "锚定 FY24–FY26 审计综合税率 22.2%–23.2%（含高新企业优惠与跨境股息预提税）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cash_yield_rate_pct",
+      "kind": "driver",
+      "label": "现金与短期理财年化收益率 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.8,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "在手人民币及美元存款/定存综合年化利息收益。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_debt_interest_rate_pct",
+      "kind": "driver",
+      "label": "计息债务综合资金成本 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 3.8,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "FY26A 利息支出 97.93 亿 / 期末有息债 2,600 亿 ≈ 3.77%（低息可转债摊薄整体融资成本）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_penalty_overdraft_rate_pct",
+      "kind": "driver",
+      "label": "极端压测透支惩罚利率 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 8.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "极端现金流为负且耗尽在手现金时的保护性惩罚利率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_anchor_ppe_cloud_servers",
+      "kind": "driver",
+      "label": "锚点期末 AI 与云服务器设备净值 (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "default_value": 1568.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "按 20-F Note R101 计算机设备原值 2,387.60 亿占比拆分 2026-03-31 PP&E 总净值 2,826.99 亿元。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_anchor_ppe_dc_buildings",
+      "kind": "driver",
+      "label": "锚点期末智算机房与园区建筑净值 (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "default_value": 924.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "按 20-F Note R101 房屋建筑及在建工程占比拆分 2026-03-31 PP&E 总净值。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_anchor_ppe_commerce_assets",
+      "kind": "driver",
+      "label": "锚点期末电商履约与通用设备净值 (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "stock",
+      "default_value": 334.99,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "精确残差 2,826.99 - 1,568.00 - 924.00 = 334.99 亿元，保证三池期初净值之和精确等于审计 PP&E 净值。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_anchor_rem_factor_servers",
+      "kind": "driver",
+      "label": "存量服务器池剩余折旧年限系数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 0.65,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "FY25–FY26 大规模新购 GPU 服务器较新，存量池加权剩余折旧年限约为名义年限的 65%。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_anchor_rem_factor_buildings",
+      "kind": "driver",
+      "label": "存量机房园区剩余折旧年限系数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 0.72,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "存量智算园区建筑加权剩余年限系数 0.72。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_anchor_rem_factor_commerce",
+      "kind": "driver",
+      "label": "存量电商履约设备剩余折旧年限系数",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 0.55,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "存量电商与办公设备加权剩余年限系数 0.55。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_wacc_pct",
+      "kind": "driver",
+      "label": "集团基准加权平均资本成本 WACC (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 11.25,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "港股中概核心平台折现基准 11.25%，各分部按风险特征叠加 bps 利差。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_terminal_growth_pct",
+      "kind": "driver",
+      "label": "永续稳态增长率 g (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.5,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "长期名义 GDP 与云渗透稳态永续增速，硬性低于 WACC。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_fade_years",
+      "kind": "driver",
+      "label": "SOTP 显性衰减过渡年数",
+      "layer": "VALUATION",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 8,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "FY31E 之后向稳态 ROIC 与利润率平滑收敛的年数。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_fx_cny_to_hkd",
+      "kind": "driver",
+      "label": "人民币兑港元汇率 (CNY→HKD)",
+      "layer": "VALUATION",
+      "unit": "HKD/CNY",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 1.168,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "将 CNY 计价每股公允价值经 AST fx() 函数折算为 09988.HK 港币交易口径（2026-12 现汇约 1.168）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_ecom_steady_margin_pct",
+      "kind": "driver",
+      "label": "淘天中国电商稳态 EBIT 利润率 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 21.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "高毛利 CMR 与低毛利直营/闪购混合后的长期稳态息税前利润率（FY26A 经调整 EBITA 率 19.4%）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_ecom_steady_capex_pct",
+      "kind": "driver",
+      "label": "淘天中国电商稳态 CapEx / 营收 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.2,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "轻资产撮合平台叠加密集闪购履约后的稳态资本开支率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cloud_steady_margin_pct",
+      "kind": "driver",
+      "label": "阿里云智能与 AI 稳态 EBIT 利润率 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 17.5,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "对标公有云与 MaaS 软件化后的稳态利润率（H1 FY27 Q2 EBITA 率 14.5%）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_cloud_steady_capex_pct",
+      "kind": "driver",
+      "label": "阿里云智能稳态 CapEx / 营收 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 18.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "3,800 亿基建潮回落后的常态 GPU 迭代资本开支率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_aidc_steady_margin_pct",
+      "kind": "driver",
+      "label": "AIDC 国际商业稳态 EBIT 利润率 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 4.5,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "跨境零售与 B2B 平台成熟期稳态利润率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_aidc_steady_capex_pct",
+      "kind": "driver",
+      "label": "AIDC 国际商业稳态 CapEx / 营收 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.2,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "跨境平台轻资产运营稳态 CapEx 占比。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_others_steady_margin_pct",
+      "kind": "driver",
+      "label": "其他生态稳态 EBIT 利润率 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 0.5,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "菜鸟、盒马、高德与通义 C 端成熟后整体趋近盈亏平衡。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_others_steady_capex_pct",
+      "kind": "driver",
+      "label": "其他生态稳态 CapEx / 营收 (%)",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "flow",
+      "default_value": 2.5,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "物流分拨与消费硬件稳态维护 CapEx。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_prob_ai_supercycle",
+      "kind": "driver",
+      "label": "【联合情景 P1】阿里云 AI 推理爆发与通义 MaaS 提速概率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 45.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "联合情景战略因子 1 非基线分支概率（基线稳步扩张概率自动补齐为 100% - p）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_prob_ecom_price_war",
+      "kind": "driver",
+      "label": "【联合情景 P2】国内电商与闪购价格战延长左尾风险概率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 35.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "联合情景战略因子 2 非基线左尾分支概率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "d_prob_capex_overbuild",
+      "kind": "driver",
+      "label": "【联合情景 P3】AI 算力价格战致 GPU 折旧缩短风险概率",
+      "layer": "VALUATION",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "default_value": 30.0,
+      "tag": "modeled",
+      "historical_cells": {},
+      "mechanism": "联合情景战略因子 3 非基线左尾分支概率。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "c_cloud_active_mw",
+      "kind": "constraint",
+      "label": "阿里云受约束活跃智算并网容量 (MW)",
+      "layer": "S5",
+      "unit": "1",
+      "scale": 1,
+      "currency": null,
+      "measure_kind": "stock",
+      "target_expr": "cloud_desired_mw",
+      "min_expr": "d_cloud_min_mw",
+      "max_expr": "d_cloud_power_ceiling_mw",
+      "mechanism": "当智算扩张目标或反馈飞轮推高需求超过东数西算绿电并网天花板（5,200 MW）时，点亮物理上限约束徽标。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "c_china_ecom_gmv",
+      "kind": "constraint",
+      "label": "淘天受约束年度生态 GMV (万亿元)",
+      "layer": "S1",
+      "unit": "currency",
+      "scale": 1000000000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "target_expr": "china_desired_gmv_trillion",
+      "min_expr": "d_china_gmv_floor_trillion",
+      "max_expr": "d_china_gmv_ceiling_trillion",
+      "mechanism": "受中国线上实物零售总盘与份额边界约束（13.5 万亿元上限）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    }
+  ],
+  "qualitative_nodes": [
+    {
+      "id": "q_ai_chip_supply_geopolitics",
+      "kind": "qualitative",
+      "label": "先进算力芯片出口管制与平头哥国产替代进度风险",
+      "layer": "S2",
+      "depends_on": [
+        "d_gpu_capex_per_mw",
+        "d_cloud_target_mw"
+      ],
+      "affects": [
+        "rev_cloud_intelligence",
+        "capex_cloud_servers"
+      ],
+      "mechanism": "若海外高端 GPU 供应进一步收紧而自研/国产算力生态适配滞后，阿里云智算集群扩建节奏与单位推理性价比将受阻。",
+      "open_question": "平头哥自研算力芯片与国产加速器能否在 2027–2028 年无缝承接 50% 以上通义千问推理负载？",
+      "source_ids": [
+        "SRC-BABA-SEC-20F-FY26",
+        "SRC-BABA-SEC-6K-H1FY27"
+      ]
+    },
+    {
+      "id": "q_quick_commerce_competition",
+      "kind": "qualitative",
+      "label": "国内即时零售与直播电商竞争反复拖累利润风险",
+      "layer": "S4",
+      "depends_on": [
+        "d_cmr_take_rate_pct",
+        "d_quick_commerce_subsidy_pct"
+      ],
+      "affects": [
+        "rev_china_ecommerce",
+        "china_ecom_cash_sga"
+      ],
+      "mechanism": "FY26 销售费用因淘宝闪购与饿了么投入激增至 2,450 亿元；若美团、京东与抖音再度加码补贴，淘天利润修复可能慢于预期。",
+      "open_question": "H1 FY27 淘宝闪购客单价与单均亏损收窄趋势能否在 2027 年双十一旺季保持不反弹？",
+      "source_ids": [
+        "SRC-BABA-SEC-20F-FY26",
+        "SRC-BABA-SEC-6K-H1FY27"
+      ]
+    },
+    {
+      "id": "q_ant_equity_and_governance",
+      "kind": "qualitative",
+      "label": "蚂蚁集团股权与庞大非并表投资组合公允价值波动",
+      "layer": "VALUATION",
+      "depends_on": [
+        "d_wacc_pct",
+        "d_fx_cny_to_hkd"
+      ],
+      "affects": [
+        "consolidated_revenue"
+      ],
+      "mechanism": "截至 2026-03-31 非流动权益证券及权益法投资账面合计 6,567.45 亿元，股权桥已按 60% 保守折价（40% 控股折价，3,940.47 亿）计入，但二级市场波动仍显著影响 GAAP 净利。",
+      "open_question": "管理层处置非核心股权并持续回馈股东（回购+分红）的节奏能否跑赢 3,800 亿 AI 资本开支的现金消耗？",
+      "source_ids": [
+        "SRC-BABA-SEC-20F-FY26"
+      ]
+    }
+  ],
+  "valves": [
+    {
+      "id": "v_cloud_target_mw",
+      "target_driver_id": "d_cloud_target_mw",
+      "label": "FY31E 阿里云智算并网容量 (MW)",
+      "group_id": "cloud_ai",
+      "group_label": "① 阿里云智算与通义 AI 引擎",
+      "unit": "MW",
+      "scale": 1,
+      "currency": null,
+      "min": 950.0,
+      "max": 7200.0,
+      "default_value": 3600.0,
+      "step": 100.0,
+      "fine_step": 25.0,
+      "semantics": {
+        "kind": "ramp_target",
+        "target_period_id": "FY31E",
+        "ramp_shape": "s_curve",
+        "start_anchor_value": 1380.0
+      },
+      "piecewise_domain": {
+        "hist_min": 980.0,
+        "hist_max": 3800.0,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 2400.0,
+        "high": 5000.0,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 950.0,
+        "base_anchor": 3600.0,
+        "expansion_multiplier_k": 2.0,
+        "guidance_values": [
+          {
+            "label": "3,800 亿 AI 基建对应中期目标",
+            "value": 3800.0,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 980.0,
+          "FY25A": 1100.0,
+          "FY26A": 1380.0
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S1",
+          "rank": 1
+        },
+        {
+          "layer": "S5",
+          "rank": 1
+        },
+        {
+          "layer": "S4",
+          "rank": 2
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "FY31E 阿里云智算中心活跃供电装机总规模（MW）。",
+        "calibration": "FY26A 约 1,380 MW；3,800 亿 AI 基建计划推动中期扩至 3,600 MW。",
+        "formula": "c_cloud_active_mw = clamp(cloud_desired_mw, d_cloud_min_mw, d_cloud_power_ceiling_mw)",
+        "transmission": "直接拉动阿里云营收、GPU 资本开支与 6 年 vintage() 服务器折旧池。"
+      }
+    },
+    {
+      "id": "v_cloud_rev_per_mw",
+      "target_driver_id": "d_cloud_rev_per_mw",
+      "label": "阿里云单 MW 年化产值 (亿元/MW)",
+      "group_id": "cloud_ai",
+      "group_label": "① 阿里云智算与通义 AI 引擎",
+      "unit": "亿元/MW",
+      "scale": 1,
+      "currency": "CNY",
+      "min": 0.8,
+      "max": 2.8,
+      "default_value": 1.38,
+      "step": 0.05,
+      "fine_step": 0.01,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 1.07,
+        "hist_max": 1.65,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 1.1,
+        "high": 1.75,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0.8,
+        "base_anchor": 1.38,
+        "expansion_multiplier_k": 2.0,
+        "guidance_values": [
+          {
+            "label": "H1 FY27 AI 云提速隐含单 MW 产值",
+            "value": 1.55,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 1.09,
+          "FY25A": 1.07,
+          "FY26A": 1.15
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S6",
+          "rank": 1
+        },
+        {
+          "layer": "S2",
+          "rank": 1
+        },
+        {
+          "layer": "S3",
+          "rank": 1
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "每兆瓦活跃智算机房年化贡献的公有云与 AI 推理收入。",
+        "calibration": "FY26A 约 1.15 亿元/MW；随高密 GPU 与通义 MaaS 占比抬升至 1.38 亿元/MW。",
+        "formula": "rev_cloud_intelligence = c_cloud_active_mw * d_cloud_rev_per_mw * uplift",
+        "transmission": "同时提升 S6 百兆瓦集群毛利、缩减回本周期并放大阿里云 SOTP 估值。"
+      }
+    },
+    {
+      "id": "v_gpu_capex_per_mw",
+      "target_driver_id": "d_gpu_capex_per_mw",
+      "label": "单 MW 智算集群投资额 (亿元/MW)",
+      "group_id": "cloud_ai",
+      "group_label": "① 阿里云智算与通义 AI 引擎",
+      "unit": "亿元/MW",
+      "scale": 1,
+      "currency": "CNY",
+      "min": 0.55,
+      "max": 1.9,
+      "default_value": 0.92,
+      "step": 0.05,
+      "fine_step": 0.01,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 0.75,
+        "hist_max": 1.12,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 0.72,
+        "high": 1.25,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 0.55,
+        "base_anchor": 0.92,
+        "expansion_multiplier_k": 2.0,
+        "guidance_values": [
+          {
+            "label": "液冷智算单 MW 建设基准",
+            "value": 0.95,
+            "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 0.75,
+          "FY25A": 0.88,
+          "FY26A": 0.92
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S6",
+          "rank": 2
+        },
+        {
+          "layer": "S5",
+          "rank": 2
+        },
+        {
+          "layer": "S2",
+          "rank": 2
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "新建 1 MW 液冷 GPU 集群含芯片、光模块与机房土建的单位 CapEx。",
+        "calibration": "对应百兆瓦智算中心约 92 亿元，契合 3,800 亿三年规划。",
+        "formula": "cluster_100mw_capex = 100 * d_gpu_capex_per_mw",
+        "transmission": "抬高单集群初始投入、推升年度 CapEx 与未来 6 年折旧负担。"
+      }
+    },
+    {
+      "id": "v_gpu_useful_life_years",
+      "target_driver_id": "d_gpu_useful_life_years",
+      "label": "AI 服务器折旧年限 (年)",
+      "group_id": "cloud_ai",
+      "group_label": "① 阿里云智算与通义 AI 引擎",
+      "unit": "年",
+      "scale": 1,
+      "currency": null,
+      "min": 4.0,
+      "max": 10.0,
+      "default_value": 6.0,
+      "step": 0.5,
+      "fine_step": 0.25,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 5.0,
+        "hist_max": 6.0,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 4.5,
+        "high": 7.0,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 4.0,
+        "base_anchor": 6.0,
+        "expansion_multiplier_k": 1.5,
+        "physical_cap_reason": "半导体服务器物理与能效迭代生命周期物理上限不超过 10 年",
+        "guidance_values": [
+          {
+            "label": "云厂商主流服务器折旧年限",
+            "value": 6.0,
+            "source_id": "SRC-BABA-SEC-20F-FY26",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY25A": 5.0,
+          "FY26A": 6.0
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S5",
+          "rank": 3
+        },
+        {
+          "layer": "S6",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "阿里云服务器与 GPU 算力硬件资产池的会计直线折旧年限。",
+        "calibration": "基准 6 年；若 AI 芯片代际淘汰加速缩短至 4.5 年，短期 EBIT 承压但税盾增厚。",
+        "formula": "vintage_da_cloud_servers = vintage(capex_cloud_servers, d_gpu_useful_life_years, 12, ...)",
+        "transmission": "直接耦合 S5 折旧队列、阿里云 EBIT 与三表净利润。"
+      }
+    },
+    {
+      "id": "v_qwen_agent_inflection_year",
+      "target_driver_id": "d_qwen_agent_inflection_year",
+      "label": "通义 Agent 商业化放量年份",
+      "group_id": "cloud_ai",
+      "group_label": "① 阿里云智算与通义 AI 引擎",
+      "unit": "年",
+      "scale": 1,
+      "currency": null,
+      "min": 2027,
+      "max": 2031,
+      "default_value": 2028,
+      "step": 1,
+      "fine_step": 1,
+      "semantics": {
+        "kind": "event_timing"
+      },
+      "piecewise_domain": {
+        "hist_min": 2027,
+        "hist_max": 2029,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 2027,
+        "high": 2030,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 2027,
+        "base_anchor": 2028,
+        "expansion_multiplier_k": 1.5,
+        "physical_cap_reason": "预测窗口里程碑年份边界 [2027, 2031]",
+        "guidance_values": [
+          {
+            "label": "企业 Agent 规模化商业拐点预期",
+            "value": 2028,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "S5",
+          "rank": 4
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "通义千问 MaaS 与 QwenWork 企业级 Agent 触发规模商业化增厚的里程碑年份。",
+        "calibration": "基准 2028 年；H1 FY27 AI 产品收入已连续 13 个季度三位数增长。",
+        "formula": "where(period_year >= d_qwen_agent_inflection_year, 1 + d_qwen_maas_uplift_pct, 1)",
+        "transmission": "提前至 2027 年显著前置阿里云现金流与 SOTP 现值。"
+      }
+    },
+    {
+      "id": "v_china_gmv_target_trillion",
+      "target_driver_id": "d_china_gmv_target_trillion",
+      "label": "FY31E 淘天生态 GMV (万亿元)",
+      "group_id": "china_ecom",
+      "group_label": "② 淘天电商与跨境 AIDC",
+      "unit": "万亿元",
+      "scale": 1,
+      "currency": null,
+      "min": 6.5,
+      "max": 16.5,
+      "default_value": 10.2,
+      "step": 0.2,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "ramp_target",
+        "target_period_id": "FY31E",
+        "ramp_shape": "linear",
+        "start_anchor_value": 8.15
+      },
+      "piecewise_domain": {
+        "hist_min": 7.55,
+        "hist_max": 10.5,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 8.6,
+        "high": 12.0,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 6.5,
+        "base_anchor": 10.2,
+        "expansion_multiplier_k": 1.6,
+        "guidance_values": [
+          {
+            "label": "中期国内电商稳步增长 GMV 锚点",
+            "value": 10.5,
+            "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 7.55,
+          "FY25A": 7.85,
+          "FY26A": 8.15
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S1",
+          "rank": 2
+        },
+        {
+          "layer": "S4",
+          "rank": 1
+        },
+        {
+          "layer": "S3",
+          "rank": 2
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "FY31E 淘天中国商业生态年度总成交额（表外 GMV）。",
+        "calibration": "由 FY26A ~8.15 万亿元按 ~4.6% 复合增速稳步增长至 10.20 万亿元。",
+        "formula": "china_cmr_revenue = c_china_ecom_gmv * 10000 * d_cmr_take_rate_pct",
+        "transmission": "决定淘天核心 CMR 广告与软件技术服务费现金牛底座。"
+      }
+    },
+    {
+      "id": "v_cmr_take_rate_pct",
+      "target_driver_id": "d_cmr_take_rate_pct",
+      "label": "淘天 CMR 综合货币化率 (%)",
+      "group_id": "china_ecom",
+      "group_label": "② 淘天电商与跨境 AIDC",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 2.8,
+      "max": 8.5,
+      "default_value": 4.25,
+      "step": 0.05,
+      "fine_step": 0.01,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 4.08,
+        "hist_max": 4.55,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 3.7,
+        "high": 4.8,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 2.8,
+        "base_anchor": 4.25,
+        "expansion_multiplier_k": 2.0,
+        "guidance_values": [
+          {
+            "label": "全站推广渗透稳态 Take Rate 预期",
+            "value": 4.4,
+            "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 4.08,
+          "FY25A": 4.16,
+          "FY26A": 4.22
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S4",
+          "rank": 3
+        },
+        {
+          "layer": "S6",
+          "rank": 4
+        },
+        {
+          "layer": "S3",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "淘天客户管理收入（广告 + 0.6% 软件技术服务费）占生态 GMV 的比例。",
+        "calibration": "FY26A 约 4.22%，全站推广渗透推动基准稳守 4.25%。",
+        "formula": "china_cmr_revenue = c_china_ecom_gmv * 10000 * d_cmr_take_rate_pct",
+        "transmission": "每变动 10 bps 对应约 85–100 亿元高毛利 CMR 与集团 EBIT。"
+      }
+    },
+    {
+      "id": "v_quick_commerce_subsidy_pct",
+      "target_driver_id": "d_quick_commerce_subsidy_pct",
+      "label": "闪购与 88VIP 营销补贴率 (%)",
+      "group_id": "china_ecom",
+      "group_label": "② 淘天电商与跨境 AIDC",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 10.0,
+      "max": 55.0,
+      "default_value": 22.0,
+      "step": 1.0,
+      "fine_step": 0.25,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 16.0,
+        "hist_max": 28.0,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 16.0,
+        "high": 32.0,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 10.0,
+        "base_anchor": 22.0,
+        "expansion_multiplier_k": 2.0,
+        "guidance_values": [
+          {
+            "label": "闪购单均减亏后的常态补贴率",
+            "value": 22.0,
+            "source_id": "SRC-BABA-SEC-6K-H1FY27",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 16.0,
+          "FY25A": 20.0,
+          "FY26A": 27.0
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S4",
+          "rank": 4
+        },
+        {
+          "layer": "S6",
+          "rank": 5
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "淘宝闪购即时零售补贴与 88VIP 权益投入相对 CMR 的比例。",
+        "calibration": "FY26 激战期一度冲高至 27%+，H1 FY27 单均亏损大幅收窄，基准按 22% 回归。",
+        "formula": "china_ecom_cash_sga = rev_china_ecommerce * 0.12 + china_cmr_revenue * d_quick_commerce_subsidy_pct * 0.85",
+        "transmission": "补贴率每回落 5 pct 释放约 160 亿元以上税前经营现金流。"
+      }
+    },
+    {
+      "id": "v_aidc_target_revenue",
+      "target_driver_id": "d_aidc_target_revenue",
+      "label": "FY31E 国际商业 AIDC 营收 (亿元)",
+      "group_id": "china_ecom",
+      "group_label": "② 淘天电商与跨境 AIDC",
+      "unit": "亿元",
+      "scale": 1,
+      "currency": "CNY",
+      "min": 1000.0,
+      "max": 4200.0,
+      "default_value": 2450.0,
+      "step": 50.0,
+      "fine_step": 10.0,
+      "semantics": {
+        "kind": "ramp_target",
+        "target_period_id": "FY31E",
+        "ramp_shape": "linear",
+        "start_anchor_value": 1441.7
+      },
+      "piecewise_domain": {
+        "hist_min": 1025.98,
+        "hist_max": 2600.0,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 1800.0,
+        "high": 3200.0,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 1000.0,
+        "base_anchor": 2450.0,
+        "expansion_multiplier_k": 1.6,
+        "guidance_values": [
+          {
+            "label": "跨境出海五年稳步爬坡目标",
+            "value": 2600.0,
+            "source_id": "SRC-BABA-INDUSTRY-PEERS-2026",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 1025.98,
+          "FY25A": 1323.0,
+          "FY26A": 1441.7
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "S1",
+          "rank": 3
+        },
+        {
+          "layer": "S4",
+          "rank": 5
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "FY31E 阿里国际数字商业集团（AliExpress / Trendyol / Lazada / B2B）年收入目标。",
+        "calibration": "FY26A 为 1,441.70 亿元，对应 ~11.2% 五年复合增速。",
+        "formula": "rev_aidc = ramp(1441.70 -> d_aidc_target_revenue)",
+        "transmission": "驱动海外电商规模杠杆与跨境分部 SOTP 贡献。"
+      }
+    },
+    {
+      "id": "v_wacc_pct",
+      "target_driver_id": "d_wacc_pct",
+      "label": "折现率 WACC (%)",
+      "group_id": "valuation_fx",
+      "group_label": "③ 汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 8.0,
+      "max": 16.0,
+      "default_value": 11.25,
+      "step": 0.25,
+      "fine_step": 0.05,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 9.5,
+        "hist_max": 12.5,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 9.5,
+        "high": 12.75,
+        "basis": "preset_span"
+      },
+      "anchors": {
+        "logical_floor": 8.0,
+        "base_anchor": 11.25,
+        "expansion_multiplier_k": 1.5,
+        "physical_cap_reason": "资本市场加权平均资本成本 WACC 合理上限 16.0%",
+        "guidance_values": [
+          {
+            "label": "港股核心互联网折现基准",
+            "value": 11.25,
+            "source_id": "SRC-BABA-MODEL-CALIBRATION",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY25A": 10.5,
+          "FY26A": 11.25
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 1
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "集团整体自由现金流折现基准率（淘天 -30bps，AIDC +120bps）。",
+        "calibration": "中概港股核心互联网资产常用 9.5%–11.5% 折现区间。",
+        "formula": "EV_sotp = sum(PV(UFCF_seg, WACC + delta_bps))",
+        "transmission": "WACC 每下降 50 bps 约提升每股公允价值 HK$6–8。"
+      }
+    },
+    {
+      "id": "v_fx_cny_to_hkd",
+      "target_driver_id": "d_fx_cny_to_hkd",
+      "label": "人民币兑港元汇率 (CNY→HKD)",
+      "group_id": "valuation_fx",
+      "group_label": "③ 汇率桥·SOTP 与联合情景概率",
+      "unit": "HKD/CNY",
+      "scale": 1,
+      "currency": null,
+      "min": 0.95,
+      "max": 1.35,
+      "default_value": 1.168,
+      "step": 0.005,
+      "fine_step": 0.001,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 1.07,
+        "hist_max": 1.2,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 1.08,
+        "high": 1.24,
+        "basis": "historical_band"
+      },
+      "anchors": {
+        "logical_floor": 0.95,
+        "base_anchor": 1.168,
+        "expansion_multiplier_k": 1.5,
+        "physical_cap_reason": "人民币/港元联系汇率宏观合理波动上限 1.35",
+        "guidance_values": [
+          {
+            "label": "2026-12 CNY/HKD 现汇基准",
+            "value": 1.168,
+            "source_id": "SRC-BABA-HKEX-QUOTE-202612",
+            "horizon_year": 2031
+          }
+        ],
+        "historical_values": {
+          "FY24A": 1.08,
+          "FY25A": 1.07,
+          "FY26A": 1.13
+        }
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 2
+        }
+      ],
+      "source_id": "SRC-BABA-HKEX-QUOTE-202612",
+      "doc": {
+        "meaning": "将人民币每股公允价值实时折算为港股 09988.HK 港币标价。",
+        "calibration": "2026 年 12 月现汇约 1.168 HKD/CNY。",
+        "formula": "fx(fair_value_per_share_reporting, d_fx_cny_to_hkd, \"HKD\")",
+        "transmission": "线性换算 09988.HK 港币目标价与潜在涨跌幅。"
+      }
+    },
+    {
+      "id": "v_prob_ai_supercycle",
+      "target_driver_id": "d_prob_ai_supercycle",
+      "label": "【情景概率】阿里云 AI 推理爆发 (%)",
+      "group_id": "valuation_fx",
+      "group_label": "③ 汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0.0,
+      "max": 100.0,
+      "default_value": 45.0,
+      "step": 5.0,
+      "fine_step": 1.0,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 25.0,
+        "hist_max": 65.0,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 25.0,
+        "high": 65.0,
+        "basis": "p10_p90"
+      },
+      "anchors": {
+        "logical_floor": 0.0,
+        "base_anchor": 45.0,
+        "expansion_multiplier_k": 2.0,
+        "physical_cap_reason": "概率公理边界 [0%, 100%]",
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 3
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "阿里云 AI 算力扩至 4,800 MW 且单 MW 产值跃升至 1.62 亿元的右侧情景概率。",
+        "calibration": "结合 H1 FY27 AI 云 +49% 增速赋予 45% 先验概率。",
+        "formula": "P(base) = 100% - P(ai_supercycle)",
+        "transmission": "通过 8 态联合情景树直接拉动期望公允价值 E[V]。"
+      }
+    },
+    {
+      "id": "v_prob_ecom_price_war",
+      "target_driver_id": "d_prob_ecom_price_war",
+      "label": "【情景概率】电商闪购价格战延长 (%)",
+      "group_id": "valuation_fx",
+      "group_label": "③ 汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0.0,
+      "max": 100.0,
+      "default_value": 35.0,
+      "step": 5.0,
+      "fine_step": 1.0,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 20.0,
+        "hist_max": 55.0,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 20.0,
+        "high": 55.0,
+        "basis": "p10_p90"
+      },
+      "anchors": {
+        "logical_floor": 0.0,
+        "base_anchor": 35.0,
+        "expansion_multiplier_k": 2.0,
+        "physical_cap_reason": "概率公理边界 [0%, 100%]",
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 4
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "国内电商 Take Rate 回落至 3.80% 且闪购补贴率维持 30% 的左尾概率。",
+        "calibration": "综合拼多多/抖音/美团多线竞争赋予 35% 风险权重。",
+        "formula": "P(base) = 100% - P(ecom_price_war)",
+        "transmission": "压低联合情景左尾分布并凸显安全边际。"
+      }
+    },
+    {
+      "id": "v_prob_capex_overbuild",
+      "target_driver_id": "d_prob_capex_overbuild",
+      "label": "【情景概率】AI 算力折旧缩短风险 (%)",
+      "group_id": "valuation_fx",
+      "group_label": "③ 汇率桥·SOTP 与联合情景概率",
+      "unit": "%",
+      "scale": 1,
+      "currency": null,
+      "min": 0.0,
+      "max": 100.0,
+      "default_value": 30.0,
+      "step": 5.0,
+      "fine_step": 1.0,
+      "semantics": {
+        "kind": "run_rate_level",
+        "apply_to_stub_remainder": false,
+        "annual_drift_pct": 0.0
+      },
+      "piecewise_domain": {
+        "hist_min": 15.0,
+        "hist_max": 50.0,
+        "center_track_ratio": 0.6
+      },
+      "reasonable_band": {
+        "low": 15.0,
+        "high": 50.0,
+        "basis": "p10_p90"
+      },
+      "anchors": {
+        "logical_floor": 0.0,
+        "base_anchor": 30.0,
+        "expansion_multiplier_k": 2.0,
+        "physical_cap_reason": "概率公理边界 [0%, 100%]",
+        "guidance_values": [],
+        "historical_values": {}
+      },
+      "top_pins": [
+        {
+          "layer": "VALUATION",
+          "rank": 5
+        }
+      ],
+      "source_id": "SRC-BABA-MODEL-CALIBRATION",
+      "doc": {
+        "meaning": "GPU 经济寿命缩短至 4.5 年且单 MW 投资升至 1.12 亿元的左尾概率。",
+        "calibration": "刻画 3,800 亿 AI 资本开支回报不及预期的下行敞口。",
+        "formula": "P(base) = 100% - P(capex_overbuild)",
+        "transmission": "与 AI 推理爆发因子产生交互耦合，测算 E[V] 稳健性。"
+      }
+    }
+  ]
+}

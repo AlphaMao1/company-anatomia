@@ -25,9 +25,22 @@ import { CellStateBadge } from '../components/common/EvidenceBadge.js';
 import { CausalDagExplorerView } from '../components/common/CausalDagModal.js';
 import { BridgeWaterfallSvg } from './S4CompanyLedgerStage.js';
 
+function formatJointWaterfallFactorLabel(raw: string): string {
+  const cleaned = raw
+    .replace(/[“”"「」『』]/g, '')
+    .replace(
+      /^[0-9,]+(?:\.[0-9]+)?\s*(?:万亿|千亿|百亿|亿|万|\$[BM])?\s*(?=[\u4e00-\u9fffA-Za-z])/u,
+      '',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || raw.trim();
+}
+
 export const ValuationHubStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
+  const lang = useWorkbenchStore((s) => s.lang);
   const valuationSubTab = useWorkbenchStore((s) => s.valuationSubTab);
   const fadeExpanded = useWorkbenchStore((s) => s.fadeExpanded);
   const tablePeriodOverrides = useWorkbenchStore((s) => s.tablePeriodOverrides);
@@ -58,7 +71,8 @@ export const ValuationHubStage: React.FC = () => {
   const repCurr = meta.reporting_currency;
   const tradeCurr = meta.trading_currency;
   const tradeSym = currencySymbol(tradeCurr);
-  const repUnit = scaleUnitLabel(scale, repCurr);
+  const repUnit = scaleUnitLabel(scale, repCurr, lang);
+  const isEn = lang === 'en';
 
   const expectedUpsidePct =
     sotp.spotPriceTrading > 0
@@ -72,12 +86,20 @@ export const ValuationHubStage: React.FC = () => {
         label: b.label,
         formula:
           b.kind === 'baseline_sotp'
-            ? '分部 SOTP DCF 基线每股价值'
+            ? isEn
+              ? 'Segment SOTP DCF Baseline Fair Value / Share'
+              : '分部 SOTP DCF 基线每股价值'
             : b.kind === 'coupling_interaction'
-              ? 'E[V] − V(base) − Σ P_i·ΔV_i (多因子非线性物理耦合余项)'
+              ? isEn
+                ? 'E[V] − V(base) − Σ P_i·ΔV_i (Multi-Factor Non-Linear Coupling Residual)'
+                : 'E[V] − V(base) − Σ P_i·ΔV_i (多因子非线性物理耦合余项)'
               : b.kind === 'expected_total'
-                ? 'Σ_{s ∈ 笛卡尔积状态} P(s) × V(s)'
-                : 'Σ_{j != base} p_{i,j} × (V(单因子突破/左尾) − V(基准))',
+                ? isEn
+                  ? 'Σ_{s ∈ Cartesian States} P(s) × V(s)'
+                  : 'Σ_{s ∈ 笛卡尔积状态} P(s) × V(s)'
+                : isEn
+                  ? 'Σ_{j != base} p_{i,j} × (V(Factor Outcome) − V(Base))'
+                  : 'Σ_{j != base} p_{i,j} × (V(单因子突破/左尾) − V(基准))',
         formattedValue: `${tradeSym}${formatFiniteNumber(b.valuePerShare, 2, {
           signed: b.kind !== 'baseline_sotp' && b.kind !== 'expected_total',
         })}`,
@@ -94,7 +116,7 @@ export const ValuationHubStage: React.FC = () => {
               ? 'val_fair_value_per_share'
               : undefined,
       })),
-    [joint.waterfallBars, tradeSym, meta.sources],
+    [joint.waterfallBars, tradeSym, meta.sources, isEn],
   );
 
   return (
@@ -120,7 +142,7 @@ export const ValuationHubStage: React.FC = () => {
         >
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', fontWeight: 600 }}>
-              分部 SOTP 基线每股价值
+              {isEn ? 'Baseline SOTP Fair Value / Share' : '分部 SOTP 基线每股价值'}
             </div>
             <div
               className="tabular-nums-mono"
@@ -131,13 +153,16 @@ export const ValuationHubStage: React.FC = () => {
               {formatFiniteNumber(sotp.fairValuePerShareTrading, 2)}
             </div>
             <div className="tabular-nums-mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-              较现价 {formatFiniteNumber(sotp.upsideVsSpotPct, 1, { signed: true, suffix: '%' })}
+              {isEn ? 'vs Spot ' : '较现价 '}
+              {formatFiniteNumber(sotp.upsideVsSpotPct, 1, { signed: true, suffix: '%' })}
             </div>
           </div>
 
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--prussian)', fontWeight: 700 }}>
-              联合情景概率加权期望 E[V] ({joint.totalCartesianStates} 态)
+              {isEn
+                ? `Joint-Scenario Expected E[V] (${joint.totalCartesianStates} States)`
+                : `联合情景概率加权期望 E[V] (${joint.totalCartesianStates} 态)`}
             </div>
             <div
               className="tabular-nums-mono"
@@ -155,42 +180,56 @@ export const ValuationHubStage: React.FC = () => {
                 color: expectedUpsidePct >= 0 ? 'var(--verdigris)' : 'var(--danger)',
               }}
             >
-              较现价 {formatFiniteNumber(expectedUpsidePct, 1, { signed: true, suffix: '%' })} · 耦合项{' '}
+              {isEn ? 'vs Spot ' : '较现价 '}
+              {formatFiniteNumber(expectedUpsidePct, 1, { signed: true, suffix: '%' })} ·{' '}
+              {isEn ? 'Coupling ' : '耦合项 '}
               {formatFiniteNumber(joint.couplingInteractionPerShare, 2, { signed: true })}
             </div>
           </div>
 
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', fontWeight: 600 }}>
-              锚定现价 (as-of {sotp.asOfPriceDate})
+              {isEn
+                ? `Anchor Spot Price (as-of ${sotp.asOfPriceDate})`
+                : `锚定现价 (as-of ${sotp.asOfPriceDate})`}
             </div>
             <div className="tabular-nums-mono" style={{ fontSize: 23, fontWeight: 700 }}>
               {tradeSym}
               {formatFiniteNumber(sotp.spotPriceTrading, 2)}
             </div>
             <div className="tabular-nums-mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-              完全稀释股本 {formatFiniteNumber(sotp.currentDilutedSharesBillions, 4)}B 股
-              {repCurr !== tradeCurr ? ` · 汇率 ${formatFiniteNumber(sotp.fxRateApplied, 4)}` : ''}
+              {isEn ? 'Diluted Shares ' : '完全稀释股本 '}
+              {formatFiniteNumber(sotp.currentDilutedSharesBillions, 4)}B
+              {isEn ? ' sh' : ' 股'}
+              {repCurr !== tradeCurr
+                ? ` · ${isEn ? 'FX ' : '汇率 '}${formatFiniteNumber(sotp.fxRateApplied, 4)}`
+                : ''}
             </div>
           </div>
 
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', fontWeight: 600 }}>
-              EV 三段现值拆分 ({repUnit}) & 终值占比
+              {isEn
+                ? `EV 3-Stage PV Split (${repUnit}) & Terminal Share`
+                : `EV 三段现值拆分 (${repUnit}) & 终值占比`}
             </div>
             <div className="tabular-nums-mono" style={{ fontSize: 14, fontWeight: 700, marginTop: 4 }}>
-              显式 {formatFiniteNumber(sotp.pvExplicitTotal, 1)} + 衰减({sotp.fadeYears}年){' '}
-              {formatFiniteNumber(sotp.pvFadeTotal, 1)} + 终值{' '}
+              {isEn ? 'Explicit ' : '显式 '}
+              {formatFiniteNumber(sotp.pvExplicitTotal, 1)} +{' '}
+              {isEn ? `Fade(${sotp.fadeYears}y) ` : `衰减(${sotp.fadeYears}年) `}
+              {formatFiniteNumber(sotp.pvFadeTotal, 1)} + {isEn ? 'Terminal ' : '终值 '}
               {formatFiniteNumber(sotp.pvTerminalTotal, 1)} ={' '}
               <span style={{ color: 'var(--prussian)' }}>
                 {formatFiniteNumber(sotp.enterpriseValueTotal, 1)}
               </span>
             </div>
             <div className="tabular-nums-mono" style={{ fontSize: 11, color: 'var(--ochre)', fontWeight: 600, marginTop: 2 }}>
-              终值占 EV 比重：
+              {isEn ? 'Terminal Share of EV: ' : '终值占 EV 比重：'}
               {sotp.terminalValueShareOfEv !== null
                 ? `${formatFiniteNumber(sotp.terminalValueShareOfEv * 100, 1)}%`
-                : '不适用 (末期 UFCF≤0)'}
+                : isEn
+                  ? 'N/A (Terminal UFCF ≤ 0)'
+                  : '不适用 (末期 UFCF≤0)'}
             </div>
           </div>
         </div>
@@ -212,11 +251,13 @@ export const ValuationHubStage: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <ShieldCheck size={14} strokeWidth={1.5} style={{ color: 'var(--verdigris)' }} />
             <span>
-              SBC 只扣一次审计：显式期已扣 SBC{' '}
+              {isEn ? 'SBC Single-Deduction Audit: Explicit Period SBC Deducted ' : 'SBC 只扣一次审计：显式期已扣 SBC '}
               <strong className="tabular-nums-mono">
-                {formatMoneyInScale(sotp.sbcDeductedOnceAudit.totalExplicitSbcDeducted, scale, repCurr, 2)}
+                {formatMoneyInScale(sotp.sbcDeductedOnceAudit.totalExplicitSbcDeducted, scale, repCurr, 2, false, lang)}
               </strong>{' '}
-              （DCF UFCF 绝不加回 SBC · 股本仅用当前完全稀释股数）
+              {isEn
+                ? '(Never added back in DCF UFCF · Current fully diluted share count only)'
+                : '（DCF UFCF 绝不加回 SBC · 股本仅用当前完全稀释股数）'}
             </span>
           </div>
           <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{meta.debt_status_statement}</div>
@@ -232,7 +273,7 @@ export const ValuationHubStage: React.FC = () => {
           onClick={() => setValuationSubTab('sotp')}
         >
           <Layers size={13} strokeWidth={1.5} />
-          <span>SOTP + 联合情景 + 衰减期</span>
+          <span>{isEn ? 'SOTP + Joint Scenarios + Fade' : 'SOTP + 联合情景 + 衰减期'}</span>
         </button>
         <button
           type="button"
@@ -241,7 +282,7 @@ export const ValuationHubStage: React.FC = () => {
           onClick={() => setValuationSubTab('statements')}
         >
           <Table2 size={13} strokeWidth={1.5} />
-          <span>多期完整三表与逐年覆写</span>
+          <span>{isEn ? '3-Statements Kernel & Year Overrides' : '多期完整三表与逐年覆写'}</span>
         </button>
         <button
           type="button"
@@ -250,7 +291,7 @@ export const ValuationHubStage: React.FC = () => {
           onClick={() => setValuationSubTab('dag')}
         >
           <GitBranch size={13} strokeWidth={1.5} />
-          <span>公式因果逻辑图 DAG</span>
+          <span>{isEn ? 'Causal Formula DAG' : '公式因果逻辑图 DAG'}</span>
         </button>
         <button
           type="button"
@@ -259,7 +300,11 @@ export const ValuationHubStage: React.FC = () => {
           onClick={() => setValuationSubTab('sensitivity')}
         >
           <Activity size={13} strokeWidth={1.5} />
-          <span>龙卷风 & 5×5 生死矩阵 (Worker {workerMs.toFixed(0)}ms)</span>
+          <span>
+            {isEn
+              ? `Tornado & 5×5 Survival Matrix (Worker ${workerMs.toFixed(0)}ms)`
+              : `龙卷风 & 5×5 生死矩阵 (Worker ${workerMs.toFixed(0)}ms)`}
+          </span>
         </button>
       </div>
 
@@ -269,7 +314,11 @@ export const ValuationHubStage: React.FC = () => {
           <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 16 }}>
             <AnatomyPlateCard
               plateId="val-joint-scenario-waterfall"
-              title={`联合情景概率加权公允价值桥 (${tradeCurr}/股 · 含显式耦合交互项柱)`}
+              title={
+                isEn
+                  ? `Joint-Scenario Probability-Weighted Fair Value Bridge (${tradeCurr}/sh · Explicit Coupling Bar)`
+                  : `联合情景概率加权公允价值桥 (${tradeCurr}/股 · 含显式耦合交互项柱)`
+              }
               primaryTag="modeled"
               primarySourceId={meta.sources[meta.sources.length - 1]?.source_id}
               tableRows={jointWfRows}
@@ -279,12 +328,18 @@ export const ValuationHubStage: React.FC = () => {
                   id: b.id,
                   label:
                     b.kind === 'baseline_sotp'
-                      ? 'SOTP基线'
+                      ? isEn
+                        ? 'Base SOTP'
+                        : 'SOTP基线'
                       : b.kind === 'coupling_interaction'
-                        ? '耦合交互项'
+                        ? isEn
+                          ? 'Coupling'
+                          : '耦合交互项'
                         : b.kind === 'expected_total'
-                          ? '期望E[V]'
-                          : b.label.slice(0, 6),
+                          ? isEn
+                            ? 'Expected E[V]'
+                            : '期望E[V]'
+                          : formatJointWaterfallFactorLabel(b.label),
                   val: b.valuePerShare,
                   from: b.runningFrom,
                   to: b.runningTo,
@@ -292,6 +347,7 @@ export const ValuationHubStage: React.FC = () => {
                 }))}
                 scale={1}
                 currency={tradeCurr}
+                lang={lang}
               />
             </AnatomyPlateCard>
 
@@ -301,7 +357,9 @@ export const ValuationHubStage: React.FC = () => {
               style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}
             >
               <div style={{ fontWeight: 700, fontSize: 14, fontFamily: 'var(--font-heading)' }}>
-                战略不确定性因子互斥概率分布 ({joint.totalCartesianStates} 笛卡尔联合态 ≤ 64)
+                {isEn
+                  ? `Mutually Exclusive Strategic Factor Probabilities (${joint.totalCartesianStates} Cartesian States ≤ 64)`
+                  : `战略不确定性因子互斥概率分布 (${joint.totalCartesianStates} 笛卡尔联合态 ≤ 64)`}
               </div>
               {joint.resolvedFactors.map((rf) => (
                 <div
@@ -343,7 +401,7 @@ export const ValuationHubStage: React.FC = () => {
                         }}
                       >
                         <span style={{ fontFamily: 'var(--font-sans)' }}>
-                          {out.label} {out.isBaseline ? '(自动余量基准)' : ''}
+                          {out.label} {out.isBaseline ? (isEn ? '(Residual Base)' : '(自动余量基准)') : ''}
                         </span>
                         <span>
                           <strong>{(out.probability * 100).toFixed(1)}%</strong>
@@ -384,7 +442,9 @@ export const ValuationHubStage: React.FC = () => {
             >
               <div>
                 <h3 className="anatomy-plate-title">
-                  分部 SOTP 企业价值与透明衰减稳态期明细表 (单位: {repUnit})
+                  {isEn
+                    ? `Segment SOTP Enterprise Value & Transparent Fade Schedule (Unit: ${repUnit})`
+                    : `分部 SOTP 企业价值与透明衰减稳态期明细表 (单位: ${repUnit})`}
                 </h3>
               </div>
               <button
@@ -399,25 +459,55 @@ export const ValuationHubStage: React.FC = () => {
                   <ChevronRight size={14} strokeWidth={1.5} />
                 )}
                 <span>
-                  {fadeExpanded
-                    ? `收起 ${sotp.fadeYears} 年衰减稳态期明细列`
-                    : `展开 2031E–${2030 + sotp.fadeYears}E (${sotp.fadeYears}年) 衰减稳态期明细列`}
+                  {(() => {
+                    const fadeRows = sotp.segments[0]?.fadeSchedule ?? [];
+                    const firstFade = fadeRows[0]?.periodLabel ?? (isEn ? 'Fade Yr 1' : '衰减第1年');
+                    const lastFade =
+                      fadeRows[fadeRows.length - 1]?.periodLabel ??
+                      (isEn ? `Fade Yr ${sotp.fadeYears}` : `衰减第${sotp.fadeYears}年`);
+                    if (isEn) {
+                      return fadeExpanded
+                        ? `Collapse ${sotp.fadeYears}-Yr Fade Schedule`
+                        : `Expand ${firstFade}–${lastFade} (${sotp.fadeYears}-Yr) Fade Schedule`;
+                    }
+                    return fadeExpanded
+                      ? `收起 ${sotp.fadeYears} 年衰减稳态期明细列`
+                      : `展开 ${firstFade}–${lastFade} (${sotp.fadeYears}年) 衰减稳态期明细列`;
+                  })()}
                 </span>
               </button>
             </div>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table className="ledger-table">
+            <div style={{ overflowX: 'auto' }} data-testid="sotp-segment-table-scroll">
+              <table className="ledger-table ledger-table-sotp">
                 <thead>
                   <tr>
-                    <th>业务分部 (SOTP)</th>
-                    <th className="num">分部 WACC</th>
-                    <th className="num">永续 g (≤WACC−1pp)</th>
-                    <th className="num">PV(显式期)</th>
-                    <th className="num">PV({sotp.fadeYears}年衰减期)</th>
-                    <th className="num">PV(终值)</th>
-                    <th className="num">分部 EV 合计</th>
-                    <th className="num">终值占分部 EV</th>
+                    <th style={{ minWidth: 112 }}>{isEn ? 'Segment (SOTP)' : '业务分部 (SOTP)'}</th>
+                    <th className="num">{isEn ? 'WACC' : '分部 WACC'}</th>
+                    <th className="num" title={isEn ? 'Perpetual growth g (≤ WACC − 1pp)' : '永续增长率 g (≤ WACC − 1pp)'}>
+                      {isEn ? 'Term. g' : '永续 g'}
+                      <br />
+                      <span style={{ fontSize: 10, fontWeight: 500 }}>(≤WACC−1pp)</span>
+                    </th>
+                    <th className="num">{isEn ? 'PV(Explicit)' : 'PV(显式期)'}</th>
+                    <th className="num">
+                      {isEn ? (
+                        <>
+                          PV({sotp.fadeYears}-Yr
+                          <br />
+                          Fade)
+                        </>
+                      ) : (
+                        <>
+                          PV({sotp.fadeYears}年
+                          <br />
+                          衰减期)
+                        </>
+                      )}
+                    </th>
+                    <th className="num">{isEn ? 'PV(Terminal)' : 'PV(终值)'}</th>
+                    <th className="num">{isEn ? 'Segment EV' : '分部 EV 合计'}</th>
+                    <th className="num">{isEn ? 'TV / Seg EV' : '终值占分部 EV'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -438,6 +528,7 @@ export const ValuationHubStage: React.FC = () => {
                         {formatTaggedCellText(seg.effectiveTerminalGrowthCell, {
                           decimals: 2,
                           suffix: '%',
+                          lang,
                         }).text}{' '}
                         {seg.effectiveTerminalGrowthCell.status !== 'ok' && (
                           <CellStateBadge cell={seg.effectiveTerminalGrowthCell} />
@@ -482,12 +573,14 @@ export const ValuationHubStage: React.FC = () => {
                         marginBottom: 6,
                       }}
                     >
-                      {seg.label} — 显式期至 {sotp.fadeYears} 年衰减稳态期无杠杆自由现金流 (UFCF ex-SBC) 全程展开
+                      {isEn
+                        ? `${seg.label} — Explicit to ${sotp.fadeYears}-Year Steady-State Fade UFCF (Ex-SBC) Full Schedule`
+                        : `${seg.label} — 显式期至 ${sotp.fadeYears} 年衰减稳态期无杠杆自由现金流 (UFCF ex-SBC) 全程展开`}
                     </div>
                     <table className="ledger-table">
                       <thead>
                         <tr>
-                          <th>DCF 指标 ({repUnit})</th>
+                          <th>{isEn ? `DCF Metric (${repUnit})` : `DCF 指标 (${repUnit})`}</th>
                           {seg.explicitRows.map((er) => (
                             <th key={er.periodId} className="num tabular-nums-mono">
                               {er.periodId}
@@ -506,7 +599,7 @@ export const ValuationHubStage: React.FC = () => {
                       </thead>
                       <tbody>
                         <tr>
-                          <td>分部外部营收</td>
+                          <td>{isEn ? 'Segment External Revenue' : '分部外部营收'}</td>
                           {seg.explicitRows.map((er) => (
                             <td key={er.periodId} className="num tabular-nums-mono">
                               {formatFiniteNumber(er.revenue, 2)}
@@ -519,7 +612,7 @@ export const ValuationHubStage: React.FC = () => {
                           ))}
                         </tr>
                         <tr>
-                          <td>扣除 SBC 后 EBIT</td>
+                          <td>{isEn ? 'EBIT (After SBC)' : '扣除 SBC 后 EBIT'}</td>
                           {seg.explicitRows.map((er) => (
                             <td key={er.periodId} className="num tabular-nums-mono">
                               {formatFiniteNumber(er.ebitAfterSbc, 2)}
@@ -532,7 +625,7 @@ export const ValuationHubStage: React.FC = () => {
                           ))}
                         </tr>
                         <tr>
-                          <td>无杠杆自由现金流 UFCF</td>
+                          <td>{isEn ? 'Unlevered FCF (UFCF)' : '无杠杆自由现金流 UFCF'}</td>
                           {seg.explicitRows.map((er) => (
                             <td key={er.periodId} className="num tabular-nums-mono" style={{ fontWeight: 600 }}>
                               {formatFiniteNumber(er.ufcf, 2)}
@@ -545,7 +638,7 @@ export const ValuationHubStage: React.FC = () => {
                           ))}
                         </tr>
                         <tr>
-                          <td>折现现值 PV(UFCF)</td>
+                          <td>{isEn ? 'Discounted PV(UFCF)' : '折现现值 PV(UFCF)'}</td>
                           {seg.explicitRows.map((er) => (
                             <td key={er.periodId} className="num tabular-nums-mono" style={{ color: 'var(--prussian)' }}>
                               {formatFiniteNumber(er.pvUfcf, 2)}
@@ -568,25 +661,31 @@ export const ValuationHubStage: React.FC = () => {
           {/* Itemized EV -> Equity Bridge Table */}
           <div className="anatomy-plate-card" style={{ padding: '14px 16px' }}>
             <h3 className="anatomy-plate-title" style={{ marginBottom: 10 }}>
-              企业价值 EV → 归母股权价值逐项桥接表 (锚点日: {acc.anchorDate} · 单位: {repUnit})
+              {isEn
+                ? `Enterprise Value (EV) → Attributable Equity Bridge (Anchor: ${acc.anchorDate} · Unit: ${repUnit})`
+                : `企业价值 EV → 归母股权价值逐项桥接表 (锚点日: ${acc.anchorDate} · 单位: ${repUnit})`}
             </h3>
             <table className="ledger-table">
               <thead>
                 <tr>
-                  <th>桥接科目</th>
-                  <th>方向</th>
-                  <th className="num">报表币种金额 ({repUnit})</th>
-                  <th>法定一手来源卡</th>
+                  <th>{isEn ? 'Bridge Line Item' : '桥接科目'}</th>
+                  <th>{isEn ? 'Sign' : '方向'}</th>
+                  <th className="num">
+                    {isEn ? `Reporting Amount (${repUnit})` : `报表币种金额 (${repUnit})`}
+                  </th>
+                  <th>{isEn ? 'Primary Filing Source' : '法定一手来源卡'}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="clickable-row" onClick={() => openCausalModalForRow('val_enterprise_value')}>
-                  <td style={{ fontWeight: 700 }}>集团合计企业价值 (SOTP Enterprise Value)</td>
-                  <td className="tabular-nums-mono">基数</td>
+                  <td style={{ fontWeight: 700 }}>
+                    {isEn ? 'Consolidated Enterprise Value (SOTP EV)' : '集团合计企业价值 (SOTP Enterprise Value)'}
+                  </td>
+                  <td className="tabular-nums-mono">{isEn ? 'Base' : '基数'}</td>
                   <td className="num tabular-nums-mono" style={{ fontWeight: 700 }}>
                     {formatFiniteNumber(sotp.enterpriseValueTotal, 2)}
                   </td>
-                  <td className="tabular-nums-mono">SOTP DCF 汇总</td>
+                  <td className="tabular-nums-mono">{isEn ? 'SOTP DCF Sum' : 'SOTP DCF 汇总'}</td>
                 </tr>
                 {sotp.evToEquityBridge.map((br) => (
                   <tr key={br.id}>
@@ -598,7 +697,7 @@ export const ValuationHubStage: React.FC = () => {
                         color: br.sign > 0 ? 'var(--verdigris)' : 'var(--danger)',
                       }}
                     >
-                      {br.sign > 0 ? '+ 加回' : '− 扣减'}
+                      {br.sign > 0 ? (isEn ? '+ Add' : '+ 加回') : isEn ? '− Less' : '− 扣减'}
                     </td>
                     <td
                       className="num tabular-nums-mono"
@@ -615,17 +714,23 @@ export const ValuationHubStage: React.FC = () => {
                   </tr>
                 ))}
                 <tr className="clickable-row" onClick={() => openCausalModalForRow('val_equity_value')}>
-                  <td style={{ fontWeight: 700 }}>归母股权总价值 (Equity Value, {repCurr})</td>
+                  <td style={{ fontWeight: 700 }}>
+                    {isEn
+                      ? `Attributable Equity Value (${repCurr})`
+                      : `归母股权总价值 (Equity Value, ${repCurr})`}
+                  </td>
                   <td className="tabular-nums-mono">=</td>
                   <td className="num tabular-nums-mono" style={{ fontWeight: 700, color: 'var(--prussian)' }}>
                     {formatFiniteNumber(sotp.equityValueReporting, 2)}
                   </td>
                   <td className="tabular-nums-mono">
-                    ÷ {formatFiniteNumber(sotp.currentDilutedSharesBillions, 4)}B 稀释股 ={' '}
+                    ÷ {formatFiniteNumber(sotp.currentDilutedSharesBillions, 4)}B{' '}
+                    {isEn ? 'diluted sh = ' : '稀释股 = '}
                     {currencySymbol(repCurr)}
-                    {formatFiniteNumber(sotp.fairValuePerShareReporting, 2)}/股
+                    {formatFiniteNumber(sotp.fairValuePerShareReporting, 2)}
+                    {isEn ? '/sh' : '/股'}
                     {repCurr !== tradeCurr
-                      ? ` → fx() = ${tradeSym}${formatFiniteNumber(sotp.fairValuePerShareTrading, 2)}/股`
+                      ? ` → fx() = ${tradeSym}${formatFiniteNumber(sotp.fairValuePerShareTrading, 2)}${isEn ? '/sh' : '/股'}`
                       : ''}
                   </td>
                 </tr>
@@ -650,12 +755,16 @@ export const ValuationHubStage: React.FC = () => {
             >
               <div>
                 <h3 className="anatomy-plate-title">
-                  核心叶子物理驱动逐年明细与单元格覆写台（预测期双击单元格可直接逐年覆写，优先级 &gt; 滑块）
+                  {isEn
+                    ? 'Leaf Physical Driver Schedule & Forecast Cell Overrides (Double-click forecast cells; Priority > Sliders)'
+                    : '核心叶子物理驱动逐年明细与单元格覆写台（预测期双击单元格可直接逐年覆写，优先级 > 滑块）'}
                 </h3>
               </div>
               <span style={{ fontSize: 11.5, color: 'var(--ochre)', fontWeight: 600 }}>
                 <Edit3 size={12} strokeWidth={1.5} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                双击 FY26E–FY30E 任意单元格覆写单年数值
+                {isEn
+                  ? 'Double-click any forecast cell to override a single year'
+                  : '双击 FY26E–FY30E 任意单元格覆写单年数值'}
               </span>
             </div>
 
@@ -663,13 +772,13 @@ export const ValuationHubStage: React.FC = () => {
               <table className="ledger-table" data-testid="driver-override-table">
                 <thead>
                   <tr>
-                    <th>物理驱动节点 (点击行查因果)</th>
-                    <th>单位</th>
+                    <th>{isEn ? 'Physical Driver Node (Click for DAG)' : '物理驱动节点 (点击行查因果)'}</th>
+                    <th>{isEn ? 'Unit' : '单位'}</th>
                     {meta.calendar.fiscal_years.map((fy, idx) => {
                       const isHist = idx <= meta.calendar.fiscal_years.indexOf(meta.calendar.actual_through);
                       return (
                         <th key={fy} className="num tabular-nums-mono">
-                          {fy} {isHist ? '(锁)' : ''}
+                          {fy} {isHist ? (isEn ? '(Lock)' : '(锁)') : ''}
                         </th>
                       );
                     })}
@@ -709,8 +818,12 @@ export const ValuationHubStage: React.FC = () => {
                               style={{ cursor: isHist ? 'not-allowed' : 'cell' }}
                               title={
                                 isHist
-                                  ? '历史锁定期间不可覆写'
-                                  : '双击覆写本年度驱动值（清空回车可恢复滑块轨迹）'
+                                  ? isEn
+                                    ? 'Historical actuals are locked'
+                                    : '历史锁定期间不可覆写'
+                                  : isEn
+                                    ? 'Double-click to override this year (submit blank to restore slider trajectory)'
+                                    : '双击覆写本年度驱动值（清空回车可恢复滑块轨迹）'
                               }
                               onDoubleClick={() => {
                                 if (isHist) return;
@@ -798,7 +911,9 @@ export const ValuationHubStage: React.FC = () => {
                 }}
               >
                 <h3 className="anatomy-plate-title">
-                  合理带绝对差龙卷风图 ({tradeCurr}/股 · 点击条目定位右栏阀门)
+                  {isEn
+                    ? `Reasonable-Band Absolute-Delta Tornado (${tradeCurr}/sh · Click row to open sandbox)`
+                    : `合理带绝对差龙卷风图 (${tradeCurr}/股 · 点击条目定位右栏阀门)`}
                 </h3>
                 <span className="tabular-nums-mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                   Worker {workerMs.toFixed(1)}ms &lt; 200ms
@@ -916,7 +1031,9 @@ export const ValuationHubStage: React.FC = () => {
                             }}
                           >
                             {isFullyOverridden
-                              ? '已被覆写'
+                              ? isEn
+                                ? 'Overridden'
+                                : '已被覆写'
                               : `Δ ${tradeSym}${formatFiniteNumber(item.swingAbs, 2)}`}
                           </span>
                         </div>
@@ -925,7 +1042,9 @@ export const ValuationHubStage: React.FC = () => {
                   })()}
                 </div>
               ) : (
-                <div style={{ padding: 24, color: 'var(--ink-muted)' }}>正在异步扫描龙卷风敏感性…</div>
+                <div style={{ padding: 24, color: 'var(--ink-muted)' }}>
+                  {isEn ? 'Scanning Tornado sensitivity asynchronously...' : '正在异步扫描龙卷风敏感性…'}
+                </div>
               )}
             </div>
 
@@ -941,10 +1060,14 @@ export const ValuationHubStage: React.FC = () => {
                   marginBottom: 10,
                 }}
               >
-                <h3 className="anatomy-plate-title">5×5 双轴估值生死矩阵 (分水岭: 现价 {tradeSym}{formatFiniteNumber(sotp.spotPriceTrading, 1)})</h3>
+                <h3 className="anatomy-plate-title">
+                  {isEn
+                    ? `5×5 Dual-Axis Survival Matrix (Pivot: Spot ${tradeSym}${formatFiniteNumber(sotp.spotPriceTrading, 1)})`
+                    : `5×5 双轴估值生死矩阵 (分水岭: 现价 ${tradeSym}${formatFiniteNumber(sotp.spotPriceTrading, 1)})`}
+                </h3>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <select
-                    aria-label="5x5 X轴阀门"
+                    aria-label={isEn ? '5x5 X-Axis Valve' : '5x5 X轴阀门'}
                     value={sensitivityXValveId}
                     onChange={(e) => {
                       if (e.target.value !== sensitivityYValveId) {
@@ -955,12 +1078,12 @@ export const ValuationHubStage: React.FC = () => {
                   >
                     {compiledPack.pack.model.drivers.valves.map((v) => (
                       <option key={v.id} value={v.id} disabled={v.id === sensitivityYValveId}>
-                        X: {v.label.slice(0, 12)}
+                        X: {v.label.slice(0, isEn ? 18 : 12)}
                       </option>
                     ))}
                   </select>
                   <select
-                    aria-label="5x5 Y轴阀门"
+                    aria-label={isEn ? '5x5 Y-Axis Valve' : '5x5 Y轴阀门'}
                     value={sensitivityYValveId}
                     onChange={(e) => {
                       if (e.target.value !== sensitivityXValveId) {
@@ -971,7 +1094,7 @@ export const ValuationHubStage: React.FC = () => {
                   >
                     {compiledPack.pack.model.drivers.valves.map((v) => (
                       <option key={v.id} value={v.id} disabled={v.id === sensitivityXValveId}>
-                        Y: {v.label.slice(0, 12)}
+                        Y: {v.label.slice(0, isEn ? 18 : 12)}
                       </option>
                     ))}
                   </select>
@@ -1001,7 +1124,7 @@ export const ValuationHubStage: React.FC = () => {
                         </td>
                         {row.map((cell, xi) => {
                           const isCenter = xi === 2 && yi === 2;
-                          const formatted = formatTaggedCellText(cell, { decimals: 1 });
+                          const formatted = formatTaggedCellText(cell, { decimals: 1, lang });
                           const numVal =
                             cell.status === 'ok' || cell.status === 'constrained'
                               ? cell.value
@@ -1054,7 +1177,9 @@ export const ValuationHubStage: React.FC = () => {
                   </tbody>
                 </table>
               ) : (
-                <div style={{ padding: 24, color: 'var(--ink-muted)' }}>正在计算 5×5 矩阵…</div>
+                <div style={{ padding: 24, color: 'var(--ink-muted)' }}>
+                  {isEn ? 'Computing 5×5 matrix...' : '正在计算 5×5 矩阵…'}
+                </div>
               )}
             </div>
           </div>
@@ -1062,7 +1187,9 @@ export const ValuationHubStage: React.FC = () => {
           {/* Due Diligence 5 Prompts */}
           <div className="anatomy-plate-card" style={{ padding: '14px 16px' }}>
             <h3 className="anatomy-plate-title" style={{ marginBottom: 10 }}>
-              买方尽调核心拷问与联动压力测试 (Due Diligence Prompts)
+              {isEn
+                ? 'Institutional Buy-Side Due-Diligence Stress Prompts'
+                : '买方尽调核心拷问与联动压力测试 (Due Diligence Prompts)'}
             </h3>
             <div
               style={{
@@ -1121,14 +1248,16 @@ export const ValuationHubStage: React.FC = () => {
 const ThreeStatementsMasterTable: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
+  const lang = useWorkbenchStore((s) => s.lang);
   const openCausalModalForRow = useWorkbenchStore((s) => s.openCausalModalForRow);
+  const isEn = lang === 'en';
 
   const meta = compiledPack.pack.meta;
   const acc = evaluation.accounting;
   const periods = acc.periods;
   const snapshots = meta.calendar.snapshots;
   const stub = meta.calendar.stub_period;
-  const repUnit = scaleUnitLabel(acc.scale, acc.currency);
+  const repUnit = scaleUnitLabel(acc.scale, acc.currency, lang);
 
   interface StatementRowDef {
     readonly section: string;
@@ -1139,137 +1268,141 @@ const ThreeStatementsMasterTable: React.FC = () => {
     readonly getter: (p: (typeof periods)[number]) => TaggedCell;
   }
 
+  const secIS = isEn ? 'Consolidated Income Statement (IS)' : '合并利润表 (IS)';
+  const secBS = isEn ? 'Consolidated Balance Sheet (BS)' : '合并资产负债表 (BS)';
+  const secCF = isEn ? 'Consolidated Cash Flow Statement (CF)' : '合并现金流量表 (CF)';
+
   const rows: readonly StatementRowDef[] = [
     {
-      section: '合并利润表 (IS)',
-      label: '营业总收入 (Revenue)',
+      section: secIS,
+      label: isEn ? 'Total Revenue' : '营业总收入 (Revenue)',
       bold: true,
       dagNodeId: 'acct_consolidated_revenue',
       snapshotKey: 'revenue',
       getter: (p) => p.incomeStatement.revenue,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '营业成本 (GAAP COGS)',
+      section: secIS,
+      label: isEn ? 'Cost of Revenue (GAAP COGS)' : '营业成本 (GAAP COGS)',
       getter: (p) => p.incomeStatement.cogs,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '毛利润 (Gross Profit)',
+      section: secIS,
+      label: isEn ? 'Gross Profit' : '毛利润 (Gross Profit)',
       bold: true,
       snapshotKey: 'gross_profit',
       getter: (p) => p.incomeStatement.grossProfit,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '研发费用 (R&D)',
+      section: secIS,
+      label: isEn ? 'Research & Development (R&D)' : '研发费用 (R&D)',
       snapshotKey: 'rd_expense',
       getter: (p) => p.incomeStatement.rdExpense,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '销售及管理费用 (SG&A)',
+      section: secIS,
+      label: isEn ? 'Selling, General & Admin (SG&A)' : '销售及管理费用 (SG&A)',
       snapshotKey: 'sga_expense',
       getter: (p) => p.incomeStatement.sgaExpense,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '营业利润 (Operating Income / EBIT)',
+      section: secIS,
+      label: isEn ? 'Operating Income (EBIT)' : '营业利润 (Operating Income / EBIT)',
       bold: true,
       dagNodeId: 'acct_consolidated_ebit',
       snapshotKey: 'operating_income',
       getter: (p) => p.incomeStatement.operatingIncome,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '其中：折旧与摊销合计 (D&A)',
+      section: secIS,
+      label: isEn ? 'Memo: Total Depreciation & Amortization (D&A)' : '其中：折旧与摊销合计 (D&A)',
       dagNodeId: 'acct_da_total',
       snapshotKey: 'da_total',
       getter: (p) => p.incomeStatement.daTotal,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '其中：股权激励费用 (SBC)',
+      section: secIS,
+      label: isEn ? 'Memo: Share-Based Compensation (SBC)' : '其中：股权激励费用 (SBC)',
       snapshotKey: 'sbc_total',
       getter: (p) => p.incomeStatement.sbcExpense,
     },
     {
-      section: '合并利润表 (IS)',
-      label: '合并期内净利润 (Net Income)',
+      section: secIS,
+      label: isEn ? 'Consolidated Net Income' : '合并期内净利润 (Net Income)',
       bold: true,
       dagNodeId: 'acct_net_income',
       snapshotKey: 'net_income',
       getter: (p) => p.incomeStatement.netIncome,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '账面现金及现金等价物 (唯一平衡项)',
+      section: secBS,
+      label: isEn ? 'Cash & Cash Equivalents (Unique Balancing Plug)' : '账面现金及现金等价物 (唯一平衡项)',
       bold: true,
       dagNodeId: 'acct_closing_cash',
       getter: (p) => p.balanceSheet.cashAndEquivalents,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '广义现金及理财储备合计',
+      section: secBS,
+      label: isEn ? 'Total Cash & Short-Term Investments' : '广义现金及理财储备合计',
       snapshotKey: 'cash_and_investments',
       getter: (p) => p.balanceSheet.totalCashAndInvestments,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '物业厂房及设备净值 (PP&E Net)',
+      section: secBS,
+      label: isEn ? 'Property, Plant & Equipment, Net (PP&E)' : '物业厂房及设备净值 (PP&E Net)',
       getter: (p) => p.balanceSheet.ppeNet,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '资产总计 (Total Assets)',
+      section: secBS,
+      label: isEn ? 'Total Assets' : '资产总计 (Total Assets)',
       bold: true,
       getter: (p) => p.balanceSheet.totalAssets,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '表内合同负债 (Deferred Revenue，不含表外 RPO)',
+      section: secBS,
+      label: isEn ? 'On-BS Deferred Revenue (Excl. Off-BS RPO)' : '表内合同负债 (Deferred Revenue，不含表外 RPO)',
       getter: (p) => p.balanceSheet.deferredRevenue,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '有息债务本金合计',
+      section: secBS,
+      label: isEn ? 'Total Interest-Bearing Debt Principal' : '有息债务本金合计',
       getter: (p) => p.balanceSheet.totalDebtPrincipal,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '负债总计 (Total Liabilities)',
+      section: secBS,
+      label: isEn ? 'Total Liabilities' : '负债总计 (Total Liabilities)',
       bold: true,
       getter: (p) => p.balanceSheet.totalLiabilities,
     },
     {
-      section: '合并资产负债表 (BS)',
-      label: '股东权益合计 (Total Equity)',
+      section: secBS,
+      label: isEn ? 'Total Shareholders Equity' : '股东权益合计 (Total Equity)',
       bold: true,
       getter: (p) => p.balanceSheet.totalEquity,
     },
     {
-      section: '合并现金流量表 (CF)',
-      label: '经营活动现金流净额 (GAAP OCF，含 SBC 加回)',
+      section: secCF,
+      label: isEn ? 'Operating Cash Flow (GAAP OCF, incl. SBC add-back)' : '经营活动现金流净额 (GAAP OCF，含 SBC 加回)',
       bold: true,
       dagNodeId: 'acct_gaap_ocf',
       snapshotKey: 'gaap_ocf',
       getter: (p) => p.cashFlow.gaapOcf,
     },
     {
-      section: '合并现金流量表 (CF)',
-      label: '资本开支流出 (CapEx)',
+      section: secCF,
+      label: isEn ? 'Capital Expenditures (CapEx Outflow)' : '资本开支流出 (CapEx)',
       dagNodeId: 'acct_total_capex',
       snapshotKey: 'capex',
       getter: (p) => p.cashFlow.capex,
     },
     {
-      section: '合并现金流量表 (CF)',
-      label: '筹资活动现金流净额 (CFF)',
+      section: secCF,
+      label: isEn ? 'Net Financing Cash Flow (CFF)' : '筹资活动现金流净额 (CFF)',
       getter: (p) => p.cashFlow.cffTotal,
     },
     {
-      section: '合并现金流量表 (CF)',
-      label: '企业自由现金流 (FCF = OCF − CapEx)',
+      section: secCF,
+      label: isEn ? 'Free Cash Flow (FCF = OCF − CapEx)' : '企业自由现金流 (FCF = OCF − CapEx)',
       bold: true,
       dagNodeId: 'acct_free_cash_flow',
       snapshotKey: 'fcf',
@@ -1288,10 +1421,14 @@ const ThreeStatementsMasterTable: React.FC = () => {
         }}
       >
         <h3 className="anatomy-plate-title">
-          内置标准三表勾稽总账 ({acc.profile} · 单位: {repUnit} · 资产=负债+权益 容差 ≤ 1e-6×营收)
+          {isEn
+            ? `Built-In 3-Statement Reconciled Ledger (${acc.profile} · Unit: ${repUnit} · A=L+E Tol ≤ 1e-6×Rev)`
+            : `内置标准三表勾稽总账 (${acc.profile} · 单位: ${repUnit} · 资产=负债+权益 容差 ≤ 1e-6×营收)`}
         </h3>
         <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-          点击带因果分支的行可展开上下游直接依赖与源头叶子阀门
+          {isEn
+            ? 'Click any branched row to inspect direct upstream/downstream DAG & source valves'
+            : '点击带因果分支的行可展开上下游直接依赖与源头叶子阀门'}
         </span>
       </div>
 
@@ -1299,7 +1436,7 @@ const ThreeStatementsMasterTable: React.FC = () => {
         <table className="ledger-table">
           <thead>
             <tr>
-              <th>报表科目</th>
+              <th>{isEn ? 'Statement Line Item' : '报表科目'}</th>
               {periods.map((p) => (
                 <th key={p.periodId} className="num tabular-nums-mono">
                   <div>{p.periodId}</div>
@@ -1316,7 +1453,9 @@ const ThreeStatementsMasterTable: React.FC = () => {
                   className={`num tabular-nums-mono ${sIdx === 0 ? 'snapshot-divider' : ''}`}
                 >
                   <div>{sn.snapshot_id}</div>
-                  <div style={{ fontSize: 10, color: 'var(--ink-muted)' }}>快照(隔离)</div>
+                  <div style={{ fontSize: 10, color: 'var(--ink-muted)' }}>
+                    {isEn ? 'Snapshot' : '快照(隔离)'}
+                  </div>
                 </th>
               ))}
             </tr>
@@ -1358,7 +1497,7 @@ const ThreeStatementsMasterTable: React.FC = () => {
                     </td>
                     {periods.map((p) => {
                       const cell = r.getter(p);
-                      const formatted = formatTaggedCellText(cell, { decimals: 2 });
+                      const formatted = formatTaggedCellText(cell, { decimals: 2, lang });
                       return (
                         <td
                           key={p.periodId}

@@ -1,0 +1,919 @@
+{
+  "shard": "segments",
+  "nodes": [
+    {
+      "id": "china_cmr_revenue",
+      "kind": "series",
+      "label": "淘天客户管理收入 CMR (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 3079.5,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 3267.69,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": 3438.67,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "c_china_ecom_gmv * d_cmr_take_rate_pct",
+      "mechanism": "淘天生态 GMV（万亿元）乘以综合货币化率 Take Rate，引擎自动换算为亿元。",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    },
+    {
+      "id": "china_non_cmr_revenue",
+      "kind": "series",
+      "label": "中国直营·闪购即时零售与 1688 收入 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 1821.51,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "4901.01 - 3079.50 (Direct 1108.20 + Quick 508.52 + 1688 204.79)"
+        },
+        "FY25A": {
+          "value": 1816.11,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "5083.80 - 3267.69 (Direct 1037.22 + Quick 535.88 + 1688 243.01)"
+        },
+        "FY26A": {
+          "value": 2103.5,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "5542.17 - 3438.67 (Direct 1055.18 + Quick 785.20 + 1688 263.12)"
+        }
+      },
+      "forecast_expr": "lag(china_non_cmr_revenue, 1, initial=2103.50) * (1 + d_quick_commerce_growth_pct)",
+      "mechanism": "天猫超市直营、淘宝闪购即时零售与 1688 批发收入随闪购增长复利扩张。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "rev_china_ecommerce",
+      "kind": "series",
+      "label": "淘天及中国电商集团营收 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 4901.01,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 5083.8,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": 5542.17,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "china_cmr_revenue + china_non_cmr_revenue",
+      "mechanism": "核心平台 CMR 与直营/闪购/1688 收入加总，精确锚定 Form 20-F 分部口径。",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    },
+    {
+      "id": "rev_cloud_intelligence",
+      "kind": "series",
+      "label": "阿里云智能与通义 AI 营收 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 1063.74,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 1180.28,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": 1581.32,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "c_cloud_active_mw * d_cloud_rev_per_mw * where(period_year >= d_qwen_agent_inflection_year, 1 + d_qwen_maas_uplift_pct, 1)",
+      "mechanism": "受约束智算供电规模 × 单 MW 年化产值 × 通义 Agent 商业化拐点乘数。",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    },
+    {
+      "id": "rev_aidc",
+      "kind": "series",
+      "label": "阿里国际数字商业 AIDC 营收 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 1025.98,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 1323.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": 1441.7,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "d_aidc_target_revenue",
+      "mechanism": "AliExpress、Trendyol、Lazada 及 Alibaba.com 按线性爬坡向 FY31E 目标推进。",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    },
+    {
+      "id": "rev_all_others",
+      "kind": "series",
+      "label": "生态其他（菜鸟/盒马/高德/大文娱/未分配）营收 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 3188.36,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Audited All Others 3175.39 + Unallocated 12.97"
+        },
+        "FY25A": {
+          "value": 3402.71,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Audited All Others 3383.47 + Unallocated 19.24"
+        },
+        "FY26A": {
+          "value": 2567.07,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Audited All Others 2543.67 + Unallocated 23.40"
+        }
+      },
+      "forecast_expr": "lag(rev_all_others, 1, initial=2567.07) * (1 + d_others_growth_pct)",
+      "mechanism": "含菜鸟物流、盒马、高德、阿里健康、大文娱与通义 C 端，剥离高鑫银泰后回归内生增长。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "intersegment_elim_revenue",
+      "kind": "series",
+      "label": "分部间内部营收抵消（云算力与菜鸟内部结算）(亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": -767.41,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": -1026.32,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": -895.56,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "-(rev_cloud_intelligence * 0.18 + rev_all_others * 0.21)",
+      "mechanism": "剔除阿里云向淘天/生态提供的内部算力及菜鸟内部履约收入，防止双重计算。",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    },
+    {
+      "id": "intersegment_elim_cogs",
+      "kind": "series",
+      "label": "分部间内部成本抵消 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": -741.55,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Elim Rev -767.41 - Elim Profit -25.86"
+        },
+        "FY25A": {
+          "value": -1008.91,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Elim Rev -1026.32 - Elim Profit -17.41"
+        },
+        "FY26A": {
+          "value": -871.36,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "Elim Rev -895.56 - Elim Profit -24.20"
+        }
+      },
+      "forecast_expr": "intersegment_elim_revenue * 0.97",
+      "mechanism": "与内部营收同步抵消 97% 成本，保留 3% 内部利润抵消（匹配 FY26A 24.20 亿利润抵消）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "consolidated_revenue",
+      "kind": "series",
+      "label": "集团合并营业总收入 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 9411.68,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 9963.47,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": 10236.7,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "rev_china_ecommerce + rev_cloud_intelligence + rev_aidc + rev_all_others + intersegment_elim_revenue",
+      "mechanism": "四大分部收入相加扣除分部间抵消，精确勾稽合并营业收入。",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    },
+    {
+      "id": "china_ecom_cash_cogs",
+      "kind": "series",
+      "label": "淘天中国电商现金营业成本 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "china_cmr_revenue * 0.14 + china_non_cmr_revenue * 0.78",
+      "mechanism": "CMR 平台软件与广告业务毛利率 ~86%，直营商超与闪购履约直接成本率 ~78%。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "china_ecom_cash_rd",
+      "kind": "series",
+      "label": "淘天中国电商现金研发费用 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_china_ecommerce * 0.045",
+      "mechanism": "推荐算法、全站推广与商户工具现金研发投入。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "china_ecom_cash_sga",
+      "kind": "series",
+      "label": "淘天中国电商现金销管费用（含闪购补贴）(亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_china_ecommerce * 0.16 + china_cmr_revenue * d_quick_commerce_subsidy_pct * 1.15",
+      "mechanism": "直接耦合闪购与 88VIP 补贴强度滑块，刻画利润弹性。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "china_ecom_sbc",
+      "kind": "series",
+      "label": "淘天中国电商股权激励 SBC (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_china_ecommerce * d_sbc_pct",
+      "mechanism": "按分部收入比例分摊的集团非现金股权激励。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "cloud_cash_cogs",
+      "kind": "series",
+      "label": "阿里云智能现金营业成本（电费·带宽·交付）(亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "c_cloud_active_mw * d_cloud_power_opex_per_mw + rev_cloud_intelligence * d_cloud_network_ops_pct",
+      "mechanism": "与 S6 百兆瓦集群单点电费及网络交付成本物理同源（不含服务器与机房 vintage() 折旧）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "cloud_cash_rd",
+      "kind": "series",
+      "label": "阿里云与通义基座模型现金研发费用 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_cloud_intelligence * 0.11",
+      "mechanism": "飞天云 OS、通义千问 Qwen 基座与平头哥自研芯片现金研发支出。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "cloud_cash_sga",
+      "kind": "series",
+      "label": "阿里云政企生态与销管费用 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_cloud_intelligence * 0.065",
+      "mechanism": "政企云大客户生态销售与解决方案团队现金费用。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "cloud_sbc",
+      "kind": "series",
+      "label": "阿里云智能股权激励 SBC (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_cloud_intelligence * d_sbc_pct * 1.4",
+      "mechanism": "AI 算法与云工程师团队股权激励略高于集团均值。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "aidc_cash_cogs",
+      "kind": "series",
+      "label": "AIDC 跨境履约与采购现金成本 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_aidc * d_aidc_cash_opex_ratio_pct * 0.65",
+      "mechanism": "AliExpress Choice 托管履约与海外物流现金成本。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "aidc_cash_rd",
+      "kind": "series",
+      "label": "AIDC 跨境平台研发费用 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_aidc * d_aidc_cash_opex_ratio_pct * 0.06",
+      "mechanism": "多语种 AI 翻译与海外跨境平台技术研发。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "aidc_cash_sga",
+      "kind": "series",
+      "label": "AIDC 海外获客与运营销管费用 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_aidc * d_aidc_cash_opex_ratio_pct * 0.29",
+      "mechanism": "欧洲、中东及东南亚市场品牌投放与本地运营。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "aidc_sbc",
+      "kind": "series",
+      "label": "AIDC 股权激励 SBC (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_aidc * d_sbc_pct * 0.8",
+      "mechanism": "国际商业团队股权激励。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "others_cash_cogs",
+      "kind": "series",
+      "label": "其他生态现金营业成本 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_all_others * d_others_cash_opex_ratio_pct * 0.74",
+      "mechanism": "菜鸟干线仓配、盒马商品成本及大文娱内容制作支出。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "others_cash_rd",
+      "kind": "series",
+      "label": "其他生态现金研发费用（含通义 C 端与高德）(亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_all_others * d_others_cash_opex_ratio_pct * 0.08",
+      "mechanism": "高德空间智能、通义 C 端应用与数字医疗研发。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "others_cash_sga",
+      "kind": "series",
+      "label": "其他生态销管与总部未分配费用 (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_all_others * d_others_cash_opex_ratio_pct * 0.18",
+      "mechanism": "生态营销推广与集团总部未分配行政开支。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "others_sbc",
+      "kind": "series",
+      "label": "其他生态股权激励 SBC (亿元)",
+      "layer": "S4",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "rev_all_others * d_sbc_pct * 0.8",
+      "mechanism": "其他生态子公司股权激励费用。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "capex_cloud_servers",
+      "kind": "series",
+      "label": "阿里云 GPU 与服务器硬件年度 CapEx (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 195.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY24 CapEx 320.87 allocated by computer equipment gross additions"
+        },
+        "FY25A": {
+          "value": 610.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY25 CapEx 859.72 surge driven by AI GPU procurement"
+        },
+        "FY26A": {
+          "value": 910.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY26 CapEx 1260.63 allocated ~72% to AI/cloud servers"
+        }
+      },
+      "forecast_expr": "cloud_net_mw_additions * d_gpu_capex_per_mw * 0.72 + c_cloud_active_mw * d_gpu_capex_per_mw * 0.26",
+      "mechanism": "新增智算 MW 扩张采购 + 存量集群 4 年滚动换代 CapEx（FY27E–FY29E 合计契合 3,800 亿 AI 基建计划）。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "capex_dc_buildings",
+      "kind": "series",
+      "label": "智算园区厂房与液冷机电年度 CapEx (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 75.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY24 CapEx 320.87 DC building share"
+        },
+        "FY25A": {
+          "value": 175.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY25 CapEx 859.72 DC building share"
+        },
+        "FY26A": {
+          "value": 250.63,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "FY26 CapEx 1260.63 DC building share"
+        }
+      },
+      "forecast_expr": "cloud_net_mw_additions * d_gpu_capex_per_mw * 0.28 + c_cloud_active_mw * d_gpu_capex_per_mw * 0.045",
+      "mechanism": "随新增智算供电 MW 同步配套的变电站、液冷楼宇与园区土建投资。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "capex_commerce_assets",
+      "kind": "series",
+      "label": "电商履约与通用设备年度 CapEx (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 50.87,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "320.87 - 195.00 - 75.00"
+        },
+        "FY25A": {
+          "value": 74.72,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "859.72 - 610.00 - 175.00"
+        },
+        "FY26A": {
+          "value": 100.0,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-MODEL-CALIBRATION",
+          "tag": "modeled",
+          "is_backsolved": true,
+          "derivation_formula": "1260.63 - 910.00 - 250.63"
+        }
+      },
+      "forecast_expr": "rev_china_ecommerce * 0.018",
+      "mechanism": "菜鸟/淘天自动化分拣与办公设备维持性资本开支。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "vintage_da_cloud_servers",
+      "kind": "series",
+      "label": "AI 服务器硬件池多批次 vintage() 折旧 (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "vintage(capex_cloud_servers, d_gpu_useful_life_years, 12, d_anchor_ppe_cloud_servers, d_anchor_rem_factor_servers)",
+      "mechanism": "统一 5 参纯标识符 vintage()：实时绑定 6 年服务器折旧年限滑块，S5 与三表完全同源。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "vintage_da_dc_buildings",
+      "kind": "series",
+      "label": "智算机房建筑池多批次 vintage() 折旧 (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "vintage(capex_dc_buildings, d_dc_building_life_years, 25, d_anchor_ppe_dc_buildings, d_anchor_rem_factor_buildings)",
+      "mechanism": "统一 5 参纯标识符 vintage() 追踪 20 年长周期智算园区基建折旧。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "vintage_da_commerce_assets",
+      "kind": "series",
+      "label": "电商履约设备池多批次 vintage() 折旧 (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {},
+      "forecast_expr": "vintage(capex_commerce_assets, d_commerce_asset_life_years, 15, d_anchor_ppe_commerce_assets, d_anchor_rem_factor_commerce)",
+      "mechanism": "统一 5 参纯标识符 vintage() 追踪 8 年期电商及物流自动化设备折旧。",
+      "source_id": "SRC-BABA-MODEL-CALIBRATION"
+    },
+    {
+      "id": "total_vintage_da",
+      "kind": "series",
+      "label": "集团三池合计 PP&E 折旧 (亿元)",
+      "layer": "S5",
+      "unit": "currency",
+      "scale": 100000000,
+      "currency": "CNY",
+      "measure_kind": "flow",
+      "historical_cells": {
+        "FY24A": {
+          "value": 233.44,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY25A": {
+          "value": 245.15,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        },
+        "FY26A": {
+          "value": 349.63,
+          "unit": "currency",
+          "scale": 100000000,
+          "currency": "CNY",
+          "measure_kind": "flow",
+          "precision": 2,
+          "source_id": "SRC-BABA-SEC-20F-FY26",
+          "tag": "audited"
+        }
+      },
+      "forecast_expr": "vintage_da_cloud_servers + vintage_da_dc_buildings + vintage_da_commerce_assets",
+      "mechanism": "三大资产池折旧加总，直观反映 3,800 亿 AI CapEx 的滞后折旧曲线。",
+      "source_id": "SRC-BABA-SEC-20F-FY26"
+    }
+  ],
+  "hierarchy_rules": [
+    {
+      "id": "rule_baba_segment_consolidation",
+      "description": "四大分部营收之和加分部间抵消精确等于合并营业总收入",
+      "mode": "sum_plus_elim_eq_parent",
+      "child_node_ids": [
+        "rev_china_ecommerce",
+        "rev_cloud_intelligence",
+        "rev_aidc",
+        "rev_all_others"
+      ],
+      "parent_node_id": "consolidated_revenue",
+      "elimination_node_id": "intersegment_elim_revenue",
+      "tolerance": 0.05
+    },
+    {
+      "id": "rule_baba_china_ecom_sublines",
+      "description": "淘天 CMR 与直营闪购及 1688 收入之和精确等于淘天中国电商集团营收",
+      "mode": "sum_plus_elim_eq_parent",
+      "child_node_ids": [
+        "china_cmr_revenue",
+        "china_non_cmr_revenue"
+      ],
+      "parent_node_id": "rev_china_ecommerce",
+      "tolerance": 0.05
+    }
+  ]
+}

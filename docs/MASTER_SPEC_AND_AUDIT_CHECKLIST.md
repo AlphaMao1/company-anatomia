@@ -19,7 +19,7 @@
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ 1. 独立长期演进的 Web 引擎项目：D:\Project\company-anatomia                 │
+│ 1. 独立长期演进的 Web 引擎项目：./company-anatomia（本引擎仓库）            │
 │    技术栈：Vite 6 + React 19 + TypeScript 5 + Zustand + zod                │
 │           + Three.js / R3F (单一持久 Canvas + Scene Switcher，不用 View)    │
 │           + Framer Motion (2D 唯一动画库) + D3 (纯数学/路径) + Web Worker   │
@@ -188,20 +188,20 @@ Pack 的 DSL 只写业务物理（S6 → S5 → 分部收入/成本/分资产 Ca
 
 ## 六、分阶段实施计划（单闸门验收）
 
-1. **Stage 1 · 引擎立骨与数理门禁验收**：建 `D:\Project\company-anatomia` 独立仓库，完成 `zod` 契约、白名单 AST + `Float64Array` 引擎、内置最小完备三表与 SOTP+联合情景估值核、`vintage()` 队列、以及自动化 CI 测试（跑通 **A-13 至 A-18**，SpaceX 与蜜雪双 Pack 过关）。
+1. **Stage 1 · 引擎立骨与数理门禁验收**：建 `company-anatomia` 独立仓库，完成 `zod` 契约、白名单 AST + `Float64Array` 引擎、内置最小完备三表与 SOTP+联合情景估值核、`vintage()` 队列、以及自动化 CI 测试（跑通 **A-13 至 A-18**，SpaceX 与蜜雪双 Pack 过关）。
 2. **Stage 2 · 统一渲染管线与三屏工作台装配**：完成单一持久 Canvas + 动态帧循环、Inverted-Hull(平均法线)+LineSegments2 墨线、`NoToneMapping` 色彩、4 类通用 3D 模板、确定性平衡桑基与瀑布、一镜爆炸 2.5D 引擎+OffscreenCanvas 缓存、450ms Blueprint Morph、因果图与 Worker 龙卷风（跑通 **A-19 至 A-23**）。
 3. **Stage 3 · SpaceX + 蜜雪双标杆精雕与双轨严审**：完成 3D 代理 100% 爆炸母图风格化与连通域切件，按第八章与第九章逐条浏览器实机盲审。
 4. **Stage 4 · 升级 `@company-anatomia` v2 Skill**：沉淀上游造 Pack 流水线与 CI 门禁，通过 **A-24** 发布合规扫描。
 
 ---
 
-## 七、现有本地关联参考路径
+## 七、关联规范与一手原件参考索引
 
-- SpaceX SEC 2026Q3 原文底稿：`D:\Project\fin-story-spacex\data\raw_sources\01_SpaceX_SEC_Q3_2026_Full_Financials.md`
-- SpaceX 旧底稿（含待回归拦截的 3 处 `×10` 错误）：`D:\Project\fin-story-spacex\data\SPACEX_FIN_DATA.md`
-- 蜜雪冰城 v1 物理模型参考：`D:\Project\fin-story-mixue\app\src\engine\mixueModel.ts`
-- Research Studio 公式 DSL 与 Quantity 体系参考：`D:\Project\research-studio\packages\studio-core\src\studio_core\formulas.py`
-- 现行 `company-anatomia` v1 技能与设计规范：`D:\AI_Skills\company-anatomia\SKILL.md`、`D:\AI_Skills\company-anatomia\references\design-system.md`
+- SpaceX SEC 2026Q3 与 424B4 原文底稿：`docs/primary_filings/00_SpaceX_SEC_2026Q3_10Q_PRIMARY.md`、`docs/primary_filings/00_SpaceX_SEC_424B4_2026_PRIMARY.md`
+- SpaceX 历史防误抄回归基线：3 处典型 `×10` 错抄由 `src/audit/packAuditor.ts` 自动化回归拦截
+- 蜜雪冰城 HKEX 原文底稿与物理模型：`docs/primary_filings/00_Mixue_2024_2025AR_HKEX_PRIMARY.md`、`packs/mixue-02097/`
+- 公式 DSL 与 Quantity 体系内核：`src/engine/parser.ts`、`src/engine/units.ts`
+- 配套可移植 Agent Skill 与设计规范：`skills/company-anatomia/SKILL.md`、`skills/company-anatomia/references/visual-benchmarks.md`
 
 ---
 

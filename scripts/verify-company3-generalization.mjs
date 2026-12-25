@@ -22,11 +22,18 @@ import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync, execSync } from 'node:child_process';
+import { resolveCliPort, resolveTargetPacks } from './pack-discovery.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
+const cliArgs = process.argv.slice(2);
+const { registered: ALL_REGISTERED, targetPacks: COMPANIES } = resolveTargetPacks(
+  cliArgs,
+  process.env,
+  repoRoot,
+);
 
-const C3_PORT = Number(process.env.ANATOMIA_C3_PORT || process.env.ANATOMIA_PORT || 4193);
+const C3_PORT = resolveCliPort(cliArgs, process.env, ['ANATOMIA_C3_PORT', 'ANATOMIA_PORT'], 4193);
 const DEBUG_PORT = Number(process.env.ANATOMIA_C3_CDP_PORT || 9259);
 const SHOT_DIR = process.env.ANATOMIA_C3_SHOT_DIR || '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -247,8 +254,9 @@ function createMutatedCompany3Workspace() {
   fs.symlinkSync(nmSrc, nmDst, process.platform === 'win32' ? 'junction' : 'dir');
 
   let renamedCaps = 0;
-  for (const slug of ['spacex-spcx', 'mixue-02097']) {
+  for (const slug of ALL_REGISTERED) {
     const p = path.join(tmpDir, 'packs', slug, 'scene.json');
+    if (!fs.existsSync(p)) continue;
     const orig = JSON.parse(fs.readFileSync(p, 'utf8'));
     const mutated = mutateCompany3SceneJson(orig);
     renamedCaps += mutated.s6_unit_economics.capsules.length;
@@ -367,105 +375,126 @@ async function main() {
     const logs = [];
 
     // ------------------------------------------------------------------
-    // 1. S3 Renamed Aerospace Lineup: per-peer silhouette variance > 0 & non-Starship loupe
+    // 1. S3 Renamed Aerospace Lineup (when spacex-spcx is in scope): per-peer silhouette variance > 0 & non-Starship loupe
     // ------------------------------------------------------------------
-    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('spacex-spcx'); window.__anatomia.setLayer('S3');`);
-    for (let w = 0; w < 30; w++) {
-      await sleep(120);
-      const ready = await cdp.eval(`document.querySelectorAll('[data-testid^="s3-pad-card-"]').length >= 7 && Boolean(document.querySelector('[data-testid="s3-loupe-dossier-card"]'))`);
-      if (ready) break;
-    }
-    await sleep(240);
-    if (SHOT_DIR) await cdp.shot(path.join(SHOT_DIR, 'c3_spacex_S3.png'));
+    if (COMPANIES.includes('spacex-spcx')) {
+      await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('spacex-spcx'); window.__anatomia.setLayer('S3');`);
+      for (let w = 0; w < 30; w++) {
+        await sleep(120);
+        const ready = await cdp.eval(`document.querySelectorAll('[data-testid^="s3-pad-card-"]').length >= 7 && Boolean(document.querySelector('[data-testid="s3-loupe-dossier-card"]'))`);
+        if (ready) break;
+      }
+      await sleep(240);
+      if (SHOT_DIR) await cdp.shot(path.join(SHOT_DIR, 'c3_spacex_S3.png'));
 
-    const s3Check = await cdp.eval(`(() => {
-      const gl = document.querySelector('canvas[data-webgl-host]');
-      const cards = Array.from(document.querySelectorAll('[data-testid^="s3-pad-card-"]'));
-      const gr = gl.getBoundingClientRect();
-      const tmp = document.createElement('canvas');
-      tmp.width = Math.round(gr.width);
-      tmp.height = Math.round(gr.height);
-      const ctx = tmp.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(gl, 0, 0, tmp.width, tmp.height);
-      const img = ctx.getImageData(0, 0, tmp.width, tmp.height).data;
+      const s3Check = await cdp.eval(`(() => {
+        const gl = document.querySelector('canvas[data-webgl-host]');
+        const cards = Array.from(document.querySelectorAll('[data-testid^="s3-pad-card-"]'));
+        const gr = gl.getBoundingClientRect();
+        const tmp = document.createElement('canvas');
+        tmp.width = Math.round(gr.width);
+        tmp.height = Math.round(gr.height);
+        const ctx = tmp.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(gl, 0, 0, tmp.width, tmp.height);
+        const img = ctx.getImageData(0, 0, tmp.width, tmp.height).data;
 
-      // Extract silhouette width & height footprint for each renamed peer above its pad card
-      const profiles = cards.map((card) => {
-        const cr = card.getBoundingClientRect();
-        const cx = Math.round(cr.left + cr.width * 0.5 - gr.left);
-        const halfW = Math.max(18, Math.round(cr.width * 0.45));
-        const x0 = Math.max(0, cx - halfW);
-        const x1 = Math.min(tmp.width - 1, cx + halfW);
-        const yBot = Math.max(20, Math.round(cr.top - gr.top - 6));
-        const yTop = Math.max(10, Math.round(gr.height * 0.14));
-        let ink = 0, minY = yBot, maxY = yTop, sumRowSpan = 0, nonEmptyRows = 0;
-        for (let y = yTop; y < yBot; y++) {
-          let rMin = x1, rMax = x0;
-          for (let x = x0; x <= x1; x++) {
-            if (img[(y * tmp.width + x) * 4 + 3] > 30) {
-              ink++;
-              if (x < rMin) rMin = x;
-              if (x > rMax) rMax = x;
-              if (y < minY) minY = y;
-              if (y > maxY) maxY = y;
+        const profiles = cards.map((card) => {
+          const cr = card.getBoundingClientRect();
+          const cx = Math.round(cr.left + cr.width * 0.5 - gr.left);
+          const halfW = Math.max(18, Math.round(cr.width * 0.45));
+          const x0 = Math.max(0, cx - halfW);
+          const x1 = Math.min(tmp.width - 1, cx + halfW);
+          const yBot = Math.max(20, Math.round(cr.top - gr.top - 6));
+          const yTop = Math.max(10, Math.round(gr.height * 0.14));
+          let ink = 0, minY = yBot, maxY = yTop, sumRowSpan = 0, nonEmptyRows = 0;
+          for (let y = yTop; y < yBot; y++) {
+            let rMin = x1, rMax = x0;
+            for (let x = x0; x <= x1; x++) {
+              if (img[(y * tmp.width + x) * 4 + 3] > 30) {
+                ink++;
+                if (x < rMin) rMin = x;
+                if (x > rMax) rMax = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+            if (rMax >= rMin) {
+              sumRowSpan += (rMax - rMin + 1);
+              nonEmptyRows++;
             }
           }
-          if (rMax >= rMin) {
-            sumRowSpan += (rMax - rMin + 1);
-            nonEmptyRows++;
-          }
+          return {
+            id: card.getAttribute('data-testid'),
+            ink,
+            heightPx: maxY > minY ? maxY - minY : 0,
+            avgWidthPx: nonEmptyRows > 0 ? Number((sumRowSpan / nonEmptyRows).toFixed(2)) : 0,
+          };
+        });
+
+        const loupeText = (document.querySelector('[data-testid="s3-loupe-dossier-card"]')?.innerText || '').replace(/\\s+/g, ' ').trim();
+        return { cardCount: cards.length, profiles, loupeText };
+      })()`);
+
+      const heights = s3Check.profiles.map((p) => p.heightPx);
+      const widths = s3Check.profiles.map((p) => p.avgWidthPx);
+      const heightSpread = Math.max(...heights) - Math.min(...heights);
+      const widthSpread = Math.max(...widths) - Math.min(...widths);
+      const s3LoupeGenericOk =
+        s3Check.loupeText.includes('C3 DETAIL-1') && !/RAPTOR 3|304L SKIRT/i.test(s3Check.loupeText);
+
+      if (s3Check.cardCount < 7 || heightSpread < 40 || widthSpread < 3.0) {
+        failures.push(`C3 S3 silhouette variance too low (identical pencil regression): heightSpread=${heightSpread}px, widthSpread=${widthSpread}px, profiles=${JSON.stringify(s3Check.profiles)}`);
+      }
+      if (!s3LoupeGenericOk) {
+        failures.push(`C3 S3 Detail-A loupe leaked hardcoded Starship text: "${s3Check.loupeText}"`);
+      }
+      logs.push(`  [C3 S3] 7 renamed peers silhouette spread: height=${heightSpread}px, avgWidth=${widthSpread.toFixed(1)}px, loupe="${s3Check.loupeText.slice(0, 60)}"`);
+
+      const peer6Pos = await cdp.eval(`(() => {
+        const el = document.querySelector('[data-testid="s3-pad-card-peer_c3_f"]');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      })()`);
+      if (peer6Pos) {
+        await cdp.moveMouse(peer6Pos.x, peer6Pos.y);
+        let loupe6 = '';
+        for (let w = 0; w < 10; w++) {
+          await sleep(80);
+          loupe6 = await cdp.eval(`(document.querySelector('[data-testid="s3-loupe-dossier-card"]')?.innerText || '').replace(/\\s+/g, ' ').trim()`);
+          if (loupe6.includes('C3 DETAIL-6')) break;
         }
-        return {
-          id: card.getAttribute('data-testid'),
-          ink,
-          heightPx: maxY > minY ? maxY - minY : 0,
-          avgWidthPx: nonEmptyRows > 0 ? Number((sumRowSpan / nonEmptyRows).toFixed(2)) : 0,
-        };
-      });
-
-      const loupeText = (document.querySelector('[data-testid="s3-loupe-dossier-card"]')?.innerText || '').replace(/\\s+/g, ' ').trim();
-      return { cardCount: cards.length, profiles, loupeText };
-    })()`);
-
-    const heights = s3Check.profiles.map((p) => p.heightPx);
-    const widths = s3Check.profiles.map((p) => p.avgWidthPx);
-    const heightSpread = Math.max(...heights) - Math.min(...heights);
-    const widthSpread = Math.max(...widths) - Math.min(...widths);
-    const s3LoupeGenericOk =
-      s3Check.loupeText.includes('C3 DETAIL-1') && !/RAPTOR 3|304L SKIRT/i.test(s3Check.loupeText);
-
-    if (s3Check.cardCount < 7 || heightSpread < 40 || widthSpread < 3.0) {
-      failures.push(`C3 S3 silhouette variance too low (identical pencil regression): heightSpread=${heightSpread}px, widthSpread=${widthSpread}px, profiles=${JSON.stringify(s3Check.profiles)}`);
-    }
-    if (!s3LoupeGenericOk) {
-      failures.push(`C3 S3 Detail-A loupe leaked hardcoded Starship text: "${s3Check.loupeText}"`);
-    }
-    logs.push(`  [C3 S3] 7 renamed peers silhouette spread: height=${heightSpread}px, avgWidth=${widthSpread.toFixed(1)}px, loupe="${s3Check.loupeText.slice(0, 60)}"`);
-
-    // Hover peer #6 (renamed peer_c3_f) and assert loupe updates dynamically
-    const peer6Pos = await cdp.eval(`(() => {
-      const el = document.querySelector('[data-testid="s3-pad-card-peer_c3_f"]');
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    })()`);
-    if (peer6Pos) {
-      await cdp.moveMouse(peer6Pos.x, peer6Pos.y);
-      let loupe6 = '';
-      for (let w = 0; w < 10; w++) {
-        await sleep(80);
-        loupe6 = await cdp.eval(`(document.querySelector('[data-testid="s3-loupe-dossier-card"]')?.innerText || '').replace(/\\s+/g, ' ').trim()`);
-        if (loupe6.includes('C3 DETAIL-6')) break;
+        if (!loupe6.includes('C3 DETAIL-6')) {
+          failures.push(`C3 S3 hover on peer_c3_f did not switch loupe to C3 DETAIL-6: "${loupe6}"`);
+        }
       }
-      if (!loupe6.includes('C3 DETAIL-6')) {
-        failures.push(`C3 S3 hover on peer_c3_f did not switch loupe to C3 DETAIL-6: "${loupe6}"`);
+    }
+
+    // 1b. S3 Renamed Compute Campus Arena check (when alibaba-baba is in scope): 5 renamed plaques & 0 retail/tea leaks!
+    if (COMPANIES.includes('alibaba-baba')) {
+      await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('alibaba-baba'); window.__anatomia.setLayer('S3');`);
+      for (let w = 0; w < 24; w++) {
+        await sleep(120);
+        const ready = await cdp.eval(`document.querySelectorAll('[data-testid^="compute-s3-plaque-peer_c3_"]').length >= 4`);
+        if (ready) break;
+      }
+      const babaS3 = await cdp.eval(`(() => {
+        const plaques = Array.from(document.querySelectorAll('[data-testid^="compute-s3-plaque-peer_c3_"]'));
+        const txt = (document.querySelector('[data-testid="stage-S3"]')?.innerText || '') + ' ' + plaques.map((p) => p.innerText).join(' ');
+        const retailLeak = /标准店|核心食材自产率|全球门店|主力杯单价|重租亏损反例/.test(txt);
+        return { count: plaques.length, retailLeak };
+      })()`);
+      if (babaS3.count < 4 || babaS3.retailLeak) {
+        failures.push(`C3 S3 (alibaba-baba) compute campus check failed: ${JSON.stringify(babaS3)}`);
+      } else {
+        logs.push(`  [C3 S3 alibaba-baba] ${babaS3.count} renamed compute campus plaques rendered with 0 retail/tea leaks`);
       }
     }
 
     // ------------------------------------------------------------------
-    // 2. S5 Both Renamed Packs: Pill-to-Station Alignment (< 45px) & Renamed Hover IDs
+    // 2. S5 All Target Renamed Packs: Pill-to-Station Alignment (< 45px) & Renamed Hover IDs
     // ------------------------------------------------------------------
-    for (const slug of ['spacex-spcx', 'mixue-02097']) {
+    for (const slug of COMPANIES) {
       await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(slug)}); window.__anatomia.setLayer('S5');`);
       for (let w = 0; w < 24; w++) {
         await sleep(120);
@@ -534,9 +563,9 @@ async function main() {
     }
 
     // ------------------------------------------------------------------
-    // 3. S6 All 6 Renamed Capsules: 0 "降级态", Part-Only Alpha Fill >= 15%, Real 8-Connected Pixel BFS === parts.length
+    // 3. S6 All Target Renamed Capsules: 0 "降级态", Part-Only Alpha Fill >= 15%, Real 8-Connected Pixel BFS === parts.length
     // ------------------------------------------------------------------
-    for (const slug of ['spacex-spcx', 'mixue-02097']) {
+    for (const slug of COMPANIES) {
       await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany(${JSON.stringify(slug)}); window.__anatomia.setLayer('S6');`);
       await sleep(500);
 
@@ -626,23 +655,41 @@ async function main() {
     }
 
     // ------------------------------------------------------------------
-    // 4. S1 Live Ceiling Override on Renamed Mixue Zone (`20,000 / 20,000`)
+    // 4. S1 Live Ceiling Override on Renamed Mixue Zone (`20,000 / 20,000`) when mixue-02097 is in scope
     // ------------------------------------------------------------------
-    await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('mixue-02097'); window.__anatomia.setLayer('S1');`);
-    await sleep(500);
-    await cdp.eval(`(() => {
-      const pills = Array.from(document.querySelectorAll('[data-testid^="period-pill-"]'));
-      for (const p of pills) {
-        const pid = p.getAttribute('data-testid').replace('period-pill-', '');
-        if (/E$/.test(pid)) window.__anatomia.setTableOverride('d_ceiling_stores_tier12', pid, 20000);
+    if (COMPANIES.includes('mixue-02097')) {
+      await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('mixue-02097'); window.__anatomia.setLayer('S1');`);
+      await sleep(500);
+      await cdp.eval(`(() => {
+        const pills = Array.from(document.querySelectorAll('[data-testid^="period-pill-"]'));
+        for (const p of pills) {
+          const pid = p.getAttribute('data-testid').replace('period-pill-', '');
+          if (/E$/.test(pid)) window.__anatomia.setTableOverride('d_ceiling_stores_tier12', pid, 20000);
+        }
+      })()`);
+      await sleep(650);
+      const s1Plaque = await cdp.eval(`(document.querySelector('[data-testid="mixue-s1-plaque-c3_zone_1"]')?.innerText || '').replace(/\\s+/g, ' ').trim()`);
+      if (!/20,000\s*\/\s*20,000/.test(s1Plaque)) {
+        failures.push(`C3 S1 live ceiling override failed on renamed zone c3_zone_1: got "${s1Plaque}" (expected "20,000 / 20,000")`);
       }
-    })()`);
-    await sleep(650);
-    const s1Plaque = await cdp.eval(`(document.querySelector('[data-testid="mixue-s1-plaque-c3_zone_1"]')?.innerText || '').replace(/\\s+/g, ' ').trim()`);
-    if (!/20,000\s*\/\s*20,000/.test(s1Plaque)) {
-      failures.push(`C3 S1 live ceiling override failed on renamed zone c3_zone_1: got "${s1Plaque}" (expected "20,000 / 20,000")`);
+      logs.push(`  [C3 S1 Ceiling Override] c3_zone_1 plaque="${s1Plaque}"`);
     }
-    logs.push(`  [C3 S1 Ceiling Override] c3_zone_1 plaque="${s1Plaque}"`);
+
+    // 4b. S1 Live Ceiling Override & GMV Scale Check on Renamed Alibaba Compute Grid when alibaba-baba is in scope
+    if (COMPANIES.includes('alibaba-baba')) {
+      await cdp.eval(`window.__anatomia.resetAll(); window.__anatomia.setCompany('alibaba-baba'); window.__anatomia.setLayer('S1');`);
+      for (let w = 0; w < 20; w++) {
+        await sleep(100);
+        const ready = await cdp.eval(`document.querySelectorAll('[data-testid^="compute-s1-plaque-c3_zone_"]').length >= 3`);
+        if (ready) break;
+      }
+      const gmvPlaque = await cdp.eval(`(document.querySelector('[data-testid="compute-s1-plaque-c3_zone_2"]')?.innerText || '').replace(/\\s+/g, ' ').trim()`);
+      if (!/85\.6\s*\/\s*135\s*千亿GMV/.test(gmvPlaque)) {
+        failures.push(`C3 S1 (alibaba-baba) GMV plaque mismatch on renamed c3_zone_2: got "${gmvPlaque}" (expected "85.6 / 135 千亿GMV")`);
+      } else {
+        logs.push(`  [C3 S1 alibaba-baba] c3_zone_2 plaque="${gmvPlaque}"`);
+      }
+    }
 
     const toNonIndexedWarns = cdp.consoleWarnings.filter((w) => /toNonIndexed/i.test(w));
     if (toNonIndexedWarns.length > 0) {

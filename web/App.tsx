@@ -7,6 +7,7 @@ import { TopCommandBar } from './components/layout/TopCommandBar.js';
 import { RightSandboxPane } from './components/layout/RightSandboxPane.js';
 import { PersistentCanvasHost } from './scene3d/PersistentCanvasHost.js';
 import { CausalDagModal } from './components/common/CausalDagModal.js';
+import { MethodologyDrawerModal } from './components/methodology/MethodologyDrawerModal.js';
 import { S1MarketStage } from './stages/S1MarketStage.js';
 import { S2ValueChainStage } from './stages/S2ValueChainStage.js';
 import { S3PeerArenaStage } from './stages/S3PeerArenaStage.js';
@@ -98,6 +99,7 @@ export const App: React.FC = () => {
 
       <RightSandboxPane />
       <CausalDagModal />
+      <MethodologyDrawerModal />
     </div>
   );
 };

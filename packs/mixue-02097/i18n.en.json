@@ -1,0 +1,1067 @@
+{
+  "locale": "en",
+  "company_name": "MIXUE Group",
+  "debt_status_statement": "As of 2026-06-30, unrestricted cash, deposits & wealth-management instruments totaled CNY 216.3926 100M (cash 60.2794 + time deposits 75.1526 + FVTPL wealth products 80.9606; plus 0.1149 restricted cash), with ZERO interest-bearing bank borrowings (down from 0.2817 at YE 2025); on-balance-sheet IFRS 16 lease liabilities stood at CNY 2.2775 100M (ROU assets 5.4338); a special dividend of CNY 10.0599 100M (RMB 2.65/share) was paid ex-dividend on 2026-11-06.",
+  "layer_titles": {
+    "S1": "01 Market Space",
+    "S2": "02 Value Chain",
+    "S3": "03 Peer Arena",
+    "S4": "04 Financial Ledger",
+    "S5": "05 Scaling & Pools",
+    "S6": "06 Unit Model",
+    "VALUATION": "∑ Valuation & 3-Stmts"
+  },
+  "layer_subtitles": {
+    "S1": "30,000-Township Penetration Funnel & Five-Tier Store Ceilings",
+    "S2": "6 Self-Owned Megafactories & 31+9-Country Cold-Chain Moat",
+    "S3": "HKEX Top-5 Tea Chains 1:1 Store Footprint Chessboard",
+    "S4": "B2B Supply-Chain Ledger (CNY 78.5B Retail GMV Off-Statement)",
+    "S5": "Lagged Payback Store Flywheel & Factory/Cold-Chain Vintage Pools",
+    "S6": "Lower-Tier vs. High-Rent Store & CNY 6.4 Cup Cutaway",
+    "VALUATION": "IFRS 16 3-Statements + CNY→HKD FX Bridge + Joint Valuation"
+  },
+  "snapshots": {
+    "2026H1": "H1 2026 Interim Actuals (Ended 2026-06-30)",
+    "2025H1": "H1 2025 Interim Comparative Base"
+  },
+  "off_statement_metrics": {
+    "system_retail_gmv": {
+      "label": "System-Wide Franchise Store Retail GMV",
+      "boundary_warning": "Off-statement metric (NEVER conflate with MIXUE statutory revenue): retail cup receipts belong to franchisees; MIXUE recognizes B2B revenue strictly from ~40.5% ingredient/packaging procurement, new-store equipment, and franchise fees (FY25A ~CNY 78.5B retail GMV vs. CNY 33.56B statutory revenue)."
+    }
+  },
+  "sources": {
+    "SRC-MIXUE-HKEX-2026H1-INTERIM": {
+      "title": "MIXUE Group 2026 Interim Report (Six Months Ended 2026-06-30, EY Reviewed, HKEXnews)",
+      "provider": "HKEXnews Official Filing",
+      "excerpt": "2026-06-30 Assets CNY 32.87B = Liabilities 5.81B + Equity 27.06B; zero bank debt; H1 revenue CNY 15.22B, EBIT 2.98B, OCF 2.05B; 63,987 global stores; CNY 1.006B special dividend paid Nov 2026."
+    },
+    "SRC-MIXUE-HKEX-2025AR": {
+      "title": "MIXUE Group 2025 & 2024 Annual Reports and Global Offering Prospectus (EY Audited FY22A–FY25A)",
+      "provider": "HKEXnews Official Filing",
+      "excerpt": "EY-audited FY22A–FY25A revenue CNY 13.58B/20.30B/24.83B/33.56B; parent net profit 2.00B/3.14B/4.44B/5.89B; ending stores 28,983/37,565/46,479/59,823."
+    },
+    "SRC-MIXUE-HKEX-MONTHLY-202611": {
+      "title": "MIXUE Group HKEX Monthly Return of Equity Issuer (as of 2026-11-30)",
+      "provider": "HKEXnews Official Filing",
+      "excerpt": "Exact issued shares: 379,618,800 (150,883,058 H-shares + 228,735,742 domestic unlisted shares; 0 treasury)."
+    },
+    "SRC-MIXUE-FINDB-26H1": {
+      "title": "FIN Overseas Financial Database — MIXUE Group Structured Financials",
+      "provider": "FIN Open Platform",
+      "excerpt": "Structured FY22A–H1 2026 financial aggregation via FIN API."
+    },
+    "SRC-MIXUE-OMNI-OPS": {
+      "title": "FIN Operational Database — MIXUE City-Tier Store & Cold-Chain Metrics",
+      "provider": "FIN Operational Graph",
+      "excerpt": "City-tier store counts, closure rates, and 31 domestic + 9 overseas warehouse metrics."
+    },
+    "SRC-MIXUE-PEERS-2612": {
+      "title": "HKEX Freshly-Made Tea Sector Closing Quotes & Peer Comparison (2026-12-23)",
+      "provider": "FIN Market Database",
+      "excerpt": "2026-12-23 closing prices: MIXUE (02097.HK) HK$190.80, Guming (01364.HK) HK$23.26, Chabaidao (02555.HK) HK$4.035, Nayuki (02150.HK) HK$0.735."
+    },
+    "SRC-MIXUE-ZYP-2609": {
+      "title": "China Post Securities: MIXUE Single-Store Optimization & Multi-Brand Strategy + FY25 Earnings Call",
+      "provider": "China Post Securities Research",
+      "excerpt": "FY25A goods/equipment GM 29.9%, franchise services GM 82.6%; <6,000 of China's ~30,000 townships penetrated; consolidated 1,354 Fulu Craft Beer stores in 2025."
+    },
+    "SRC-MIXUE-VALUATION-MODEL": {
+      "title": "MIXUE Group B2B Supply-Chain SOTP & 5-Year Fade Calibration Methodology",
+      "provider": "Company Anatomia Quantitative Modeling Framework"
+    }
+  },
+  "nodes": {
+    "d_new_tier12_stores": {
+      "label": "Mainland Tier 1–2 Baseline Annual Store Openings",
+      "mechanism": "Modulated by lagged franchisee ROI multiplier and clamped at the 33,000-store saturation ceiling."
+    },
+    "d_new_tier3_stores": {
+      "label": "Mainland Tier 3 & Township Baseline Annual Store Openings",
+      "mechanism": "Under 6,000 of 30,000 Chinese townships covered; largest expansion hinterland (55,000-store cap)."
+    },
+    "d_new_overseas_stores": {
+      "label": "Overseas Baseline Annual Store Openings",
+      "mechanism": "Measured expansion during Indonesia/Vietnam optimization, accelerating as 9-country logistics mature."
+    },
+    "d_base_churn_cn_pct": {
+      "label": "Mainland China Baseline Annual Store Closure Rate",
+      "mechanism": "H1 2026 annualized ~4.2% churn; automatically rises when prior-year store payback deteriorates."
+    },
+    "d_base_churn_os_pct": {
+      "label": "Overseas Baseline Annual Store Closure Rate",
+      "mechanism": "Reflects active pruning of early Southeast Asian sites (upgraded sites achieve 1.7x daily sales)."
+    },
+    "d_h1_2026_stores_tier12": {
+      "label": "2026-06-30 Mainland Tier 1–2 Actual Store Count",
+      "mechanism": "Locked to H1 2026 interim actuals (25,019 stores across Tier 1, New Tier 1 & Tier 2)."
+    },
+    "d_h1_2026_stores_tier3": {
+      "label": "2026-06-30 Mainland Tier 3 & Township Actual Store Count",
+      "mechanism": "Locked to H1 2026 interim actuals (34,590 stores)."
+    },
+    "d_h1_2026_stores_overseas": {
+      "label": "2026-06-30 Overseas Actual Store Count",
+      "mechanism": "Locked to H1 2026 interim actuals (4,378 stores)."
+    },
+    "d_h1_2026_new_open_total": {
+      "label": "H1 2026 Realized Gross New Franchise Openings",
+      "mechanism": "Locked to 5,455 H1 openings for FY26E stub new-store equipment revenue continuity."
+    },
+    "d_h1_2026_closed_total": {
+      "label": "H1 2026 Realized Store Closures",
+      "mechanism": "Locked to 1,289 H1 closures."
+    },
+    "d_min_stores_tier12": {
+      "label": "Tier 1–2 Store Stock Floor",
+      "mechanism": "Physical lower bound for Tier 1–2 store stock."
+    },
+    "d_ceiling_stores_tier12": {
+      "label": "Tier 1–2 Trade-Area Saturation Ceiling (33,000 Stores)",
+      "mechanism": "Hard upper cap (4k Tier 1 + 14k New Tier 1 + 15k Tier 2); lights named constraint badge when hit."
+    },
+    "d_min_stores_tier3": {
+      "label": "Tier 3 & Township Store Floor",
+      "mechanism": "Physical lower bound for lower-tier store stock."
+    },
+    "d_ceiling_stores_tier3": {
+      "label": "Tier 3 & 30,000-Township Capacity Ceiling (55,000 Stores)",
+      "mechanism": "Hard capacity cap across county and township networks."
+    },
+    "d_min_stores_overseas": {
+      "label": "Overseas Store Stock Floor",
+      "mechanism": "Physical lower bound for international store stock."
+    },
+    "d_ceiling_stores_overseas": {
+      "label": "Overseas Medium-Term Capacity Ceiling (16,000 Stores)",
+      "mechanism": "Medium-term ceiling across Southeast Asia, APAC, Central Asia & Americas."
+    },
+    "d_cups_per_day": {
+      "label": "Average Daily Cups Sold per Store",
+      "mechanism": "Calibrated at 516 cups/day with H2 summer-autumn seasonality weighting."
+    },
+    "d_cup_price_yuan": {
+      "label": "Retail Tax-Inclusive ASP per Cup (CNY)",
+      "mechanism": "CNY 4 lemonade, CNY 2 ice cream & CNY 6–8 fruit tea/coffee ultra-value positioning."
+    },
+    "d_store_monthly_fixed_w": {
+      "label": "Lower-Tier Standard Store Monthly Fixed Cost (CNY 10K/mo)",
+      "mechanism": "Franchisee rent, staff & utilities (off MIXUE P&L, drives next-year openings via lagged ROI)."
+    },
+    "d_tier1_highrent_monthly_fixed_w": {
+      "label": "Tier-1 High-Rent Store Monthly Fixed Cost (CNY 10K/mo)",
+      "mechanism": "Contrasts high-rent urban payback compression inside the S6 dual-format cutaway."
+    },
+    "d_store_init_invest_w": {
+      "label": "Franchisee Initial Store CapEx (CNY 10K/store)",
+      "mechanism": "Fit-out, smart equipment pack, opening inventory & deposit numerator for static payback."
+    },
+    "d_purchase_ratio_pct": {
+      "label": "Franchisee HQ Ingredient Procurement Share of Retail GMV",
+      "mechanism": "Core bridge converting off-statement retail GMV into MIXUE B2B goods revenue (~40.5%)."
+    },
+    "d_equip_pack_price_w": {
+      "label": "New-Store Smart Equipment Pack ASP (CNY 10K/store)",
+      "mechanism": "One-time smart ice maker, sealer & espresso machine package sold per new store."
+    },
+    "d_annual_franchise_fee_w": {
+      "label": "Annual Franchise Management & Training Fee (CNY 10K/store·yr)",
+      "mechanism": "Asset-light royalty discipline: franchise fees represent only ~2.5% of group revenue (82.6% GM)."
+    },
+    "d_self_prod_rate_pct": {
+      "label": "Daka International Self-Production Ratio",
+      "mechanism": "Higher in-house manufacturing of syrups, jams, tea & cups directly expands B2B gross margin."
+    },
+    "d_raw_cost_shock_pct": {
+      "label": "Fresh-Milk/Fruit Upgrade & Commodity Cost Shock",
+      "mechanism": "Models H1 2026 'Fresh & Pure' ingredient upgrade (-1.2pp temporary GM investment)."
+    },
+    "d_selling_and_admin_rate_pct": {
+      "label": "Group Cash Selling, Distribution & Admin Expense Ratio",
+      "mechanism": "Anchored to H1 2026 actuals (10.75% cash SG&A + 0.64% D&A/SBC = 11.39% GAAP SG&A)."
+    },
+    "d_rd_rate_pct": {
+      "label": "Group Cash R&D Expense Ratio",
+      "mechanism": "Stable ~0.3% of revenue focused on beverage formulas and smart store IoT."
+    },
+    "d_capex_intensity_pct": {
+      "label": "Factories & Cold-Chain Annual CapEx / Revenue",
+      "mechanism": "65% allocated to 6 smart food factories (14-yr life) and 35% to 31+9-country cold-chain hubs (8-yr life)."
+    },
+    "d_factory_useful_life_years": {
+      "label": "Smart Food Factory & Production Line Useful Life",
+      "mechanism": "Drives vintage(capex_smart_factories, life, 20) depreciation convolution."
+    },
+    "d_cold_chain_useful_life_years": {
+      "label": "Cold-Chain AS/RS Warehouse Equipment Useful Life",
+      "mechanism": "Drives vintage(capex_cold_chain_warehouses, life, 15) depreciation queue."
+    },
+    "d_cup_raw_base_yuan": {
+      "label": "Per-Cup Origin-Sourced Agricultural Raw Cost (CNY/cup)",
+      "mechanism": "Direct origin procurement of lemons, tea leaf, fresh milk & cane sugar."
+    },
+    "d_cup_factory_base_yuan": {
+      "label": "Daka In-House Processing Cost per Cup (CNY/cup)",
+      "mechanism": "High-volume automated line amortization across 6 bases."
+    },
+    "d_cup_logistics_yuan": {
+      "label": "Owned Cold-Chain Fulfillment Cost per Cup (CNY/cup)",
+      "mechanism": "Dense 31-warehouse linehaul supporting zero basic delivery fee to domestic franchisees."
+    },
+    "d_peer_outsourced_markup_and_log_yuan": {
+      "label": "Peer Outsourced OEM Markup + 3PL Cold-Chain Penalty (CNY/cup)",
+      "mechanism": "OEM vendor margin (CNY 0.48) + third-party cold-chain (CNY 0.36) = CNY 0.84/cup cost disadvantage."
+    },
+    "d_dso_days": {
+      "label": "Days Sales Outstanding (DSO — Cash-Before-Delivery)",
+      "mechanism": "Anchored to CNY 60.9M receivables (~0.8 days) under strict prepaid B2B terms."
+    },
+    "d_dio_days": {
+      "label": "Days Inventory Outstanding (DIO — Seasonal Agri Buffer)",
+      "mechanism": "Anchored to CNY 3.83B strategic fruit/tea inventory (~56 days)."
+    },
+    "d_dpo_days": {
+      "label": "Days Payable Outstanding (DPO)",
+      "mechanism": "Anchored to CNY 1.86B trade payables (~30-day settlement per Note 13)."
+    },
+    "d_effective_tax_rate_pct": {
+      "label": "Group Blended Effective Tax Rate",
+      "mechanism": "Reflects agricultural processing exemptions and Western Development incentives (~20.6%)."
+    },
+    "d_cash_yield_rate_pct": {
+      "label": "Cash, Deposits & Low-Risk Wealth Product Yield",
+      "mechanism": "Applied to opening CNY 21.6B liquidity fortress for clean interest income."
+    },
+    "d_debt_interest_rate_pct": {
+      "label": "Bank Borrowing Interest Rate (Zero Balance)",
+      "mechanism": "Zero bank debt at 2026-06-30 yields exact zero bank interest (IFRS 16 lease interest separate)."
+    },
+    "d_penalty_overdraft_rate_pct": {
+      "label": "Extreme-Stress Overdraft Penalty Rate",
+      "mechanism": "Only triggers if extreme downside stress exhausts the CNY 21.6B cash fortress."
+    },
+    "d_dividend_payout_annual_yi": {
+      "label": "Regular Annual Cash Dividend Payout (CNY 100M)",
+      "mechanism": "Supported by CNY 21.6B net cash and CNY 4B–6B annual free cash flow."
+    },
+    "d_fx_cny_to_hkd": {
+      "label": "CNY to HKD Exchange Rate (via AST fx())",
+      "mechanism": "Converts CNY per-share fair value via whitelisted fx() primitive to HKD trading basis."
+    },
+    "d_wacc_pct": {
+      "label": "Consolidated Baseline WACC",
+      "mechanism": "9.2% baseline discount rate for Hong Kong consumer staple supply-chain leader."
+    },
+    "d_terminal_growth_pct": {
+      "label": "Post-Fade Perpetual Growth Rate (g)",
+      "mechanism": "Strictly clamped to g <= WACC - 1.0pp."
+    },
+    "d_fade_years": {
+      "label": "Transparent Steady-State Fade Horizon (Years)",
+      "mechanism": "5 explicit fade years (FY31E–FY35E) beyond FY30E."
+    },
+    "d_goods_steady_margin_pct": {
+      "label": "Supply-Chain Goods Steady-State EBIT Margin (After SBC)",
+      "mechanism": "Mature vertically integrated B2B supply-chain operating margin."
+    },
+    "d_equip_steady_margin_pct": {
+      "label": "Smart Equipment Steady-State EBIT Margin",
+      "mechanism": "Steady replacement and new-store hardware margin."
+    },
+    "d_franch_steady_margin_pct": {
+      "label": "Franchise Services Steady-State EBIT Margin",
+      "mechanism": "High-margin recurring fee and digital supervision profitability."
+    },
+    "d_goods_steady_capex_pct": {
+      "label": "Supply-Chain Goods Steady Maintenance CapEx / Revenue",
+      "mechanism": "Ongoing line upgrades once 6 core bases are built out."
+    },
+    "d_equip_steady_capex_pct": {
+      "label": "Equipment Segment Steady CapEx / Revenue",
+      "mechanism": "Asset-light tooling and joint-R&D mold maintenance."
+    },
+    "d_franch_steady_capex_pct": {
+      "label": "Franchise Services Steady Digital CapEx / Revenue",
+      "mechanism": "AI site selection and smart store inspection IT investment."
+    },
+    "d_prob_overseas_localization_breakout": {
+      "label": "[Joint P1] Overseas 9-Country Logistics & Second-Curve Breakout",
+      "mechanism": "Controls Factor 1 overseas expansion breakout probability."
+    },
+    "d_prob_lucky_cup_beer_matrix": {
+      "label": "[Joint P2] Lucky Cup + Fulu Craft Beer Daypart Synergy Probability",
+      "mechanism": "Controls Factor 2 multi-brand upside probability."
+    },
+    "d_prob_fresh_upgrade_margin_recovery": {
+      "label": "[Joint P3] 74% Self-Production & Cold-Chain Margin Harvest Probability",
+      "mechanism": "Controls Factor 3 supply-chain efficiency harvest probability."
+    },
+    "d_anchor_ppe_factories_yi": {
+      "label": "Anchor 6 Smart Factories PP&E Net Book Value (CNY 100M)",
+      "mechanism": "65% of 2026-06-30 PP&E net (CNY 35.6818 100M) feeding the factory vintage() pool."
+    },
+    "d_anchor_ppe_cold_chain_yi": {
+      "label": "Anchor Cold-Chain Warehouses PP&E Net Book Value (CNY 100M)",
+      "mechanism": "35% of 2026-06-30 PP&E net (CNY 19.2132 100M; exact sum = 54.8950)."
+    },
+    "d_anchor_rem_life_factor_mixue": {
+      "label": "Anchor PP&E Pool Remaining-Life Calibration Factor",
+      "mechanism": "Calibrates H2 2026E D&A smoothly to H1 2026 realized PP&E depreciation (CNY 2.4139 100M)."
+    },
+    "d_h2_summer_seasonality_weight": {
+      "label": "H2 Summer-Autumn Beverage Peak Seasonality Weight",
+      "mechanism": "Captures Jul–Oct peak demand (55.2% H2 share calibrated to FY25A 55.68% actual)."
+    },
+    "d_special_dividend_2026h2_yi": {
+      "label": "2026-11-06 Paid Special Cash Dividend (CNY 100M)",
+      "mechanism": "RMB 2.65/sh × 379.62M shares = CNY 10.0599 100M recorded in H2 2026E CFF."
+    },
+    "d_prob_tea_price_war_downside": {
+      "label": "[Joint P2-Tail] Tea Price War & Cannibalization Tail Risk",
+      "mechanism": "Controls Factor 2 left-tail same-store pressure probability."
+    },
+    "c_goods_gross_margin_pct": {
+      "label": "Supply-Chain Goods Gross Margin Guardrail [18%, 38%]",
+      "mechanism": "Links self-production & commodity shocks to B2B margin within franchisee-sustainable bounds."
+    },
+    "c_stores_tier12": {
+      "label": "Mainland Tier 1–2 Active Stores (33,000 Cap)",
+      "mechanism": "Rolls from 25,019 H1 actuals and lights ceiling badge upon reaching 33,000 saturation."
+    },
+    "c_stores_tier3": {
+      "label": "Mainland Tier 3 & Township Active Stores (55,000 Cap)",
+      "mechanism": "Rolls from 34,590 H1 actuals under the 55,000-store county/township ceiling."
+    },
+    "c_stores_overseas": {
+      "label": "Overseas Active Stores (16,000 Cap)",
+      "mechanism": "Rolls from 4,378 H1 actuals capturing Indonesia/Vietnam tuning and global rollout."
+    },
+    "q_delivery_platform_price_war": {
+      "label": "Delivery Subsidy Taper & Trade-Area Store Density Risk",
+      "mechanism": "Post-2025 subsidy normalization and >64k store density pressure mature-store daily cup volumes.",
+      "open_question": "Can 'Fresh & Pure' upgrades and transit/scenic formats hold mature stores above 500 cups/day?"
+    },
+    "q_lucky_cup_and_overseas_execution": {
+      "label": "Lucky Cup Restructuring & Overseas Site-Upgrading Execution",
+      "mechanism": "Upgrading legacy SE Asia stalls to 1.7x-sales sites while shifting Lucky Cup to unit-profit priority.",
+      "open_question": "Can 9-country local cold-chain hubs replicate China's zero-freight flywheel in the Americas & Central Asia?"
+    },
+    "store_annual_gmv_w": {
+      "label": "Standard Franchise Store Annual Retail GMV (CNY 10K/yr)",
+      "mechanism": "Daily cups × retail cup price × 365 days."
+    },
+    "store_monthly_gmv_w": {
+      "label": "Standard Franchise Store Monthly Retail GMV (CNY 10K/mo)",
+      "mechanism": "Monthly store top-line receipts (~CNY 9.64 10K/mo baseline)."
+    },
+    "store_monthly_gross_profit_w": {
+      "label": "Franchisee Monthly Store Gross Profit After HQ Procurement (CNY 10K/mo)",
+      "mechanism": "Retains ~59.5% store-level gross margin after ~40.5% MIXUE ingredient procurement."
+    },
+    "store_monthly_net_profit": {
+      "label": "Lower-Tier Standard Store Monthly Pre-Tax Cash Profit (CNY 10K/mo)",
+      "mechanism": "Store gross profit minus rent, labor, utilities & franchise fee (~CNY 2.32 10K/mo)."
+    },
+    "store_payback_months": {
+      "label": "Lower-Tier Standard Store Static Payback (Months)",
+      "mechanism": "Returns explicit undefined('never_payback') when monthly net profit <= 0 (zero 99.9 fake sentinels)."
+    },
+    "tier1_highrent_monthly_net_w": {
+      "label": "Tier-1 High-Rent Store Monthly Net Profit Contrast (CNY 10K/mo)",
+      "mechanism": "Shows how CNY 5.8 10K/mo Tier-1 rent compresses returns despite +18% higher cup volume."
+    },
+    "tier1_highrent_payback_months": {
+      "label": "Tier-1 High-Rent Store Static Payback (Months)",
+      "mechanism": "Live S6 contrast: ~15-month lower-tier payback vs. ~28+ months in Tier-1 malls."
+    },
+    "store_monthly_roi": {
+      "label": "Franchisee Standard Store Monthly Cash ROI",
+      "mechanism": "Smooth continuous inverse payback domain driving next-year expansion flywheel without singularities."
+    },
+    "hq_b2b_rev_per_cup_yuan": {
+      "label": "MIXUE HQ B2B Ingredient Revenue per Cup (CNY/cup)",
+      "mechanism": "HQ captures ~CNY 2.59 per CNY 6.4 retail cup via exclusive ingredient supply."
+    },
+    "mixue_self_supply_cost_per_cup_yuan": {
+      "label": "MIXUE Vertically Integrated Supply Cost per Cup (CNY/cup)",
+      "mechanism": "Origin sourcing + 6 in-house bases + 31-warehouse cold-chain (~CNY 1.78/cup)."
+    },
+    "peer_outsourced_cost_per_cup_yuan": {
+      "label": "Peer Outsourced + 3PL Cold-Chain Cost per Cup (CNY/cup)",
+      "mechanism": "Outsourced procurement + OEM markup + 3PL cold-chain (~CNY 2.28/cup; MIXUE saves >21%)."
+    },
+    "store_fixed_cost_per_cup_yuan": {
+      "label": "Store Fixed Rent & Labor Allocated per Cup (CNY/cup)",
+      "mechanism": "Amortizes fixed store overhead across daily cup volume (safe zero_denominator guard at 0 cups)."
+    },
+    "lagged_store_monthly_roi": {
+      "label": "Prior-Year Franchisee Monthly ROI (Explicit lag() Signal)",
+      "mechanism": "Year-t openings and churn respond to Year-(t-1) franchisee profitability — zero contemporaneous cycle."
+    },
+    "flywheel_open_multiplier": {
+      "label": "Franchisee Re-Investment & New Opening Multiplier",
+      "mechanism": "Contracts toward 0.25x if payback exceeds 16 months; accelerates up to 1.18x below 11 months."
+    },
+    "flywheel_churn_adder_pct": {
+      "label": "Lagged Payback Deterioration Extra Churn Adder",
+      "mechanism": "Adds up to +8.0pp incremental churn when store economics sour, driving genuine net store contraction."
+    },
+    "effective_churn_cn_pct": {
+      "label": "Mainland China Effective Annual Closure Rate",
+      "mechanism": "Baseline domestic churn plus lagged store-profit feedback."
+    },
+    "effective_churn_os_pct": {
+      "label": "Overseas Effective Annual Closure Rate",
+      "mechanism": "Baseline overseas optimization churn plus lagged payback feedback."
+    },
+    "global_stores_total": {
+      "label": "Global Ending Active Store Count",
+      "mechanism": "Exact sum of constrained Tier 1–2, Tier 3/Township & Overseas store stocks."
+    },
+    "global_average_active_stores": {
+      "label": "Global Period-Average Active Stores",
+      "mechanism": "Mid-point active store count used to derive system-wide annual cups and B2B goods flow."
+    },
+    "annual_gross_new_stores": {
+      "label": "Annual Gross New Franchise Store Openings",
+      "mechanism": "Respects tier saturation ceilings so capped regions only generate replacement equipment sales."
+    },
+    "off_statement_system_gmv_yi": {
+      "label": "[Off-Statement] System-Wide Retail GMV (CNY 100M)",
+      "mechanism": "Quarantined outside S4 GAAP border; flows into HQ revenue strictly through procurement ratio."
+    },
+    "rev_supply_chain_goods": {
+      "label": "Goods Sales Revenue (In-House Ingredients & Packaging)",
+      "mechanism": "H1 2026 locked (CNY 143.38 100M); forecast = avg stores × store GMV × procurement ratio (~94% of total)."
+    },
+    "rev_equipment_sales": {
+      "label": "Equipment Sales Revenue (New-Store Smart Hardware)",
+      "mechanism": "Bound directly to gross new store openings × equipment pack ASP."
+    },
+    "rev_franchise_services": {
+      "label": "Franchise & Related Services Revenue",
+      "mechanism": "H1 2026 locked (CNY 4.182 100M, ~2.7% share), underscoring supply-chain DNA."
+    },
+    "consolidated_revenue_cny": {
+      "label": "MIXUE Consolidated Statutory Revenue (CNY 100M)",
+      "mechanism": "Exact sum of Goods, Equipment & Franchise segments (H1 2026 locked at 152.1580)."
+    },
+    "consolidated_revenue_hkd": {
+      "label": "Consolidated Revenue in HKD (via AST fx() Primitive)",
+      "mechanism": "Cross-currency revenue converted cleanly via whitelisted fx()."
+    },
+    "consolidated_run_rate_rev_cny": {
+      "label": "Annualized Physical Run-Rate Statutory Revenue (CNY 100M)",
+      "mechanism": "Run-rate revenue basis for H2 2026E stub OpEx and CapEx alignment."
+    },
+    "capex_smart_factories": {
+      "label": "6 Smart Food Factories Annual CapEx (CNY 100M)",
+      "mechanism": "Automated production base expansion across Henan, Hainan, Yunnan, Guangxi, Anhui & Chongqing (65% share)."
+    },
+    "capex_cold_chain_warehouses": {
+      "label": "31+9-Country Digital Cold-Chain Hubs CapEx (CNY 100M)",
+      "mechanism": "Fresh-milk cold-chain and localized overseas distribution hubs (35% share)."
+    },
+    "total_capex_cny": {
+      "label": "Consolidated Annual Capital Expenditures (CNY 100M)",
+      "mechanism": "Sum of smart factory and cold-chain warehouse CapEx."
+    },
+    "vintage_da_factories": {
+      "label": "Smart Food Factories vintage() Depreciation Flow (CNY 100M)",
+      "mechanism": "Single source of truth unifying CNY 35.6818 100M anchor NBV with incremental factory CapEx."
+    },
+    "vintage_da_cold_chain": {
+      "label": "Cold-Chain Warehouse vintage() Depreciation Flow (CNY 100M)",
+      "mechanism": "Single source of truth unifying CNY 19.2132 100M anchor NBV with incremental cold-chain CapEx."
+    },
+    "goods_cash_cogs": {
+      "label": "Goods Segment Cash COGS (Excl. Factory/Cold-Chain D&A)",
+      "mechanism": "Aligns GAAP Goods gross margin precisely to c_goods_gross_margin_pct after vintage D&A."
+    },
+    "equip_cash_cogs": {
+      "label": "Equipment Segment Direct Cash Hardware Cost",
+      "mechanism": "Direct procurement & assembly cost (~29% gross margin)."
+    },
+    "franch_cash_cogs": {
+      "label": "Franchise Services Direct Supervision & Training Cost",
+      "mechanism": "Aligned to 82.6% franchise gross margin (17.4% direct cost)."
+    },
+    "goods_cash_rd": {
+      "label": "Goods Supply-Chain Formula & Extraction Cash R&D",
+      "mechanism": "Recipe development, tea roasting & cold-chain freshness R&D."
+    },
+    "equip_cash_rd": {
+      "label": "Smart Store Automation Equipment Cash R&D",
+      "mechanism": "IoT tea-brewing and ice-making equipment engineering."
+    },
+    "franch_cash_rd": {
+      "label": "AI Site Selection & Digital Inspection Cash R&D",
+      "mechanism": "Digital franchise management tools highlighted in FY25 earnings call."
+    },
+    "goods_cash_sga": {
+      "label": "Goods Segment Selling, Snow King IP & Admin Cash OpEx",
+      "mechanism": "Primary brand, warehouse fulfillment staff, and HQ admin cash expenses."
+    },
+    "equip_cash_sga": {
+      "label": "Equipment Installation & After-Sales Cash SG&A",
+      "mechanism": "Store hardware deployment and maintenance overhead."
+    },
+    "franch_cash_sga": {
+      "label": "Franchise Regional Supervision & Operations Cash SG&A",
+      "mechanism": "Regional field teams serving 29,775 franchisees."
+    },
+    "goods_sbc": {
+      "label": "Supply-Chain Share-Based Compensation (SBC)",
+      "mechanism": "Post-IPO employee RSU expense (deducted once in UFCF)."
+    },
+    "equip_sbc": {
+      "label": "Equipment Engineering Share-Based Compensation (SBC)",
+      "mechanism": "Hardware engineering equity awards."
+    },
+    "franch_sbc": {
+      "label": "Franchise & Overseas Operations SBC",
+      "mechanism": "International and digital operations equity awards."
+    },
+    "dividends_paid_schedule_yi": {
+      "label": "Cash Dividend Payout Schedule (H2 2026E Special + Regular)",
+      "mechanism": "Locks CNY 10.0599 100M Nov 2026 special dividend into H2 2026E CFF; regular annual payouts thereafter."
+    },
+    "minority_interest_income_yi": {
+      "label": "Non-Controlling Interest (NCI — Fulu Craft Beer et al.)",
+      "mechanism": "Tracked explicitly in S4 Sankey NCI node and BS equity roll-forward."
+    },
+    "other_operating_income_net_yi": {
+      "label": "Other Operating Income & Grants Net (Within EBIT)",
+      "mechanism": "HKEX-format operating grants and net gains (bank deposit interest strictly separated into financial income)."
+    }
+  },
+  "valves": {
+    "v_new_tier12": {
+      "label": "Mainland Tier 1–2 Baseline Openings (Run Rate)",
+      "group_label": "1 · Store Expansion & Lagged Churn Flywheel",
+      "doc": {
+        "meaning": "Baseline gross annual openings across Tier 1, New Tier 1 & Tier 2 cities (stores/yr).",
+        "calibration": "Reached 25,019 stores by H1 2026; management focusing on high-traffic scenic & transit nodes.",
+        "formula": "Actual Openings_t = Base × Flywheel(ROI_{t-1}), clamped at 33,000 ceiling",
+        "transmission": "Drives new-store equipment revenue and high-tier store base (lights ceiling badge at cap)"
+      }
+    },
+    "v_new_tier3": {
+      "label": "Tier 3 & Township Baseline Openings (Run Rate)",
+      "group_label": "1 · Store Expansion & Lagged Churn Flywheel",
+      "doc": {
+        "meaning": "Baseline annual franchise openings across counties and China's 30,000 townships (stores/yr).",
+        "calibration": "34,590 stores by H1 2026 with <20% of 30,000 townships penetrated.",
+        "formula": "Actual Openings_t = Base × Flywheel(ROI_{t-1}), clamped at 55,000 ceiling",
+        "transmission": "Core growth engine driving B2B ingredient tonnage and cold-chain density"
+      }
+    },
+    "v_new_overseas": {
+      "label": "Overseas Annual Openings (FY30E Target)",
+      "group_label": "1 · Store Expansion & Lagged Churn Flywheel",
+      "doc": {
+        "meaning": "Target FY30E annual store openings across SE Asia, APAC, Central Asia & Americas.",
+        "calibration": "4,378 stores & 9-country local warehousing by H1 2026 after Indonesia/Vietnam site tuning.",
+        "formula": "S-curve ramp from 320/yr optimization pace toward FY30E target",
+        "transmission": "Bridges overseas second-curve strategic factor and global network scale"
+      }
+    },
+    "v_base_churn_cn": {
+      "label": "Mainland Baseline Closure Rate (Run Rate)",
+      "group_label": "1 · Store Expansion & Lagged Churn Flywheel",
+      "doc": {
+        "meaning": "Normal annual domestic franchise store closure rate (%).",
+        "calibration": "3.8% (2023) -> 4.6% (2025) -> 4.2% annualized (H1 2026), far below 12–18% industry average.",
+        "formula": "Effective Churn_t = min(25%, Base Churn + Lagged Payback Stress Adder_{t-1})",
+        "transmission": "Controls net domestic store retention and franchisee ecosystem stability"
+      }
+    },
+    "v_base_churn_os": {
+      "label": "Overseas Baseline Closure Rate (Run Rate)",
+      "group_label": "1 · Store Expansion & Lagged Churn Flywheel",
+      "doc": {
+        "meaning": "Baseline overseas store pruning and relocation closure rate (%).",
+        "calibration": "Peaked ~11.4% during 2025 Indonesia/Vietnam upgrades; normalizing as site standards mature.",
+        "formula": "Effective Overseas Churn_t = min(28%, Base + 0.7 × Lagged Stress Adder_{t-1})",
+        "transmission": "Governs when international store count inflects back into rapid net growth"
+      }
+    },
+    "v_cups_per_day": {
+      "label": "Daily Cups per Store (Run Rate, 0-Cup Singularity Safe)",
+      "group_label": "2 · Cup Pricing & Franchisee Unit Ledger",
+      "doc": {
+        "meaning": "Average daily freshly-made drinks & ice cream cups sold per active store.",
+        "calibration": "465–535 cups/day historically; dialing to 0 returns explicit 'Never Payback' and triggers lagged store contraction.",
+        "formula": "Annual Store GMV = Daily Cups × Cup Price × 365",
+        "transmission": "S6 Store Net Profit & Payback -> Lagged S5 Flywheel -> S4 HQ B2B Goods Revenue"
+      }
+    },
+    "v_cup_price": {
+      "label": "Retail Cup ASP (CNY/cup)",
+      "group_label": "2 · Cup Pricing & Franchisee Unit Ledger",
+      "doc": {
+        "meaning": "Tax-inclusive retail average price paid by consumers per cup (CNY).",
+        "calibration": "Anchors the CNY 6 mass-market moat vs. CNY 14–15 mid-tier peers.",
+        "formula": "HQ B2B Rev / Cup = Cup ASP × Procurement Ratio (~CNY 2.59/cup)",
+        "transmission": "Expands both franchisee gross profit pool and HQ supply-chain revenue"
+      }
+    },
+    "v_store_monthly_fixed": {
+      "label": "Store Monthly Rent, Labor & Utilities (CNY 10K/mo)",
+      "group_label": "2 · Cup Pricing & Franchisee Unit Ledger",
+      "doc": {
+        "meaning": "Monthly store fixed operating costs borne by franchisee (CNY 10K/mo).",
+        "calibration": "Lower-tier standard store ~CNY 3.1–3.4 10K/mo vs. CNY 5.8 10K/mo in Tier-1 malls.",
+        "formula": "Franchisee Net Profit = Monthly GMV × (1 - Procurement %) - Fixed Costs - Fee/12",
+        "transmission": "Off HQ P&L, but governs payback months and next-year expansion via lag()"
+      }
+    },
+    "v_store_init_invest": {
+      "label": "Initial Franchise Store Investment (CNY 10K/store)",
+      "group_label": "2 · Cup Pricing & Franchisee Unit Ledger",
+      "doc": {
+        "meaning": "Upfront store fit-out, smart equipment pack, opening stock & deposit (CNY 10K).",
+        "calibration": "CNY 35–37 10K per prospectus and franchise onboarding disclosures.",
+        "formula": "Static Payback (mo) = Initial Investment / Monthly Net Profit (fails cleanly if <= 0)",
+        "transmission": "Directly changes monthly cash ROI and franchisee multi-store reinvestment"
+      }
+    },
+    "v_purchase_ratio": {
+      "label": "HQ Procurement Share of Store GMV (Run Rate)",
+      "group_label": "3 · HQ B2B Supply Chain & Self-Production Moat",
+      "doc": {
+        "meaning": "Percentage of retail GMV franchisees spend procuring MIXUE ingredients & packaging (%).",
+        "calibration": "Historically stable at 40.1%–41.0% balancing HQ monetization with franchisee prosperity.",
+        "formula": "HQ Goods Revenue = System-Wide Retail GMV × Procurement Ratio",
+        "transmission": "Two-way game valve: raising take lifts year-1 HQ revenue but slows year-2 openings via ROI backlash"
+      }
+    },
+    "v_self_prod_rate": {
+      "label": "Core Ingredient Self-Production Rate (FY30E Target)",
+      "group_label": "3 · HQ B2B Supply Chain & Self-Production Moat",
+      "doc": {
+        "meaning": "Share of total ingredients & packaging produced inside Daka International's 6 owned bases (%).",
+        "calibration": "100% of core drink ingredients in-house; blended ratio rising from ~60% (2023) toward 65%+.",
+        "formula": "Goods GM = clamp(26.5% + (SelfProd - 40%)×0.22 - CostShock×0.55, 18%, 38%)",
+        "transmission": "S2 Eliminates OEM Vendor Markup -> Expands B2B Gross Margin & Cash Conversion"
+      }
+    },
+    "v_raw_cost_shock": {
+      "label": "'Fresh & Pure' Upgrade & Raw Material Cost Shock (Run Rate)",
+      "group_label": "3 · HQ B2B Supply Chain & Self-Production Moat",
+      "doc": {
+        "meaning": "Unit raw cost delta from sugar/lemon/tea swings and fresh-milk cold-chain upgrade (%).",
+        "calibration": "Calibrated to H1 2026 GM dip from 31.64% to 30.43% during 'Fresh & Pure' rollout.",
+        "formula": "Each +1% shock trims HQ Goods GM by ~0.55pp net of scale sourcing",
+        "transmission": "S2 Cup Supply Cost -> S4 Goods Gross Profit -> EBIT & FCF"
+      }
+    },
+    "v_selling_admin_rate": {
+      "label": "Group Cash Selling & Admin Expense Ratio (Run Rate)",
+      "group_label": "3 · HQ B2B Supply Chain & Self-Production Moat",
+      "doc": {
+        "meaning": "Snow King IP marketing, warehouse fulfillment staff & HQ admin as % of revenue.",
+        "calibration": "9.59% (FY25A) -> 11.4% (H1 2026); ~10.6%–10.75% normalized across summer peak.",
+        "formula": "Cash SG&A = Consolidated Revenue × Cash SG&A Ratio",
+        "transmission": "Governs S4 OpEx ribbon width and consolidated EBIT margin"
+      }
+    },
+    "v_capex_intensity": {
+      "label": "Smart Factories & Cold-Chain CapEx / Revenue (Run Rate)",
+      "group_label": "3 · HQ B2B Supply Chain & Self-Production Moat",
+      "doc": {
+        "meaning": "Annual CapEx for base expansion and overseas cold-chain hubs as % of revenue.",
+        "calibration": "Tapered from 7.96% (FY22A) to 5.01% (FY25A) as 6 core bases entered service.",
+        "formula": "Total CapEx = Smart Factories (65%) + Cold-Chain Warehouses (35%)",
+        "transmission": "Feeds 3-statement PP&E roll, vintage() depreciation pools & FCF"
+      }
+    },
+    "v_factory_useful_life": {
+      "label": "Smart Factory Useful Life (Run Rate)",
+      "group_label": "3 · HQ B2B Supply Chain & Self-Production Moat",
+      "doc": {
+        "meaning": "Blended accounting depreciation life of 6 food production bases & lines (years).",
+        "calibration": "Matches 20-yr plant buildings & 10-yr food machinery (~14-yr blended).",
+        "formula": "vintage(capex_smart_factories, Life, 20, anchor_nbv, rem_factor)",
+        "transmission": "Links CNY 3.57B anchor base pool & new line CapEx into P&L D&A"
+      }
+    },
+    "v_cold_chain_useful_life": {
+      "label": "Cold-Chain AS/RS Warehouse Useful Life (Run Rate)",
+      "group_label": "3 · HQ B2B Supply Chain & Self-Production Moat",
+      "doc": {
+        "meaning": "Depreciation life of refrigeration & automated sorting equipment across 31+9-country hubs (years).",
+        "calibration": "Standard 8-year cold-chain logistics equipment useful life.",
+        "formula": "vintage(capex_cold_chain_warehouses, Life, 15, anchor_nbv, rem_factor)",
+        "transmission": "Links CNY 1.92B anchor warehouse pool & new hub CapEx into P&L D&A"
+      }
+    },
+    "v_fx_cny_hkd": {
+      "label": "CNY → HKD Exchange Rate (via AST fx())",
+      "group_label": "4 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "FX conversion rate translating CNY per-share value into HKEX 02097.HK HKD price.",
+        "calibration": "Spot 2026-12-23 ~1.082 HKD/CNY.",
+        "formula": "Fair Value (HKD) = fx(Fair Value CNY, CNY_to_HKD, \"HKD\")",
+        "transmission": "Enforces strict cross-currency Quantity integrity vs. HK$190.80 spot price"
+      }
+    },
+    "v_wacc": {
+      "label": "Consolidated Baseline WACC (Run Rate)",
+      "group_label": "4 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Baseline discount rate for unlevered free cash flows (%).",
+        "calibration": "8.5%–10.0% typical range for high-cash-conversion Hong Kong staple leaders (9.2% base).",
+        "formula": "DF(t) = (1 + WACC_seg)^(-(t - as_of_2026_12_23))",
+        "transmission": "Discounts all 3 segments and clamps terminal growth g <= WACC - 1.0pp"
+      }
+    },
+    "v_terminal_growth": {
+      "label": "Post-Fade Perpetual Growth Rate g (Clamped <= WACC-1pp)",
+      "group_label": "4 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Perpetual FCF growth beyond FY35E (post 5-year fade horizon) (%).",
+        "calibration": "2.8% aligned to long-term inflation and mass-beverage staple frequency.",
+        "formula": "g_eff = min(g, WACC_seg - 1.0pp)",
+        "transmission": "Drives terminal present value and terminal share of EV"
+      }
+    },
+    "v_prob_overseas_breakout": {
+      "label": "[Scenario Prob] Overseas 9-Country Logistics & Second-Curve Breakout",
+      "group_label": "4 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability of Factor 1 upside (1,900/yr overseas openings by FY30E, churn down to 5.2%).",
+        "calibration": "Upgraded Indonesia/Vietnam sites achieve 1.7x daily sales; Americas/Central Asia queues validate brand pull.",
+        "formula": "P(Overseas Breakout) + P(Base Tuning) === 1.0",
+        "transmission": "Feeds 12-state Cartesian joint valuation waterfall"
+      }
+    },
+    "v_prob_lucky_cup_matrix": {
+      "label": "[Scenario Prob] Lucky Cup + Fulu Beer Multi-Brand Daypart Synergy",
+      "group_label": "4 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability of Factor 2 upside (morning coffee + evening craft beer lifting daily cups to 555).",
+        "calibration": "3-state mutually exclusive factor alongside 20% price-war tail & 50% base residual.",
+        "formula": "P(Multi-Brand) + P(Price War Tail) + P(Base Residual) === 1.0",
+        "transmission": "Couples non-linearly with store ROI flywheel and self-production factor"
+      }
+    },
+    "v_prob_tea_price_war": {
+      "label": "[Scenario Prob] Tea Price War & Density Cannibalization Tail Risk",
+      "group_label": "4 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability of Factor 2 left tail (daily cups drop to 440, domestic churn rises to 6.2%).",
+        "calibration": "Completes n - 1 = 2 independent probability sliders for Factor 2.",
+        "formula": "P(Multi-Brand) + P(Price War Tail) + P(Base Residual) === 1.0",
+        "transmission": "Quantifies downside flywheel contraction in joint expected value E[V]"
+      }
+    },
+    "v_prob_fresh_supply_harvest": {
+      "label": "[Scenario Prob] 74% Self-Production & Cold-Chain Margin Harvest",
+      "group_label": "4 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability of Factor 3 margin harvest (74% self-production, SG&A down to 9.8%).",
+        "calibration": "40% harvest vs. 60% continued strategic price concession to defend share.",
+        "formula": "P(Margin Harvest) + P(Concession Base) === 1.0",
+        "transmission": "Completes the 4th independent probability slider across the 12-state joint tree"
+      }
+    }
+  },
+  "scenarios": {
+    "base": {
+      "label": "H1 2026 Store Quality Base",
+      "description": "Anchored to 63,987 stores & 'Fresh & Pure' upgrade; disciplined pace defends ~15-month payback while overseas optimizes."
+    },
+    "bear": {
+      "label": "Tea Price War & Cannibalization",
+      "description": "Density cannibalization cuts daily cups to 435, +8% raw cost shock, 6.5% domestic churn, WACC rises to 10.4%."
+    },
+    "bull": {
+      "label": "Township Density + Overseas & Lucky Cup",
+      "description": "Daily cups rebound to 555, self-production hits 74%, and 9-country logistics drive 1,800/yr overseas openings."
+    }
+  },
+  "segments": {
+    "supply_chain_goods": "Goods Sales (In-House Ingredients & Packaging)",
+    "equipment_sales": "Equipment Sales (Smart Store Hardware)",
+    "franchise_services": "Franchise & Related Services"
+  },
+  "segments_sotp": {
+    "supply_chain_goods": "In-House Ingredients & Packaging B2B Supply Chain",
+    "equipment_sales": "Smart Store Equipment & Upgrade Cycles",
+    "franchise_services": "Franchise Management, Training & Digital Tools"
+  },
+  "asset_classes": {
+    "smart_factories": "Daka 6 Smart Food Production Bases",
+    "cold_chain_warehouses": "Global 31+9-Country Cold-Chain AS/RS Hubs"
+  },
+  "bridge_items": {
+    "intangibles_goodwill": [
+      "Fulu Craft Beer acquisition goodwill & trademarks carried flat under IFRS impairment testing."
+    ],
+    "deferred_revenue": [
+      "Franchisee cash-before-delivery advances & deferred franchise fees rolling proportionally with revenue."
+    ],
+    "lease_rou_and_liab": [
+      "Strict IFRS / HKFRS 16: ROU depreciation in EBIT, lease interest in finance costs, lease principal repayment in CFF."
+    ]
+  },
+  "ev_to_equity_bridge": {
+    "bridge_cash_deposits_wealth_mgmt": "Add: Unrestricted Cash, Time Deposits & FVTPL Wealth Products (2026-06-30: 216.39 100M CNY)",
+    "bridge_zero_bank_debt": "Less: Interest-Bearing Bank Borrowings (2026 Interim Report Verified: ZERO)",
+    "bridge_special_dividend_202611": "Less: Special Cash Dividend Paid 2026-11-06 (RMB 2.65/sh = 10.06 100M CNY)",
+    "bridge_ifrs16_lease_liabilities": "Less: IFRS 16 Lease Liabilities (2.28 100M CNY; lease principal NOT double-deducted in UFCF)",
+    "bridge_minority_interest_nci": "Less: Non-Controlling Interests (Fulu Craft Beer et al.: 3.32 100M CNY)"
+  },
+  "strategic_factors": {
+    "factor_overseas_second_curve": {
+      "label": "Overseas Localized Cold-Chain & SE Asia / Americas Second Curve",
+      "mechanism": "9-country warehousing and local sourcing lower overseas churn from 8.2% to 5.2% and scale FY30E openings to 1,900/yr.",
+      "outcomes": {
+        "gradual_tuning_base": {
+          "label": "Indonesia/Vietnam Steady Tuning (Base)",
+          "description": "Focus on legacy stall upgrades; 750/yr overseas openings by FY30E."
+        },
+        "global_localization_breakout": {
+          "label": "Local Factories + Americas/SE Asia Breakout",
+          "description": "1,900/yr overseas openings by FY30E with churn down to 5.2%."
+        }
+      }
+    },
+    "factor_multi_brand_and_sss": {
+      "label": "Lucky Cup + Fulu Craft Beer Synergy vs. Tea Cannibalization",
+      "mechanism": "Spans all-daypart multi-brand cup lift and price-war cannibalization tail across 12 joint states.",
+      "outcomes": {
+        "steady_sss_base": {
+          "label": "516 Cups/Day Steady State (Base)",
+          "description": "Controlled expansion defends ~15-month franchisee payback."
+        },
+        "coffee_beer_daypart_synergy": {
+          "label": "Morning Coffee + Evening Craft Beer Breakout",
+          "description": "Daily cups rise to 555 and county/township openings hit 7,800/yr."
+        },
+        "tea_price_war_cannibalization": {
+          "label": "Tea Price War & Cannibalization (Left Tail)",
+          "description": "Daily cups drop to 440 and domestic churn climbs to 6.2%, curbing next-year openings."
+        }
+      }
+    },
+    "factor_fresh_supply_efficiency": {
+      "label": "'Fresh & Pure' Cold-Chain Scale & 74% Self-Production Harvest",
+      "mechanism": "Full utilization of 6 bases lifts self-production to 74% and digests fresh-milk logistics costs.",
+      "outcomes": {
+        "strategic_concession_base": {
+          "label": "Ongoing Value Concession (Base)",
+          "description": "68% self-production while absorbing 2.5% fresh-ingredient upgrade investment."
+        },
+        "full_vertical_margin_harvest": {
+          "label": "74% Self-Production + Scale Harvest",
+          "description": "74% self-production, -1.0% raw cost benefit, and SG&A levered down to 9.8%."
+        }
+      }
+    }
+  },
+  "scene": {
+    "s1_primary_scale_label": "10^7 m Global 17-Country & 30,000-Township Penetration Grid",
+    "five_axis_boundary": {
+      "product_scope": "B2B ingredients, packaging & smart equipment supply chain serving value tea, ice cream, coffee (Lucky Cup) & craft beer (Fulu) stores",
+      "geography": "All Mainland China city tiers (incl. 30,000 townships) + 17 SE Asia, APAC, Central Asia & Americas markets",
+      "customer_segment": "Small-business franchisees serving mass-market CNY 4–8 daily beverage consumers",
+      "time_basis": "Annual statutory B2B supply-chain revenue (strictly distinct from retail store GMV)",
+      "unit_basis": "CNY 100 Millions / Year"
+    },
+    "funnel_stages": {
+      "tam_global_mass_beverage_gmv": {
+        "label": "China & SE Asia Mass Fresh-Beverage Retail GMV (~CNY 920B Retail)",
+        "physical_bottleneck_note": "Includes CNY 15–30 direct & mid-tier chains; must be de-watered to value B2B supply-chain basis"
+      },
+      "tam_b2b_supply_chain_addressable": {
+        "label": "Value Fresh-Beverage B2B Supply-Chain TAM (~40.5% Conversion)",
+        "physical_bottleneck_note": "Derived from ~CNY 530B mass retail demand × ~40.5% HQ procurement capture"
+      },
+      "sam_tier_ceilings_serviceable": {
+        "label": "5-Tier & Overseas Cold-Chain Serviceable Store Cap SAM (104k Stores)",
+        "physical_bottleneck_note": "Bounded by trade-area spacing, 30,000-township 12h cold-chain reach & overseas localization"
+      },
+      "som_mixue_captured_b2b_rev": {
+        "label": "MIXUE Live Sandbox Captured Statutory Revenue (SOM)",
+        "physical_bottleneck_note": "Dynamically coupled from global active stores, daily cups & lagged ROI flywheel"
+      }
+    },
+    "s1_visual_bindings": {
+      "tier12_store_pillars": "Stores",
+      "tier3_township_store_pillars": "Stores",
+      "overseas_store_pillars": "Stores",
+      "tier12_ceiling_stores": "Stores",
+      "tier3_ceiling_stores": "Stores",
+      "overseas_ceiling_stores": "Stores"
+    },
+    "terrain_zones": {
+      "tier12": {
+        "title": "Tier 1–2 Dense Urban Hubs",
+        "subtitle": "Fast-pickup & transit infill",
+        "unit_label": "Stores"
+      },
+      "tier3_township": {
+        "title": "Tier 3 & 30k Townships",
+        "subtitle": "31-hub 12h zero-freight moat",
+        "unit_label": "Stores"
+      },
+      "overseas_17": {
+        "title": "SE Asia & 17 Overseas Markets",
+        "subtitle": "9-country localized cold-chain curve",
+        "unit_label": "Stores"
+      }
+    },
+    "stage_band_labels": {
+      "upstream": "Origin Agri Sourcing & Smart IoT Hardware",
+      "midstream": "6 In-House Bases & 31-Hub Cold-Chain Core",
+      "downstream": "Global Franchisees & Multi-Brand Outlets"
+    },
+    "entities": {
+      "ent_yunnan_hainan_agri": {
+        "name": "Anyue Lemon / Yunnan Coffee / Hainan Coconut / Guangxi Sugar Origins",
+        "country_or_region": "China (SC/YN/HI/GX)",
+        "role_summary": "10,000-ton direct origin procurement of fresh fruit, tea, dairy & cane sugar",
+        "contract_or_share_detail": "Bypasses multi-layer wholesalers, cutting raw input cost ~12% vs. smaller peers"
+      },
+      "ent_newcapec": {
+        "name": "Newcapec Electronics",
+        "country_or_region": "Zhengzhou, China",
+        "role_summary": "Disclosed supplier of smart POS payment & campus digital hardware",
+        "contract_or_share_detail": "FIN supply-chain graph verified CNY 24.28M 2025 disclosed procurement (#1 reverse disclosure)"
+      },
+      "ent_daka_six_bases": {
+        "name": "Daka International 6 Smart Production Bases (HN/HI/YN/GX/AH/CQ)",
+        "ticker_or_code": "02097.HK (Wholly-Owned)",
+        "country_or_region": "6 Regions in China",
+        "role_summary": "100% in-house production of core syrups, fruit jams, tea, coffee & cups",
+        "contract_or_share_detail": "All 6 bases active in H1 2026; ~65% blended self-production across all SKUs"
+      },
+      "ent_shangdao_cold_chain": {
+        "name": "Shangdao Smart Logistics (31 Domestic + 9-Country Overseas Cold-Chain)",
+        "ticker_or_code": "02097.HK (Wholly-Owned)",
+        "country_or_region": "China & 9 Overseas Countries",
+        "role_summary": "Digital cold-chain network offering zero basic freight fees to domestic stores",
+        "contract_or_share_detail": "31 domestic & 9-country overseas hubs enabling 'Fresh & Pure' fresh-milk delivery"
+      },
+      "ent_franchisees_network": {
+        "name": "29,775 Global Franchisees (63,951 Franchised Stores)",
+        "country_or_region": "17 Countries",
+        "role_summary": "Direct B2B buyers of MIXUE ingredients, equipment & services (2.15 stores/franchisee)",
+        "contract_or_share_detail": "Cash-before-delivery ~40.5% procurement generating >99% of H1 2026 group revenue"
+      },
+      "ent_subbrands_lucky_fulu": {
+        "name": "Lucky Cup (Value Coffee) & Fulu Craft Beer (1,354 Stores)",
+        "country_or_region": "Mainland China",
+        "role_summary": "Second growth matrix sharing the same roasting, syrup & cold-chain backbone",
+        "contract_or_share_detail": "Captures morning coffee & evening craft-beer dayparts while amortizing factory D&A"
+      }
+    },
+    "edges": {
+      "edge_agri_daka": "10,000t+ Direct Origin Agri Procurement",
+      "edge_newcapec_mixue": "Smart POS & Campus Systems (CNY 24.28M)",
+      "edge_daka_coldchain": "100% Core Ingredients -> 31+9-Country Hubs",
+      "edge_coldchain_franchisees": "Prepaid B2B Cold-Chain Supply (Statutory Rev)",
+      "edge_coldchain_subbrands": "Shared Coffee & Craft-Beer Cold-Chain"
+    },
+    "margin_capture_comparison": {
+      "title": "Outsourced Tea Peers vs. MIXUE 6-Base Self-Production + 31-Hub Cost per Cup",
+      "outsourced_benchmark_label": "Outsourced Peers (Broker Markup + OEM Margin + 3PL Cold-Chain)",
+      "integrated_company_label": "MIXUE (Origin Sourcing + 6 In-House Bases + Owned Cold-Chain)",
+      "cost_saving_summary": "Defends ~30.4%–31.1% HQ B2B gross margin at CNY 6.4 retail price while leaving ~59.5% gross margin for franchisees."
+    },
+    "peers": {
+      "peer_mixue": {
+        "company_name": "MIXUE Group",
+        "product_or_format_name": "28m² High-Turnover Fast-Pickup Franchise",
+        "annual_volume_note": "FY25A Rev CNY 33.56B / NP 5.89B; H1 2026 Rev 15.22B / NP 2.30B",
+        "moat_differentiation_note": "CNY 6 national moat + 65% self-production + CNY 21.6B cash & zero bank debt"
+      },
+      "peer_guming": {
+        "company_name": "Guming",
+        "product_or_format_name": "42m² Regional Dense Fresh-Fruit Tea",
+        "annual_volume_note": "FY25A Rev CNY 12.91B / NP 3.11B; H1 2026 Rev 7.47B / NP 1.57B (21.0% NPM)",
+        "moat_differentiation_note": "CNY 14 lower-tier fresh-tea leader with 2-day cold-chain cadence in core provinces"
+      },
+      "peer_chabaidao": {
+        "company_name": "Chabaidao",
+        "product_or_format_name": "38m² Delivery-Led Mid-Tier Franchise",
+        "annual_volume_note": "FY25A Rev CNY 5.40B / NP 0.81B; H1 2026 Rev 2.66B / NP 0.34B",
+        "moat_differentiation_note": "Asset-light national sub-warehouse network facing mid-tier margin pressure in H1 2026"
+      },
+      "peer_auntea_jenny": {
+        "company_name": "Auntea Jenny",
+        "product_or_format_name": "40m² Northern Lower-Tier Grain & Fruit Tea",
+        "annual_volume_note": "FY25A Rev CNY 4.47B / NP 0.50B; H1 2026 Rev 2.59B / NP 0.32B",
+        "moat_differentiation_note": "Strong northern county penetration; OpEx discipline lifted H1 2026 NPM to 12.4%"
+      },
+      "peer_nayuki": {
+        "company_name": "Nayuki",
+        "product_or_format_name": "165m² Direct-Operated Mall Third-Space (Heavy-Cost Counter-Example)",
+        "annual_volume_note": "FY25A Rev CNY 4.33B / Net Loss -0.24B; H1 2026 Rev 1.89B / Loss -0.10B",
+        "moat_differentiation_note": "66% headline GM eroded by rigid mall rent & direct staff payroll (45° red hatched counter-example)"
+      }
+    },
+    "drilldown_hotspots": {
+      "hs_store_format_cutaway": "Lower-Tier vs. High-Rent Store Ledger",
+      "hs_single_cup_anatomy": "CNY 6.4 Single-Cup Value Cutaway"
+    },
+    "s5_visual_bindings": {
+      "global_active_stores": "Stores",
+      "flywheel_open_mult": "x",
+      "factory_vintage_da_yi": "100M CNY/yr",
+      "cold_chain_vintage_da_yi": "100M CNY/yr"
+    },
+    "capsules": {
+      "cap_mixue_store_comparison": {
+        "title": "28m² Lower-Tier Standard Store vs. Tier-1 High-Rent 2.5D Cutaway",
+        "tab_label": "28m² Store Economics",
+        "subtitle": "CNY 350K initial store CapEx & how CNY 33K vs. 58K monthly fixed costs split payback",
+        "cost_display_unit": "10K CNY",
+        "parts": {
+          "store_signage_fitout": "Modular Snow King Storefront & Fast Fit-Out (~140K CNY)",
+          "store_front_ice_bar": "HQ Smart Ice/Soft-Serve/Coffee Equipment Pack (~68K CNY HQ Rev)",
+          "store_rear_cold_stock": "Initial Cold-Chain Stock, Deposit & Monthly Operating Bay"
+        },
+        "summary_metrics": {
+          "standard_payback_months": "mo (Lower-Tier Store)",
+          "highrent_payback_months": "mo (Tier-1 High-Rent)"
+        }
+      },
+      "cap_mixue_single_cup": {
+        "title": "CNY 6.4 Single Cup Physical & Value-Chain Exploded Cutaway",
+        "tab_label": "¥6.4 Single Cup",
+        "subtitle": "How every CNY 6.4 retail cup splits cleanly across franchisee margin, store fixed cost & MIXUE B2B supply",
+        "cost_display_unit": "CNY",
+        "parts": {
+          "cup_lid_straw_pack": "Daka In-House Molded Cup, Seal Film & Straw Packaging",
+          "cup_fresh_fruit_syrup": "6-Base Fruit Jam, Fresh-Milk Base & Tea Extract (Core HQ B2B Rev)",
+          "cup_store_value_retention": "Store-Level Ice/Prep Value-Add (~59.5% Franchisee Gross Profit)"
+        },
+        "summary_metrics": {
+          "hq_b2b_rev_per_cup": "CNY/cup (HQ B2B Rev)",
+          "store_fixed_per_cup": "CNY/cup (Store Fixed Cost)"
+        }
+      }
+    },
+    "due_diligence_prompts": {
+      "dd_h1_slowdown": {
+        "title": "H1 2026 Revenue +2.3% & Net Profit -14.7%: Peak Growth or Deliberate Reset?",
+        "risk_summary": "After 2025 delivery subsidies lifted the base, MIXUE slowed openings and invested -1.2pp GM into 'Fresh & Pure' cold-chain upgrades; test cup volume & raw shock valves."
+      },
+      "dd_lagged_flywheel": {
+        "title": "What Happens Next Year If HQ Pushes Procurement Ratio from 40.5% to 48%?",
+        "risk_summary": "Year-1 HQ profit jumps, but franchisee payback breaches the 16-month threshold — causing the lagged flywheel to slash year-2 openings and raise churn."
+      },
+      "dd_overseas_tuning": {
+        "title": "Overseas Stores Trimmed from 4,895 to 4,378: When Does SE Asia Re-Accelerate?",
+        "risk_summary": "Upgraded Indonesia & Vietnam sites run 1.7x legacy daily sales; test whether 9-country local warehousing unlocks Americas & SE Asia second-curve growth."
+      },
+      "dd_cash_fortress": {
+        "title": "CNY 21.6B Cash & Zero Bank Debt = >30% of HK$72.5B Market Cap: Implied Core Multiple?",
+        "risk_summary": "Stripping out the ~HK$23.4B net cash cushion reveals a deeply penalized implied EV multiple on 64,000 stores' B2B supply-chain cash flows."
+      }
+    }
+  }
+}
