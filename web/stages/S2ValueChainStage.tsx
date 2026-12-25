@@ -4,11 +4,13 @@ import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
 import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
 import { formatFiniteNumber, formatMoneyInScale } from '../lib/formatters.js';
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
+import { t, UiLang } from '../i18n/uiStrings.js';
 
 export const S2ValueChainStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const lang = useWorkbenchStore((s) => s.lang);
 
   const meta = compiledPack.pack.meta;
   const s2 = compiledPack.pack.scene.s2_value_chain;
@@ -38,9 +40,9 @@ export const S2ValueChainStage: React.FC = () => {
     {
       id: 'outsourced_benchmark',
       label: mc.outsourced_benchmark_label,
-      formula: '静态外部层层外包基准单价',
-      formattedValue: formatMoneyInScale(outVal, outCostCell.scale, outCostCell.currency, 2),
-      benchmarkOrShare: '100.0% (外包基准)',
+      formula: t(lang, 's2.outsourced_formula'),
+      formattedValue: formatMoneyInScale(outVal, outCostCell.scale, outCostCell.currency, 2, false, lang),
+      benchmarkOrShare: t(lang, 's2.outsourced_share'),
       tag: outCostCell.tag,
       sourceId: outCostCell.source_id,
     },
@@ -48,8 +50,8 @@ export const S2ValueChainStage: React.FC = () => {
       id: 'vertical_integrated',
       label: mc.integrated_company_label,
       formula: mc.integrated_cost_dsl_expression,
-      formattedValue: formatMoneyInScale(intVal, outCostCell.scale, outCostCell.currency, 2),
-      benchmarkOrShare: `节省 ${formatFiniteNumber(savingPct, 1)}% 单位成本`,
+      formattedValue: formatMoneyInScale(intVal, outCostCell.scale, outCostCell.currency, 2, false, lang),
+      benchmarkOrShare: `${t(lang, 's2.saving_prefix')} ${formatFiniteNumber(savingPct, 1)}% ${t(lang, 's2.saving_suffix')}`,
       tag: 'modeled',
       sourceId: outCostCell.source_id,
       cell: integratedEval.cell,
@@ -66,11 +68,11 @@ export const S2ValueChainStage: React.FC = () => {
         label: ent.ticker_or_code ? `${ent.name} (${ent.ticker_or_code})` : ent.name,
         formula: `${ent.stage} · ${ent.country_or_region}`,
         formattedValue: ent.role_summary,
-        benchmarkOrShare: `${ent.contract_or_share_detail} (置信度 ${Math.round(ent.evidence_confidence.score * 100)}%)`,
+        benchmarkOrShare: `${ent.contract_or_share_detail} (${t(lang, 's2.confidence')} ${Math.round(ent.evidence_confidence.score * 100)}%)`,
         tag: ent.evidence_confidence.level === 'verified' ? 'official' : 'industry',
         sourceId: ent.evidence_confidence.source_refs[0] ?? meta.sources[0]!.source_id,
       })),
-    [s2.entities, meta.sources],
+    [s2.entities, meta.sources, lang],
   );
 
   return (
@@ -79,29 +81,29 @@ export const S2ValueChainStage: React.FC = () => {
       <div className="hero-stage-shell" style={{ background: 'transparent' }}>
         <div className="hero-kpis-overlay">
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">上游具名核心供应节点</div>
+            <div className="hero-kpi-label">{t(lang, 's2.kpi_upstream')}</div>
             <div className="hero-kpi-value tabular-nums-mono">
-              <span style={{ whiteSpace: 'nowrap' }}>{upCount} 家实名实体</span>
+              <span style={{ whiteSpace: 'nowrap' }}>{upCount} {t(lang, 's2.kpi_entities_suffix')}</span>
             </div>
           </div>
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">传统层层外包基准成本</div>
+            <div className="hero-kpi-label">{t(lang, 's2.kpi_outsourced')}</div>
             <div className="hero-kpi-value tabular-nums-mono">
-              {formatMoneyInScale(outVal, outCostCell.scale, outCostCell.currency, 2)}
+              {formatMoneyInScale(outVal, outCostCell.scale, outCostCell.currency, 2, false, lang)}
             </div>
           </div>
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">垂直整合实时成本 ({activePeriodId})</div>
+            <div className="hero-kpi-label">{t(lang, 's2.kpi_integrated')} ({activePeriodId})</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--prussian)' }}>
-              {formatMoneyInScale(intVal, outCostCell.scale, outCostCell.currency, 2)}
+              {formatMoneyInScale(intVal, outCostCell.scale, outCostCell.currency, 2, false, lang)}
             </div>
           </div>
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">去中间加价降幅 · 下游客群</div>
+            <div className="hero-kpi-label">{t(lang, 's2.kpi_saving_down')}</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--verdigris)' }}>
               <span style={{ whiteSpace: 'nowrap' }}>−{formatFiniteNumber(savingPct, 1)}%</span>
               {' · '}
-              <span style={{ whiteSpace: 'nowrap' }}>{downCount} 大客群</span>
+              <span style={{ whiteSpace: 'nowrap' }}>{downCount} {t(lang, 's2.kpi_down_suffix')}</span>
             </div>
           </div>
         </div>
@@ -124,12 +126,13 @@ export const S2ValueChainStage: React.FC = () => {
             scale={outCostCell.scale}
             currency={outCostCell.currency}
             summary={mc.cost_saving_summary}
+            lang={lang}
           />
         </AnatomyPlateCard>
 
         <AnatomyPlateCard
           plateId="s2-entity-graph"
-          title="上下游真实企业实体图谱 (Technology-Mapping 双轴置信度: 关系直接度 × 证据充分度)"
+          title={t(lang, 's2.graph_title')}
           primaryTag="official"
           primarySourceId={meta.sources[0]?.source_id}
           tableRows={entityRows}
@@ -138,11 +141,11 @@ export const S2ValueChainStage: React.FC = () => {
             <table className="ledger-table">
               <thead>
                 <tr>
-                  <th>产业链位置</th>
-                  <th>真实具名实体与代码</th>
-                  <th>国家 / 产区</th>
-                  <th>物理供应 / 采购职能</th>
-                  <th>合同份额与双轴置信度</th>
+                  <th>{t(lang, 's2.col_stage')}</th>
+                  <th>{t(lang, 's2.col_entity')}</th>
+                  <th>{t(lang, 's2.col_region')}</th>
+                  <th>{t(lang, 's2.col_role')}</th>
+                  <th>{t(lang, 's2.col_contract')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,10 +153,10 @@ export const S2ValueChainStage: React.FC = () => {
                   <tr key={ent.id}>
                     <td style={{ fontWeight: 600 }}>
                       {ent.stage === 'upstream'
-                        ? '上游供应'
+                        ? t(lang, 's2.stage_upstream')
                         : ent.stage === 'midstream_core'
-                          ? '中游自控核心'
-                          : '下游买方客户'}
+                          ? t(lang, 's2.stage_midstream')
+                          : t(lang, 's2.stage_downstream')}
                     </td>
                     <td style={{ fontWeight: 700 }}>
                       {ent.name}{' '}
@@ -201,6 +204,7 @@ const MarginCaptureBarSvg: React.FC<{
   readonly scale: number;
   readonly currency: string | null;
   readonly summary: string;
+  readonly lang: UiLang;
 }> = ({
   outsourcedLabel,
   outsourcedVal,
@@ -209,6 +213,7 @@ const MarginCaptureBarSvg: React.FC<{
   scale,
   currency,
   summary,
+  lang,
 }) => {
   const w = 880;
   const h = 236;
@@ -306,7 +311,7 @@ const MarginCaptureBarSvg: React.FC<{
         fontWeight={700}
         className="tabular-nums-mono"
       >
-        {formatMoneyInScale(outsourcedVal, scale, currency, 2)}
+        {formatMoneyInScale(outsourcedVal, scale, currency, 2, false, lang)}
       </text>
       <text x={b1X + barW / 2} y={yZero + 18} textAnchor="middle" fill="var(--ink)" fontSize={12} fontWeight={600}>
         {outLine1}
@@ -347,7 +352,7 @@ const MarginCaptureBarSvg: React.FC<{
         fontWeight={700}
         className="tabular-nums-mono"
       >
-        {formatMoneyInScale(integratedVal, scale, currency, 2)}
+        {formatMoneyInScale(integratedVal, scale, currency, 2, false, lang)}
       </text>
       <text x={b2X + barW / 2} y={yZero + 18} textAnchor="middle" fill="var(--ink)" fontSize={12} fontWeight={600}>
         {intLine1}
@@ -360,7 +365,7 @@ const MarginCaptureBarSvg: React.FC<{
 
       {/* Saving Callout */}
       <text x={padLeft} y={h - 6} fill="var(--verdigris)" fontSize={12} fontWeight={600}>
-        护城河结论：{summary}
+        {t(lang, 's2.moat_prefix')}{summary}
       </text>
     </svg>
   );

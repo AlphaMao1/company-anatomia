@@ -14,12 +14,19 @@ import {
 } from '../lib/formatters.js';
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
 import { CellStateBadge } from '../components/common/EvidenceBadge.js';
+import {
+  CASHFLOW_BRIDGE_LABELS_I18N,
+  SANKEY_NODE_LABELS_I18N,
+  t,
+  UiLang,
+} from '../i18n/uiStrings.js';
 
 export const S4CompanyLedgerStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
   const activeSnapshotId = useWorkbenchStore((s) => s.activeSnapshotId);
+  const lang = useWorkbenchStore((s) => s.lang);
   const s4CarveoutEnabled = useWorkbenchStore((s) => s.s4CarveoutEnabled);
   const setS4CarveoutEnabled = useWorkbenchStore((s) => s.setS4CarveoutEnabled);
   const s3FrozenStripDataUrl = useWorkbenchStore((s) => s.s3FrozenStripDataUrl);
@@ -34,7 +41,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
   const s4Spec = compiledPack.pack.scene.s4_company_ledger;
   const scale = compiledPack.pack.model.accounting.monetary_scale;
   const curr = meta.reporting_currency;
-  const unitText = scaleUnitLabel(scale, curr);
+  const unitText = scaleUnitLabel(scale, curr, lang);
 
   const periodOut =
     evaluation.accounting.byPeriod[activePeriodId] ??
@@ -69,23 +76,23 @@ export const S4CompanyLedgerStage: React.FC = () => {
       .filter((l) => l.amount > 1e-9)
       .map((l) => ({
         id: l.id,
-        label: `${prettySankeyNodeName(l.source, compiledPack)} → ${prettySankeyNodeName(l.target, compiledPack)}`,
-        formula: `毛额流量 >= 0 (${l.secondEncoding.position}${l.secondEncoding.hatched ? ' + 45°斜纹' : ''})`,
-        formattedValue: `${l.secondEncoding.signPrefix}${formatMoneyInScale(l.amount, scale, curr, 2)}`,
-        benchmarkOrShare: `色带高 ${formatFiniteNumber(l.heightPx, 1)} px`,
+        label: `${prettySankeyNodeName(l.source, compiledPack, lang)} → ${prettySankeyNodeName(l.target, compiledPack, lang)}`,
+        formula: `${t(lang, 's4.gross_flow_prefix')} (${l.secondEncoding.position}${l.secondEncoding.hatched ? t(lang, 's4.hatched_suffix') : ''})`,
+        formattedValue: `${l.secondEncoding.signPrefix}${formatMoneyInScale(l.amount, scale, curr, 2, false, lang)}`,
+        benchmarkOrShare: `${t(lang, 's4.ribbon_height')} ${formatFiniteNumber(l.heightPx, 1)} px`,
         tag: periodOut.isHistorical ? 'audited' : 'modeled',
         sourceId: meta.sources[0]!.source_id,
       }));
-  }, [sankeyLayout.links, compiledPack, scale, curr, periodOut.isHistorical, meta.sources]);
+  }, [sankeyLayout.links, compiledPack, scale, curr, periodOut.isHistorical, meta.sources, lang]);
 
   const profitWfRows: PlateLedgerRow[] = useMemo(() => {
     if (sankeyLayout.segmentProfitWaterfallStatus === 'undisclosed') {
       return [
         {
           id: 'undisclosed_seg_ebit',
-          label: '历史未披露分部营业利润口径',
-          formula: 'NA(undisclosed) — 严禁填 0 伪造分部历史损益',
-          formattedValue: '未披露',
+          label: t(lang, 's4.undisclosed_title'),
+          formula: 'NA(undisclosed)',
+          formattedValue: lang === 'en' ? 'Undisclosed' : '未披露',
           benchmarkOrShare: periodOut.periodId,
           tag: 'audited',
           sourceId: meta.sources[0]!.source_id,
@@ -95,37 +102,38 @@ export const S4CompanyLedgerStage: React.FC = () => {
     return sankeyLayout.segmentProfitWaterfall.map((bar) => ({
       id: bar.id,
       label: bar.label,
-      formula: bar.isTotal ? 'Σ(分部贡献 + 内部抵消 + 总部未分配)' : '分部/科目边际贡献',
-      formattedValue: formatMoneyInScale(bar.value, scale, curr, 2, !bar.isTotal),
+      formula: bar.isTotal ? 'Σ(Segments + Elim + HQ)' : lang === 'en' ? 'Segment / Line Contribution' : '分部/科目边际贡献',
+      formattedValue: formatMoneyInScale(bar.value, scale, curr, 2, !bar.isTotal, lang),
       benchmarkOrShare: `[${formatFiniteNumber(bar.runningFrom, 2)} → ${formatFiniteNumber(bar.runningTo, 2)}]`,
       tag: periodOut.isHistorical ? 'audited' : 'modeled',
       sourceId: meta.sources[0]!.source_id,
       inspectNodeId: bar.isTotal ? 'acct_consolidated_ebit' : undefined,
     }));
-  }, [sankeyLayout, periodOut, scale, curr, meta.sources]);
+  }, [sankeyLayout, periodOut, scale, curr, meta.sources, lang]);
 
   const cfWf = sankeyLayout.cashFlowWaterfall;
+  const cfLabels = CASHFLOW_BRIDGE_LABELS_I18N[lang];
   const cfBars = useMemo(() => {
     if (cfWf.basis === 'full_fiscal_year' && cfWf.openingCash !== null && cfWf.closingCash !== null) {
       let cur = cfWf.openingCash;
       const items: Array<{ id: string; label: string; val: number; from: number; to: number; isTotal?: boolean }> = [
-        { id: 'open_cash', label: '期初现金', val: cur, from: 0, to: cur, isTotal: true },
+        { id: 'open_cash', label: cfLabels.open_cash!, val: cur, from: 0, to: cur, isTotal: true },
       ];
       const pushStep = (id: string, label: string, delta: number) => {
         if (Math.abs(delta) < 1e-9 && id === 'fx') return;
         items.push({ id, label, val: delta, from: cur, to: cur + delta });
         cur += delta;
       };
-      pushStep('ocf', '经营现金流 OCF', cfWf.gaapOcf);
-      pushStep('capex', '资本开支 −CapEx', -cfWf.capexOutflow);
+      pushStep('ocf', cfLabels.ocf!, cfWf.gaapOcf);
+      pushStep('capex', cfLabels.capex!, -cfWf.capexOutflow);
       if (Math.abs(cfWf.otherInvesting) > 1e-6) {
-        pushStep('other_inv', '其他投资/理财', cfWf.otherInvesting);
+        pushStep('other_inv', cfLabels.other_inv!, cfWf.otherInvesting);
       }
-      pushStep('cff', '筹资与股息 CFF', cfWf.netFinancing ?? 0);
-      pushStep('fx', '汇率影响', cfWf.fxEffect);
+      pushStep('cff', cfLabels.cff!, cfWf.netFinancing ?? 0);
+      pushStep('fx', cfLabels.fx!, cfWf.fxEffect);
       items.push({
         id: 'close_cash',
-        label: '期末现金',
+        label: cfLabels.close_cash!,
         val: cfWf.closingCash,
         from: 0,
         to: cfWf.closingCash,
@@ -134,24 +142,24 @@ export const S4CompanyLedgerStage: React.FC = () => {
       return items;
     }
     return [
-      { id: 'ocf', label: '经营现金流 OCF', val: cfWf.gaapOcf, from: 0, to: cfWf.gaapOcf },
+      { id: 'ocf', label: cfLabels.ocf!, val: cfWf.gaapOcf, from: 0, to: cfWf.gaapOcf },
       {
         id: 'capex',
-        label: '资本开支 −CapEx',
+        label: cfLabels.capex!,
         val: -cfWf.capexOutflow,
         from: cfWf.gaapOcf,
         to: cfWf.gaapOcf - cfWf.capexOutflow,
       },
       {
         id: 'fcf',
-        label: '自由现金流 FCF',
+        label: cfLabels.fcf!,
         val: cfWf.freeCashFlow,
         from: 0,
         to: cfWf.freeCashFlow,
         isTotal: true,
       },
     ];
-  }, [cfWf]);
+  }, [cfWf, cfLabels]);
 
   const cfRows: PlateLedgerRow[] = useMemo(
     () =>
@@ -160,15 +168,15 @@ export const S4CompanyLedgerStage: React.FC = () => {
         label: b.label,
         formula:
           cfWf.basis === 'full_fiscal_year'
-            ? '期初 + OCF − CapEx + 其他投资 + 筹资 + FX = 期末 (闭合误差 < 1e-4)'
+            ? 'Open + OCF − CapEx + OtherInv + CFF + FX = Close (< 1e-4)'
             : 'OCF − CapEx = FCF',
-        formattedValue: formatMoneyInScale(b.val, scale, curr, 2, !b.isTotal),
-        benchmarkOrShare: `闭合误差 ${cfWf.closureErrorAbs.toExponential(2)}`,
+        formattedValue: formatMoneyInScale(b.val, scale, curr, 2, !b.isTotal, lang),
+        benchmarkOrShare: `${t(lang, 's4.closure_err')} ${cfWf.closureErrorAbs.toExponential(2)}`,
         tag: periodOut.isHistorical ? 'audited' : 'modeled',
         sourceId: meta.sources[0]!.source_id,
         inspectNodeId: b.id === 'close_cash' ? 'acct_closing_cash' : b.id === 'fcf' ? 'acct_free_cash_flow' : undefined,
       })),
-    [cfBars, cfWf, scale, curr, periodOut.isHistorical, meta.sources],
+    [cfBars, cfWf, scale, curr, periodOut.isHistorical, meta.sources, lang],
   );
 
   const rulerRefUnits = Number((80 / Math.max(1e-6, sankeyLayout.pxPerCurrencyUnit)).toFixed(1));
@@ -209,7 +217,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
             }}
           >
             <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-secondary)' }}>
-              03 同业 1:1 比例尺静态冻结铭牌（WebGL 已自动休眠停帧 · 完整保留 {compiledPack.pack.scene.s3_peer_arena.peers.length} 强对照）
+              {t(lang, 's4.frozen_strip_title')} ({compiledPack.pack.scene.s3_peer_arena.peers.length})
             </span>
             <button
               type="button"
@@ -218,7 +226,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
               style={{ height: 24, padding: '0 8px', fontSize: 11 }}
             >
               <ArrowLeft size={11.5} strokeWidth={1.6} />
-              <span>返回 03 同业对比</span>
+              <span>{t(lang, 's4.back_to_s3')}</span>
             </button>
           </div>
           <img
@@ -307,7 +315,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
           }}
         >
           <div style={{ fontWeight: 700, color: 'var(--prussian)' }}>
-            当前查看独立只读快照切口：{activeSnapshot.label}（截至 {activeSnapshot.period_end}，不混入年度 lag 链）
+            {t(lang, 's4.snapshot_banner_prefix')}{activeSnapshot.label} ({t(lang, 's4.snapshot_banner_asof')} {activeSnapshot.period_end})
           </div>
           <div className="tabular-nums-mono" style={{ display: 'flex', gap: 14, fontSize: 12 }}>
             {Object.entries(activeSnapshot.metrics)
@@ -340,10 +348,10 @@ export const S4CompanyLedgerStage: React.FC = () => {
             className="cmd-btn"
             data-testid="s4-esc-back-btn"
             onClick={escapeBack}
-            title="按 Esc 退回 03 同业对比"
+            title={t(lang, 'topbar.esc_title')}
           >
             <ArrowLeft size={13} strokeWidth={1.5} />
-            <span>Esc 返回 03</span>
+            <span>{t(lang, 's4.esc_back_03')}</span>
           </button>
 
           <button
@@ -351,9 +359,9 @@ export const S4CompanyLedgerStage: React.FC = () => {
             className="cmd-btn active"
             data-testid="s4-drilldown-to-s5-btn"
             onClick={handleDrillToS5}
-            title="钻取进入 05 规模运转（周转闭环与多资产折旧队列）"
+            title={t(lang, 's4.drill_to_s5')}
           >
-            <span>钻取 05 规模运转</span>
+            <span>{t(lang, 's4.drill_to_s5')}</span>
             <ArrowUpRight size={13} strokeWidth={1.5} />
           </button>
 
@@ -386,9 +394,11 @@ export const S4CompanyLedgerStage: React.FC = () => {
                 fontSize: 12,
               }}
             >
-              剥离口径：营收 {formatMoneyInScale(periodOut.carveoutSummary.revenue, scale, curr, 2)} ·
-              营业利润 {formatMoneyInScale(periodOut.carveoutSummary.operatingIncome, scale, curr, 2, true)} ·
-              CapEx {formatMoneyInScale(periodOut.carveoutSummary.capex, scale, curr, 2)}
+              {t(lang, 's4.carveout_prefix')}{t(lang, 's4.carveout_rev')}{' '}
+              {formatMoneyInScale(periodOut.carveoutSummary.revenue, scale, curr, 2, false, lang)} ·{' '}
+              {t(lang, 's4.carveout_ebit')}{' '}
+              {formatMoneyInScale(periodOut.carveoutSummary.operatingIncome, scale, curr, 2, true, lang)} ·
+              CapEx {formatMoneyInScale(periodOut.carveoutSummary.capex, scale, curr, 2, false, lang)}
             </span>
           )}
 
@@ -412,7 +422,10 @@ export const S4CompanyLedgerStage: React.FC = () => {
             borderRadius: 'var(--radius-control)',
           }}
         >
-          <span>比例尺 {sankeyLayout.scaleInfo.reScaled ? '(极端压测自适应缩放)' : '(会话锁定)'}:</span>
+          <span>
+            {t(lang, 's4.ruler_label')}{' '}
+            {sankeyLayout.scaleInfo.reScaled ? t(lang, 's4.ruler_rescaled') : t(lang, 's4.ruler_locked')}:
+          </span>
           <span
             style={{
               display: 'inline-block',
@@ -423,10 +436,10 @@ export const S4CompanyLedgerStage: React.FC = () => {
             }}
           />
           <strong>
-            = {formatMoneyInScale(rulerRefUnits, scale, curr, 1)}
+            = {formatMoneyInScale(rulerRefUnits, scale, curr, 1, false, lang)}
           </strong>
           <span style={{ color: 'var(--verdigris)' }}>
-            · 节点最大平衡误差 {maxHubErrPx.toFixed(4)} px ≤ 0.5px
+            {t(lang, 's4.hub_err_prefix')} {maxHubErrPx.toFixed(4)} px ≤ 0.5px
           </span>
         </div>
       </div>
@@ -434,7 +447,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
       {/* Primary Plate 1: Full-Width Deterministic Balanced Sankey + Isolated Off-Statement Box */}
       <AnatomyPlateCard
         plateId="s4-balanced-sankey"
-        title={`确定性平衡损益桑基流图 (${periodOut.periodId} · 单位: ${unitText} · 盈亏双槽零断裂)`}
+        title={`${t(lang, 's4.sankey_title')} (${periodOut.periodId} · ${t(lang, 's1.unit_label')} ${unitText} · ${t(lang, 's4.sankey_subtitle')})`}
         primaryTag={periodOut.isHistorical ? 'audited' : 'modeled'}
         primarySourceId={meta.sources[0]?.source_id}
         tableRows={sankeyLedgerRows}
@@ -461,9 +474,9 @@ export const S4CompanyLedgerStage: React.FC = () => {
                 marginBottom: 4,
               }}
             >
-              <span>法定合并利润表边界内（严格毛额流向 · 亏损由底部 45° 红斜纹缺口槽注入）</span>
+              <span>{t(lang, 's4.gaap_border_label')}</span>
               <span style={{ color: 'var(--prussian)' }}>
-                点击任一分部流带或节点 → 钻取 05 规模运转
+                {t(lang, 's4.drill_hint')}
               </span>
             </div>
             <DeterministicBalancedSankeySvg
@@ -472,6 +485,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
               currency={curr}
               carveoutHighlight={s4CarveoutEnabled}
               compiledPack={compiledPack}
+              lang={lang}
               onDrillToS5={handleDrillToS5}
             />
           </div>
@@ -512,7 +526,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
                       }}
                     >
                       <ShieldAlert size={14} strokeWidth={1.5} />
-                      <span>财报边界外隔离指标：{metric.label}</span>
+                      <span>{t(lang, 's4.off_stmt_prefix')}{metric.label}</span>
                     </div>
                     <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', marginTop: 2 }}>
                       {metric.boundary_warning}
@@ -525,10 +539,10 @@ export const S4CompanyLedgerStage: React.FC = () => {
                         className="tabular-nums-mono"
                         style={{ fontSize: 19, fontWeight: 700, color: 'var(--ochre)' }}
                       >
-                        {formatMoneyInScale(cell.value, cell.scale, cell.currency, 2)}
+                        {formatMoneyInScale(cell.value, cell.scale, cell.currency, 2, false, lang)}
                       </div>
                       <div className="tabular-nums-mono" style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
-                        口径时点: {periodKey}
+                        {t(lang, 's4.as_of_point')} {periodKey}
                       </div>
                     </div>
                   )}
@@ -549,7 +563,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
       >
         <AnatomyPlateCard
           plateId="s4-segment-waterfall"
-          title={`分部营业利润 / 毛利闭合瀑布桥 (${periodOut.periodId})`}
+          title={`${t(lang, 's4.profit_wf_title')} (${periodOut.periodId})`}
           primaryTag={periodOut.isHistorical ? 'audited' : 'modeled'}
           primarySourceId={meta.sources[0]?.source_id}
           tableRows={profitWfRows}
@@ -573,9 +587,9 @@ export const S4CompanyLedgerStage: React.FC = () => {
                 textAlign: 'center',
               }}
             >
-              <div>{periodOut.periodId} 法定财报原件未披露分部营业利润拆分</div>
+              <div>{periodOut.periodId} {t(lang, 's4.undisclosed_title')}</div>
               <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-                严格遵循 A-02 / A-16 防伪铁律：显式标注「未披露分部口径」，绝不填 0 伪造
+                {t(lang, 's4.undisclosed_sub')}
               </div>
             </div>
           ) : (
@@ -590,18 +604,19 @@ export const S4CompanyLedgerStage: React.FC = () => {
               }))}
               scale={scale}
               currency={curr}
+              lang={lang}
             />
           )}
         </AnatomyPlateCard>
 
         <AnatomyPlateCard
           plateId="s4-cashflow-waterfall"
-          title={`闭合现金流滚动瀑布桥 (${periodOut.periodId}${periodOut.isStubPeriod ? ' · 含已实现锁定+推演双闭合' : ''})`}
+          title={`${t(lang, 's4.cf_wf_title')} (${periodOut.periodId}${periodOut.isStubPeriod ? t(lang, 's4.cf_wf_stub_tag') : ''})`}
           primaryTag={periodOut.isHistorical ? 'audited' : 'modeled'}
           primarySourceId={meta.sources[0]?.source_id}
           tableRows={cfRows}
         >
-          <BridgeWaterfallSvg bars={cfBars} scale={scale} currency={curr} />
+          <BridgeWaterfallSvg bars={cfBars} scale={scale} currency={curr} lang={lang} />
         </AnatomyPlateCard>
       </div>
     </div>
@@ -611,40 +626,14 @@ export const S4CompanyLedgerStage: React.FC = () => {
 function prettySankeyNodeName(
   rawId: string,
   cp: ReturnType<typeof useWorkbenchStore.getState>['compiledPack'],
+  lang: UiLang = 'zh',
 ): string {
   if (rawId.startsWith('seg_')) {
     const segId = rawId.slice(4);
     const found = cp.pack.model.accounting.segments.find((s) => s.id === segId);
     return found ? found.label : segId;
   }
-  const map: Record<string, string> = {
-    undisclosed_segments_source: '未披露分部口径',
-    gross_balance_hub: '总营收汇流',
-    operating_balance_hub: '毛利分配节点',
-    net_income_balance_hub: '营业利润/税前',
-    gross_deficit_injector: '毛亏缺口注入',
-    operating_deficit_injector: '营业亏损缺口',
-    net_loss_deficit_injector: '净亏损缺口',
-    cogs_sink: '营业成本 COGS',
-    rd_node: '研发(不含SBC)',
-    sga_node: '销管(不含SBC)',
-    sbc_node: '股权激励 SBC',
-    impairment_node: '资产减值',
-    restructuring_and_other_op_node: '重组与其他经营支出',
-    other_op_income_source: '其他经营净收益',
-    interest_income_source: '利息收入',
-    other_income_source: '非经常净收益',
-    tax_benefit_source: '所得税抵免',
-    interest_expense_sink: '利息支出',
-    other_non_op_sink: '营业外净支出',
-    tax_expense_sink: '所得税费用',
-    minority_interest_nci_sink: '少数股东损益 NCI',
-    minority_interest_nci_source: '少数股东分担亏损',
-    net_profit_retained_sink: '归母净利润',
-    operating_loss_absorption: '结转营业亏损',
-    gross_loss_absorption: '结转毛亏损',
-  };
-  return map[rawId] ?? rawId;
+  return SANKEY_NODE_LABELS_I18N[lang][rawId] ?? rawId;
 }
 
 function estimateSvgLabelWidth(text: string, fontSize: number): number {
@@ -661,8 +650,9 @@ const DeterministicBalancedSankeySvg: React.FC<{
   readonly currency: string;
   readonly carveoutHighlight: boolean;
   readonly compiledPack: ReturnType<typeof useWorkbenchStore.getState>['compiledPack'];
+  readonly lang: UiLang;
   readonly onDrillToS5: () => void;
-}> = ({ layout, scale, currency, carveoutHighlight, compiledPack, onDrillToS5 }) => {
+}> = ({ layout, scale, currency, carveoutHighlight, compiledPack, lang, onDrillToS5 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(760);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
@@ -761,11 +751,18 @@ const DeterministicBalancedSankeySvg: React.FC<{
     }
   >();
 
-  const hubDisplayLabel: Record<string, string> = {
-    gross_balance_hub: '总营收汇流',
-    operating_balance_hub: '毛利分配',
-    net_income_balance_hub: '营业利润/税前',
-  };
+  const hubDisplayLabel: Record<string, string> =
+    lang === 'en'
+      ? {
+          gross_balance_hub: 'Total Revenue',
+          operating_balance_hub: 'Gross Profit',
+          net_income_balance_hub: 'EBIT / Pre-Tax',
+        }
+      : {
+          gross_balance_hub: '总营收汇流',
+          operating_balance_hub: '毛利分配',
+          net_income_balance_hub: '营业利润/税前',
+        };
 
   for (const h of layout.hubs) {
     const hp = hubPos[h.hubId]!;
@@ -804,7 +801,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
         x: x0 - barNodeW,
         y: y0,
         h,
-        label: prettySankeyNodeName(lnk.source, compiledPack),
+        label: prettySankeyNodeName(lnk.source, compiledPack, lang),
         amount: lnk.amount,
         encoding: lnk.encoding,
         colGroup: 'below',
@@ -817,7 +814,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
         x: leftBarX,
         y: y0,
         h,
-        label: prettySankeyNodeName(lnk.source, compiledPack),
+        label: prettySankeyNodeName(lnk.source, compiledPack, lang),
         amount: lnk.amount,
         encoding: lnk.encoding,
         colGroup: 'left',
@@ -831,7 +828,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
         x: x0 - barNodeW,
         y: y0,
         h,
-        label: prettySankeyNodeName(lnk.source, compiledPack),
+        label: prettySankeyNodeName(lnk.source, compiledPack, lang),
         amount: lnk.amount,
         encoding: lnk.encoding,
         colGroup: 'below',
@@ -851,7 +848,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
         x: x1,
         y: y1,
         h,
-        label: prettySankeyNodeName(lnk.target, compiledPack),
+        label: prettySankeyNodeName(lnk.target, compiledPack, lang),
         amount: lnk.amount,
         encoding: lnk.encoding,
         colGroup: 'col2',
@@ -864,7 +861,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
         x: x1,
         y: y1,
         h,
-        label: prettySankeyNodeName(lnk.target, compiledPack),
+        label: prettySankeyNodeName(lnk.target, compiledPack, lang),
         amount: lnk.amount,
         encoding: lnk.encoding,
         colGroup: 'col3',
@@ -877,7 +874,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
         x: x1,
         y: y1,
         h,
-        label: prettySankeyNodeName(lnk.target, compiledPack),
+        label: prettySankeyNodeName(lnk.target, compiledPack, lang),
         amount: lnk.amount,
         encoding: lnk.encoding,
         colGroup: 'col4',
@@ -938,7 +935,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
       box.encoding === 'deficit_red_hatched_up' || box.encoding === 'cost_slate_right'
         ? '−'
         : '+';
-    const valText = `${isHub ? '' : signPrefix}${formatMoneyInScale(box.amount, scale, currency, 2)}`;
+    const valText = `${isHub ? '' : signPrefix}${formatMoneyInScale(box.amount, scale, currency, 2, false, lang)}`;
     const fontSize = isHub ? hubFontSize : labelFontSize;
 
     const maxLabelColW =
@@ -1141,7 +1138,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
               onMouseLeave={() => setHoveredItemId(null)}
               onClick={onDrillToS5}
             >
-              <title>{`${prettySankeyNodeName(lnk.source, compiledPack)} → ${prettySankeyNodeName(lnk.target, compiledPack)} · 点击钻取 → 05 规模运转`}</title>
+              <title>{`${prettySankeyNodeName(lnk.source, compiledPack, lang)} → ${prettySankeyNodeName(lnk.target, compiledPack, lang)} · ${lang === 'en' ? 'Click to drill into 05 Scaling' : '点击钻取 → 05 规模运转'}`}</title>
             </path>
           );
         })}
@@ -1173,7 +1170,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
               onMouseLeave={() => setHoveredItemId(null)}
               onClick={onDrillToS5}
             >
-              <title>{`${box.label} (${formatMoneyInScale(box.amount, scale, currency, 2)}) · 点击钻取 → 05 规模运转`}</title>
+              <title>{`${box.label} (${formatMoneyInScale(box.amount, scale, currency, 2, false, lang)}) · ${lang === 'en' ? 'Click to drill into 05 Scaling' : '点击钻取 → 05 规模运转'}`}</title>
               <rect
                 x={Math.min(box.x - 4, lbl.bboxX0 - 2)}
                 y={Math.min(box.y - 4, lbl.yTop - 2)}
@@ -1261,7 +1258,8 @@ export const BridgeWaterfallSvg: React.FC<{
   }>;
   readonly scale: number;
   readonly currency: string;
-}> = ({ bars, scale, currency }) => {
+  readonly lang?: UiLang;
+}> = ({ bars, scale, currency, lang = 'zh' }) => {
   if (bars.length === 0) return null;
   const w = 460;
   const h = 240;
@@ -1386,7 +1384,7 @@ export const BridgeWaterfallSvg: React.FC<{
               fill={isNeg ? 'var(--danger)' : 'var(--ink)'}
               className="tabular-nums-mono"
             >
-              {formatMoneyInScale(b.val, scale, currency, 1, !b.isTotal)}
+              {formatMoneyInScale(b.val, scale, currency, 1, !b.isTotal, lang)}
             </text>
             <text
               x={cx}
@@ -1396,18 +1394,22 @@ export const BridgeWaterfallSvg: React.FC<{
               fill="var(--ink-secondary)"
               fontWeight={600}
             >
-              {b.label.length > 7 ? (
-                <>
-                  <tspan x={cx} dy={0}>
-                    {b.label.slice(0, 6)}
-                  </tspan>
-                  <tspan x={cx} dy={12}>
-                    {b.label.slice(6, 12)}
-                  </tspan>
-                </>
-              ) : (
-                b.label
-              )}
+              {(() => {
+                const maxLine = lang === 'en' ? 11 : 7;
+                if (b.label.length <= maxLine) return b.label;
+                const sp = b.label.indexOf(' ', Math.floor(maxLine * 0.55));
+                const cut = lang === 'en' && sp > 2 && sp <= maxLine + 2 ? sp : maxLine - 1;
+                return (
+                  <>
+                    <tspan x={cx} dy={0}>
+                      {b.label.slice(0, cut).trim()}
+                    </tspan>
+                    <tspan x={cx} dy={12}>
+                      {b.label.slice(cut).trim().slice(0, maxLine + 2)}
+                    </tspan>
+                  </>
+                );
+              })()}
             </text>
           </g>
         );

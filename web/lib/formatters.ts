@@ -46,7 +46,22 @@ export function currencySymbol(currency: string | null | undefined): string {
   return currency ? `${currency} ` : '';
 }
 
-export function scaleUnitLabel(scale: number, currency: string | null | undefined): string {
+export function scaleUnitLabel(
+  scale: number,
+  currency: string | null | undefined,
+  lang: 'zh' | 'en' = 'zh',
+): string {
+  if (lang === 'en') {
+    if (currency === 'CNY' && Math.abs(scale - 1e8) < 1) return '100M CNY';
+    if (currency === 'CNY' && Math.abs(scale - 1e4) < 1) return '10K CNY';
+    if (currency === 'USD' && Math.abs(scale - 1e9) < 1) return '$B';
+    if (currency === 'USD' && Math.abs(scale - 1e6) < 1) return '$M';
+    if (Math.abs(scale - 1e9) < 1) return 'B';
+    if (Math.abs(scale - 1e8) < 1) return '100M';
+    if (Math.abs(scale - 1e6) < 1) return 'M';
+    if (Math.abs(scale - 1e4) < 1) return '10K';
+    return currency ?? '';
+  }
   if (currency === 'CNY' && Math.abs(scale - 1e8) < 1) return '亿元';
   if (currency === 'CNY' && Math.abs(scale - 1e4) < 1) return '万元';
   if (currency === 'USD' && Math.abs(scale - 1e9) < 1) return '$B';
@@ -64,6 +79,7 @@ export function formatMoneyInScale(
   currency: string | null | undefined,
   decimals: number = 2,
   signed: boolean = false,
+  lang: 'zh' | 'en' = 'zh',
 ): string {
   if (val === null || val === undefined || !Number.isFinite(val)) {
     return '—';
@@ -75,10 +91,18 @@ export function formatMoneyInScale(
     return formatFiniteNumber(val, decimals, { signed, prefix: '$', suffix: 'M' });
   }
   if (currency === 'CNY' && Math.abs(scale - 1e8) < 1) {
-    return formatFiniteNumber(val, decimals, { signed, suffix: ' 亿' });
+    return formatFiniteNumber(val, decimals, {
+      signed,
+      prefix: lang === 'en' ? '¥' : '',
+      suffix: lang === 'en' ? ' (100M)' : ' 亿',
+    });
   }
   if (currency === 'CNY' && Math.abs(scale - 1e4) < 1) {
-    return formatFiniteNumber(val, decimals, { signed, suffix: ' 万' });
+    return formatFiniteNumber(val, decimals, {
+      signed,
+      prefix: lang === 'en' ? '¥' : '',
+      suffix: lang === 'en' ? ' (10K)' : ' 万',
+    });
   }
   return formatFiniteNumber(val, decimals, {
     signed,

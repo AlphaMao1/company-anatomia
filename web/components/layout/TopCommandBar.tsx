@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
+  Compass,
   Layers,
   Link2,
   Monitor,
@@ -12,6 +13,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
+import { t } from '../../i18n/uiStrings.js';
 
 export const TopCommandBar: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
@@ -19,21 +21,25 @@ export const TopCommandBar: React.FC = () => {
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
   const activeSnapshotId = useWorkbenchStore((s) => s.activeSnapshotId);
   const theme = useWorkbenchStore((s) => s.theme);
+  const lang = useWorkbenchStore((s) => s.lang);
   const viewMode = useWorkbenchStore((s) => s.viewMode);
   const pastCount = useWorkbenchStore((s) => s.past.length);
   const futureCount = useWorkbenchStore((s) => s.future.length);
   const turntableDirty = useWorkbenchStore((s) => s.turntableDirty);
   const turntableAzimuthDeg = useWorkbenchStore((s) => s.turntableAzimuthDeg);
   const morphActive = useWorkbenchStore((s) => s.morphState.active);
+  const methodologyModalOpen = useWorkbenchStore((s) => s.methodologyModalOpen);
 
   const setPeriod = useWorkbenchStore((s) => s.setPeriod);
   const setSnapshot = useWorkbenchStore((s) => s.setSnapshot);
   const setTheme = useWorkbenchStore((s) => s.setTheme);
+  const setLang = useWorkbenchStore((s) => s.setLang);
   const setViewMode = useWorkbenchStore((s) => s.setViewMode);
   const undo = useWorkbenchStore((s) => s.undo);
   const redo = useWorkbenchStore((s) => s.redo);
   const escapeBack = useWorkbenchStore((s) => s.escapeBack);
   const resetTurntable = useWorkbenchStore((s) => s.resetTurntable);
+  const openMethodologyModal = useWorkbenchStore((s) => s.openMethodologyModal);
   const syncUrlNow = useWorkbenchStore((s) => s.syncUrlNow);
 
   const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
@@ -87,7 +93,7 @@ export const TopCommandBar: React.FC = () => {
             data-testid="hero-esc-back-btn"
             className="cmd-btn top-cmd-compact-btn"
             onClick={escapeBack}
-            title="按 Esc 逐级退回上一空间尺度层"
+            title={t(lang, 'topbar.esc_title')}
           >
             <ArrowLeft size={12} strokeWidth={1.6} />
             <span>Esc</span>
@@ -99,10 +105,10 @@ export const TopCommandBar: React.FC = () => {
             data-testid="turntable-reset-btn"
             className="cmd-btn active top-cmd-compact-btn"
             onClick={resetTurntable}
-            title="复位正交工程轴测标准视角（也可双击画布空白处复位）"
+            title={t(lang, 'topbar.reset_view_title')}
           >
             <RotateCcw size={12} strokeWidth={1.6} />
-            <span>视角复位</span>
+            <span>{t(lang, 'topbar.reset_view')}</span>
             <span className="tabular-nums-mono" style={{ fontSize: 10.5, opacity: 0.92 }}>
               {turntableAzimuthDeg}°
             </span>
@@ -118,7 +124,7 @@ export const TopCommandBar: React.FC = () => {
 
       {/* Center: Pure Full Fiscal Year Timeline + Isolated Read-Only Snapshots (A-13) */}
       <div className="period-timeline-scroll" ref={periodScrollRef}>
-        <div className="period-pill-group" role="tablist" aria-label="完整会计年度时间轴">
+        <div className="period-pill-group" role="tablist" aria-label={t(lang, 'topbar.timeline_aria')}>
           {cal.fiscal_years.map((fy, idx) => {
             const isActive = activeSnapshotId === null && activePeriodId === fy;
             const isHist = idx <= actualIdx;
@@ -136,10 +142,10 @@ export const TopCommandBar: React.FC = () => {
                 onClick={() => setPeriod(fy)}
                 title={
                   isStub
-                    ? `残缺年拆分: ${stub.realized_label} (锁定实数) + ${stub.remaining_label} (沙盘推演)`
+                    ? `${t(lang, 'topbar.stub_prefix')} ${stub.realized_label} (${t(lang, 'topbar.stub_realized')}) + ${stub.remaining_label} (${t(lang, 'topbar.stub_remaining')})`
                     : isHist
-                      ? `${fy} 历史锁定实数`
-                      : `${fy} 沙盘预测年度`
+                      ? `${fy} ${t(lang, 'topbar.period_hist_suffix')}`
+                      : `${fy} ${t(lang, 'topbar.period_fcst_suffix')}`
                 }
               >
                 <span>{fy}</span>
@@ -157,7 +163,7 @@ export const TopCommandBar: React.FC = () => {
         {cal.snapshots.length > 0 && (
           <div
             className="period-pill-group"
-            aria-label="独立只读快照切口"
+            aria-label={t(lang, 'topbar.snapshot_aria')}
             style={{ borderStyle: 'dashed' }}
           >
             {cal.snapshots.map((sn) => {
@@ -171,7 +177,7 @@ export const TopCommandBar: React.FC = () => {
                   onClick={() =>
                     setSnapshot(isSnapActive ? null : sn.snapshot_id)
                   }
-                  title={`只读快照切口: ${sn.label} (截至 ${sn.period_end}，不混入年度 lag 链)`}
+                  title={`${t(lang, 'topbar.snapshot_prefix')} ${sn.label} (${sn.period_end}, ${t(lang, 'topbar.snapshot_tail')})`}
                 >
                   <span>{sn.snapshot_id}</span>
                 </button>
@@ -181,24 +187,46 @@ export const TopCommandBar: React.FC = () => {
         )}
       </div>
 
-      {/* Right: Dual-Skin Toggle | Stage/Table Flip | Undo/Redo | Share URL */}
+      {/* Right: Methodology | Bilingual zh/EN | Dual-Skin | Stage/Table Flip | Undo/Redo | Share */}
       <div className="top-cmd-right">
+        <button
+          type="button"
+          className={`cmd-btn ${methodologyModalOpen ? 'active' : ''}`}
+          data-testid="methodology-modal-btn"
+          onClick={openMethodologyModal}
+          title={t(lang, 'topbar.methodology_title')}
+        >
+          <Compass size={13} strokeWidth={1.5} />
+          <span>{t(lang, 'topbar.methodology')}</span>
+        </button>
+
+        <button
+          type="button"
+          className="cmd-btn tabular-nums-mono"
+          data-testid="lang-toggle-btn"
+          onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
+          title={t(lang, 'topbar.lang_toggle_title')}
+          style={{ fontWeight: 700 }}
+        >
+          <span>{lang === 'zh' ? '中/EN' : 'EN/中'}</span>
+        </button>
+
         <button
           type="button"
           className="cmd-btn"
           data-testid="theme-toggle"
           onClick={() => setTheme(theme === 'studio' ? 'codex' : 'studio')}
-          title="0ms 切换现代蓝白出片皮肤 / 达·芬奇典籍手稿皮肤"
+          title={t(lang, 'topbar.theme_title')}
         >
           {theme === 'studio' ? (
             <>
               <Monitor size={13} strokeWidth={1.5} />
-              <span>现代蓝白</span>
+              <span>{t(lang, 'topbar.theme_studio')}</span>
             </>
           ) : (
             <>
               <BookOpen size={13} strokeWidth={1.5} />
-              <span>典籍手稿</span>
+              <span>{t(lang, 'topbar.theme_codex')}</span>
             </>
           )}
         </button>
@@ -208,17 +236,17 @@ export const TopCommandBar: React.FC = () => {
           className={`cmd-btn ${viewMode === 'table' ? 'active' : ''}`}
           data-testid="global-viewmode-toggle"
           onClick={() => setViewMode(viewMode === 'stage' ? 'table' : 'stage')}
-          title="全局翻转解剖图舞台与底层公式数据表"
+          title={t(lang, 'topbar.flip_title')}
         >
           {viewMode === 'stage' ? (
             <>
               <Table2 size={13} strokeWidth={1.5} />
-              <span>表与公式</span>
+              <span>{t(lang, 'topbar.flip_table')}</span>
             </>
           ) : (
             <>
               <Layers size={13} strokeWidth={1.5} />
-              <span>返回舞台</span>
+              <span>{t(lang, 'topbar.flip_stage')}</span>
             </>
           )}
         </button>
@@ -229,8 +257,8 @@ export const TopCommandBar: React.FC = () => {
           data-testid="undo-btn"
           disabled={pastCount === 0}
           onClick={undo}
-          title="撤销上一步调参"
-          aria-label="撤销"
+          title={t(lang, 'topbar.undo_title')}
+          aria-label={t(lang, 'topbar.undo_aria')}
         >
           <Undo2 size={13} strokeWidth={1.5} />
         </button>
@@ -241,8 +269,8 @@ export const TopCommandBar: React.FC = () => {
           data-testid="redo-btn"
           disabled={futureCount === 0}
           onClick={redo}
-          title="重做调参"
-          aria-label="重做"
+          title={t(lang, 'topbar.redo_title')}
+          aria-label={t(lang, 'topbar.redo_aria')}
         >
           <Redo2 size={13} strokeWidth={1.5} />
         </button>
@@ -252,17 +280,17 @@ export const TopCommandBar: React.FC = () => {
           className={`cmd-btn ${copiedUrl ? 'active' : ''}`}
           data-testid="url-share-btn"
           onClick={handleCopyShareUrl}
-          title="复制包含当前全部非默认滑块与表覆写的完整复现链接"
+          title={t(lang, 'topbar.share_title')}
         >
           {copiedUrl ? (
             <>
               <Check size={13} strokeWidth={1.5} />
-              <span>已同步链接</span>
+              <span>{t(lang, 'topbar.share_copied')}</span>
             </>
           ) : (
             <>
               <Link2 size={13} strokeWidth={1.5} />
-              <span>分享状态</span>
+              <span>{t(lang, 'topbar.share')}</span>
             </>
           )}
         </button>

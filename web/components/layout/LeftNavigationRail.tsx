@@ -14,6 +14,8 @@ import { cellNumericValue } from '../../../src/engine/types.js';
 import { StandardLayerId } from '../../../src/schema/meta.js';
 import { listRegisteredCompanySummaries } from '../../packs/registry.js';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
+import { getLocalizedCompanyShortName } from '../../i18n/packLocalizer.js';
+import { t } from '../../i18n/uiStrings.js';
 import {
   currencySymbol,
   formatFiniteNumber,
@@ -42,6 +44,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const activeLayer = useWorkbenchStore((s) => s.activeLayer);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const lang = useWorkbenchStore((s) => s.lang);
   const leftRailManualCollapsed = useWorkbenchStore((s) => s.leftRailManualCollapsed);
 
   const setCompany = useWorkbenchStore((s) => s.setCompany);
@@ -115,25 +118,25 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
     return {
       S1:
         somEval?.value !== null && somEval?.value !== undefined
-          ? `捕获 SOM ${formatMoneyInScale(somEval.value, scale, curr, 1)}`
-          : '五轴市场空间',
+          ? `${t(lang, 'rail.s1_som_prefix')} ${formatMoneyInScale(somEval.value, scale, curr, 1, false, lang)}`
+          : t(lang, 'rail.s1_fallback'),
       S2:
         s2IntEval.value !== null
-          ? `${scene.s2_value_chain.entities.length} 实体 · 自研 ${formatFiniteNumber(s2IntEval.value, 2)}`
-          : `${scene.s2_value_chain.entities.length} 家实名产业链节点`,
-      S3: `${scene.s3_peer_arena.peers.length} 强 1:1 (${scene.s3_peer_arena.metric_ruler_unit})`,
-      S4: `营收 ${formatMoneyInScale(revVal, scale, curr, 1)} · EBIT ${formatMoneyInScale(ebitVal, scale, curr, 1, true)}`,
+          ? `${scene.s2_value_chain.entities.length} ${t(lang, 'rail.s2_entities')} · ${t(lang, 'rail.s2_self')} ${formatFiniteNumber(s2IntEval.value, 2)}`
+          : `${scene.s2_value_chain.entities.length} ${t(lang, 'rail.s2_fallback_nodes')}`,
+      S3: `${scene.s3_peer_arena.peers.length} ${t(lang, 'rail.s3_peers')} (${scene.s3_peer_arena.metric_ruler_unit})`,
+      S4: `${t(lang, 'rail.s4_rev')} ${formatMoneyInScale(revVal, scale, curr, 1, false, lang)} · EBIT ${formatMoneyInScale(ebitVal, scale, curr, 1, true, lang)}`,
       S5:
         s5Eval?.value !== null && s5Eval?.value !== undefined
           ? `${formatFiniteNumber(s5Eval.value, s5Eval.value > 100 ? 0 : 1)} ${s5Bind0?.unit_display ?? ''}`
-          : '周转与折旧池',
+          : t(lang, 'rail.s5_fallback'),
       S6:
         s6Eval?.value !== null && s6Eval?.value !== undefined
           ? `${formatFiniteNumber(s6Eval.value, 2)} ${s6Met0?.unit_display ?? ''}`
-          : `${scene.s6_unit_economics.capsules.length} 组单点爆炸胶囊`,
-      VALUATION: `基线 ${sym}${formatFiniteNumber(evaluation.sotpValuation.fairValuePerShareTrading, 2)} · E[V] ${sym}${formatFiniteNumber(evaluation.jointValuation.expectedFairValuePerShare, 2)}`,
+          : `${scene.s6_unit_economics.capsules.length} ${t(lang, 'rail.s6_fallback')}`,
+      VALUATION: `${t(lang, 'rail.val_base')} ${sym}${formatFiniteNumber(evaluation.sotpValuation.fairValuePerShareTrading, 2)} · E[V] ${sym}${formatFiniteNumber(evaluation.jointValuation.expectedFairValuePerShare, 2)}`,
     };
-  }, [evaluation, activePeriodId, scene, meta, scale, curr]);
+  }, [evaluation, activePeriodId, scene, meta, scale, curr, lang]);
 
   // 5-Year forecast Revenue & FCF series for Mini Vital-Signs Sparkline (#1)
   const sparkSeries = useMemo(() => {
@@ -201,8 +204,8 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
             className="cmd-btn"
             style={{ height: 24, padding: '0 5px' }}
             onClick={() => setLeftRailManualCollapsed(!leftRailManualCollapsed)}
-            title={collapsed ? '展开左栏目录' : '收起为 60px 图标条'}
-            aria-label="切换左栏折叠"
+            title={collapsed ? t(lang, 'rail.expand') : t(lang, 'rail.collapse')}
+            aria-label={t(lang, 'rail.toggle_aria')}
           >
             {collapsed ? (
               <PanelLeftOpen size={13} strokeWidth={1.5} />
@@ -246,7 +249,9 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
                     minWidth: 0,
                   }}
                 >
-                  <div style={{ whiteSpace: 'nowrap' }}>{c.companyName}</div>
+                  <div style={{ whiteSpace: 'nowrap' }}>
+                    {getLocalizedCompanyShortName(c.slug, c.companyName, lang)}
+                  </div>
                   <div className="tabular-nums-mono" style={{ fontSize: 9.5, opacity: 0.85, whiteSpace: 'nowrap' }}>
                     {c.ticker}
                   </div>
@@ -275,7 +280,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
       </div>
 
       {/* Middle 6-Layer Standard Directory + ∑ Valuation Hub */}
-      <nav className="left-rail-scroll" aria-label="六层商业解剖空间缩放目录">
+      <nav className="left-rail-scroll" aria-label={t(lang, 'rail.nav_aria')}>
         {spatialLayers.map((lid) => {
           const IconComp = LAYER_ICONS[lid];
           const isAct = activeLayer === lid;
@@ -335,7 +340,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
                 justifyContent: collapsed ? 'center' : 'flex-start',
                 padding: collapsed ? '9px 0' : '9px 10px',
               }}
-              title={`∑ 估值与三表 — ${layerLiveReadouts.VALUATION}`}
+              title={`${meta.layer_titles.VALUATION} — ${layerLiveReadouts.VALUATION}`}
             >
               <IconVal size={16} strokeWidth={1.5} style={{ flexShrink: 0 }} />
               {!collapsed && (
@@ -370,7 +375,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
             className="vital-card"
             data-testid="vital-sparkline-card"
             onClick={() => handleSelectLayer('VALUATION')}
-            title="点击直跳 ∑ 估值与三表总台"
+            title={t(lang, 'rail.jump_val_title')}
           >
             <div
               style={{
@@ -382,7 +387,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
               }}
             >
               <span style={{ fontWeight: 600, color: 'var(--ink-secondary)' }}>
-                5年营收 / FCF 脉搏
+                {t(lang, 'rail.vital_pulse')}
               </span>
               <span
                 className="tabular-nums-mono"
@@ -394,7 +399,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
                       : 'var(--danger)',
                 }}
               >
-                FCF {formatMoneyInScale(sparkSeries[sparkSeries.length - 1]?.fcf ?? 0, scale, curr, 1, true)}
+                FCF {formatMoneyInScale(sparkSeries[sparkSeries.length - 1]?.fcf ?? 0, scale, curr, 1, true, lang)}
               </span>
             </div>
             <MiniSparklineSvg data={sparkSeries} />
@@ -405,7 +410,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
             className="vital-card"
             data-testid="vital-valuation-ruler-card"
             onClick={() => handleSelectLayer('VALUATION')}
-            title="点击直跳 ∑ 估值与三表总台"
+            title={t(lang, 'rail.jump_val_title')}
           >
             <div
               style={{
@@ -416,7 +421,7 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
               }}
             >
               <span style={{ fontWeight: 600, color: 'var(--ink-secondary)' }}>
-                E[V] 公允标尺
+                {t(lang, 'rail.vital_ruler')}
               </span>
               <span
                 className="tabular-nums-mono"
@@ -444,12 +449,12 @@ export const LeftNavigationRail: React.FC<LeftNavigationRailProps> = ({ collapse
                 {formatFiniteNumber(joint.expectedFairValuePerShare, 2)}
               </span>
               <span style={{ fontSize: 10.5, color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
-                现价 {tradeSym}
+                {t(lang, 'rail.spot_price')} {tradeSym}
                 {formatFiniteNumber(sotp.spotPriceTrading, 2)}
               </span>
             </div>
             <div className="tabular-nums-mono" style={{ fontSize: 10, color: 'var(--ink-muted)', marginTop: 1 }}>
-              锚定基准日 {meta.as_of_price_date}
+              {t(lang, 'rail.as_of_date')} {meta.as_of_price_date}
             </div>
 
             {/* Horizontal Relative Ruler Bar */}

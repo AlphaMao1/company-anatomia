@@ -13,6 +13,8 @@ import {
   getCompiledBenchmarkPack,
   isRegisteredCompanySlug,
 } from '../packs/registry.js';
+import { localizeCompiledPack, UiLang } from '../i18n/packLocalizer.js';
+import { t } from '../i18n/uiStrings.js';
 import { ThemeId } from '../lib/colorTokens.js';
 import {
   parseWorkbenchFromQueryString,
@@ -94,6 +96,7 @@ export interface WorkbenchStoreState {
   readonly activePeriodId: string;
   readonly activeSnapshotId: string | null;
   readonly theme: ThemeId;
+  readonly lang: UiLang;
   readonly viewMode: StageViewMode;
 
   readonly activePresetId: string;
@@ -131,6 +134,7 @@ export interface WorkbenchStoreState {
   readonly turntableAzimuthDeg: number;
   readonly turntableResetTick: number;
   readonly causalModal: CausalModalFocus;
+  readonly methodologyModalOpen: boolean;
   readonly sandboxNotice: string | null;
   readonly diagnostics: RuntimeDiagnosticsSnapshot;
 
@@ -140,6 +144,7 @@ export interface WorkbenchStoreState {
   setPeriod: (periodId: string) => void;
   setSnapshot: (snapshotId: string | null) => void;
   setTheme: (theme: ThemeId) => void;
+  setLang: (lang: UiLang) => void;
   setViewMode: (mode: StageViewMode) => void;
 
   setSliderDragging: (dragging: boolean, releasedValveId?: string) => void;
@@ -201,6 +206,8 @@ export interface WorkbenchStoreState {
   openCausalModalForValve: (valveId: string, targetNodeId?: string) => void;
   openCausalModalForRow: (nodeId: string) => void;
   closeCausalModal: () => void;
+  openMethodologyModal: () => void;
+  closeMethodologyModal: () => void;
   clearSandboxNotice: () => void;
 
   updateDiagnostics: (patch: Partial<RuntimeDiagnosticsSnapshot>) => void;
@@ -295,7 +302,8 @@ function buildInitialState() {
       : {};
 
   const companySlug: BenchmarkCompanySlug = urlParsed.companySlug ?? 'spacex-spcx';
-  const cp = getCompiledBenchmarkPack(companySlug);
+  const lang: UiLang = urlParsed.lang ?? 'zh';
+  const cp = localizeCompiledPack(getCompiledBenchmarkPack(companySlug), lang);
   const cal = cp.pack.meta.calendar;
 
   const validPeriod =
@@ -355,6 +363,7 @@ function buildInitialState() {
     activePeriodId: validPeriod,
     activeSnapshotId: validSnapshot,
     theme,
+    lang,
     viewMode: urlParsed.viewMode ?? ('stage' as StageViewMode),
     activePresetId: validPreset,
     pendingPresetConfirmId: null as string | null,
@@ -405,6 +414,7 @@ function buildInitialState() {
       targetNodeId: 'val_fair_value_per_share',
       inspectRowNodeId: null,
     },
+    methodologyModalOpen: false,
     sandboxNotice: null as string | null,
     diagnostics: {
       webglContextCount: 1,
@@ -478,7 +488,8 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     if (!isRegisteredCompanySlug(rawSlug)) return;
     clearMorphTimers();
     clearOpticalTimers();
-    const cp = getCompiledBenchmarkPack(rawSlug);
+    const curLang = get().lang;
+    const cp = localizeCompiledPack(getCompiledBenchmarkPack(rawSlug), curLang);
     const defaultPreset = cp.pack.model.scenarios.default_preset_id;
     const presetObj = cp.pack.model.scenarios.presets.find((p) => p.id === defaultPreset);
     const valves = { ...(presetObj?.valve_overrides ?? {}) };
@@ -605,6 +616,24 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     get().syncUrlNow();
   },
 
+  setLang: (lang) => {
+    const state = get();
+    if (state.lang === lang) return;
+    const localizedCp = localizeCompiledPack(getCompiledBenchmarkPack(state.companySlug), lang);
+    const evalRes = localizedCp.evaluateFull({
+      presetId: state.activePresetId,
+      valveOverrides: state.valveOverrides,
+      tablePeriodOverrides: state.tablePeriodOverrides,
+    });
+    set({
+      lang,
+      compiledPack: localizedCp,
+      evaluation: evalRes,
+      sandboxNotice: null,
+    });
+    get().syncUrlNow();
+  },
+
   setViewMode: (viewMode) => {
     set({ viewMode });
     get().syncUrlNow();
@@ -678,7 +707,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     if (curPeriodIdx <= actualIdx || state.activeSnapshotId !== null) {
       nextPeriodId = defaultPeriodForPack(compiledPack);
       nextSnapshotId = null;
-      notice = `历史实数受防污染锁保护，已自动克隆进入沙盘并跳至首个预测期 ${nextPeriodId}`;
+      notice = `${t(state.lang, 'sandbox.hist_lock_notice')} ${nextPeriodId}`;
     }
 
     const nextValves = {
@@ -1337,6 +1366,10 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
 
   escapeBack: () => {
     const state = get();
+    if (state.methodologyModalOpen) {
+      set({ methodologyModalOpen: false });
+      return;
+    }
     if (state.causalModal.open) {
       set({
         causalModal: { ...state.causalModal, open: false },
@@ -1430,6 +1463,9 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
     }));
   },
 
+  openMethodologyModal: () => set({ methodologyModalOpen: true }),
+  closeMethodologyModal: () => set({ methodologyModalOpen: false }),
+
   clearSandboxNotice: () => set({ sandboxNotice: null }),
 
   updateDiagnostics: (patch) => {
@@ -1449,6 +1485,7 @@ export const useWorkbenchStore = create<WorkbenchStoreState>((set, get) => ({
       activePeriodId: s.activePeriodId,
       activeSnapshotId: s.activeSnapshotId,
       theme: s.theme,
+      lang: s.lang,
       activePresetId: s.activePresetId,
       viewMode: s.viewMode,
       s4CarveoutEnabled: s.s4CarveoutEnabled,

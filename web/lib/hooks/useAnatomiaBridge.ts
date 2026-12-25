@@ -25,6 +25,7 @@ export interface AnatomiaGlobalBridge {
   setLayer: (layerId: StandardLayerId) => void;
   setPeriod: (periodId: string) => void;
   setTheme: (theme: ThemeId) => void;
+  setLang: (lang: 'zh' | 'en') => void;
   setValve: (valveId: string, value: number) => void;
   setTableOverride: (nodeId: string, periodId: string, value: number | null) => void;
   setExplode: (ratio: number) => void;
@@ -81,6 +82,11 @@ export function useAnatomiaBridge(): void {
       setTheme: (theme: ThemeId) => {
         if (theme === 'studio' || theme === 'codex') {
           useWorkbenchStore.getState().setTheme(theme);
+        }
+      },
+      setLang: (lang: 'zh' | 'en') => {
+        if (lang === 'zh' || lang === 'en') {
+          useWorkbenchStore.getState().setLang(lang);
         }
       },
       setValve: (valveId: string, value: number) => {

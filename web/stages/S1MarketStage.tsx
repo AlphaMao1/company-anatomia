@@ -4,18 +4,20 @@ import { useWorkbenchStore } from '../store/useWorkbenchStore.js';
 import { evaluateSceneDslExpression } from '../lib/sceneDslEvaluator.js';
 import { formatMoneyInScale, scaleUnitLabel } from '../lib/formatters.js';
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
+import { t, UiLang } from '../i18n/uiStrings.js';
 
 export const S1MarketStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const lang = useWorkbenchStore((s) => s.lang);
   const releasePulseTick = useWorkbenchStore((s) => s.releasePulseTick);
 
   const meta = compiledPack.pack.meta;
   const s1 = compiledPack.pack.scene.s1_market_space;
   const monetaryScale = compiledPack.pack.model.accounting.monetary_scale;
   const curr = meta.reporting_currency;
-  const unitText = scaleUnitLabel(monetaryScale, curr);
+  const unitText = scaleUnitLabel(monetaryScale, curr, lang);
 
   const funnelEvaluated = useMemo(() => {
     return s1.funnel_stages.map((st) => {
@@ -40,8 +42,8 @@ export const S1MarketStage: React.FC = () => {
       id: f.stage.id,
       label: f.stage.label,
       formula: f.stage.dsl_expression,
-      formattedValue: formatMoneyInScale(f.value, monetaryScale, curr, 2),
-      benchmarkOrShare: `${((f.value / topVal) * 100).toFixed(2)}% (相对顶层叙事盘)`,
+      formattedValue: formatMoneyInScale(f.value, monetaryScale, curr, 2, false, lang),
+      benchmarkOrShare: `${((f.value / topVal) * 100).toFixed(2)}% ${t(lang, 's1.share_vs_top')}`,
       tag: f.stage.tier === 'SOM' ? 'modeled' : 'industry',
       sourceId: f.stage.source_id,
       cell: f.cell,
@@ -49,7 +51,7 @@ export const S1MarketStage: React.FC = () => {
         ? f.stage.dsl_expression
         : undefined,
     }));
-  }, [funnelEvaluated, monetaryScale, curr, compiledPack.pack.allNodes]);
+  }, [funnelEvaluated, monetaryScale, curr, compiledPack.pack.allNodes, lang]);
 
   const boundaryRows: PlateLedgerRow[] = useMemo(() => {
     const b = s1.five_axis_boundary;
@@ -57,34 +59,34 @@ export const S1MarketStage: React.FC = () => {
     return [
       {
         id: 'ax_product',
-        label: '产品与业务边界',
+        label: t(lang, 's1.ax_product'),
         formula: 'five_axis_boundary.product_scope',
         formattedValue: b.product_scope,
-        benchmarkOrShare: '已剥离远期未量化叙事',
+        benchmarkOrShare: t(lang, 's1.ax_product_note'),
         tag: 'official',
         sourceId: defaultSrc,
       },
       {
         id: 'ax_geo',
-        label: '地理覆盖边界',
+        label: t(lang, 's1.ax_geo'),
         formula: 'five_axis_boundary.geography',
         formattedValue: b.geography,
-        benchmarkOrShare: '监管准入可触达区域',
+        benchmarkOrShare: t(lang, 's1.ax_geo_note'),
         tag: 'official',
         sourceId: defaultSrc,
       },
       {
         id: 'ax_customer',
-        label: '买方客户分层',
+        label: t(lang, 's1.ax_customer'),
         formula: 'five_axis_boundary.customer_segment',
         formattedValue: b.customer_segment,
-        benchmarkOrShare: '直接付费主体口径',
+        benchmarkOrShare: t(lang, 's1.ax_customer_note'),
         tag: 'official',
         sourceId: defaultSrc,
       },
       {
         id: 'ax_time',
-        label: '时间计量基准',
+        label: t(lang, 's1.ax_time'),
         formula: 'five_axis_boundary.time_basis',
         formattedValue: b.time_basis,
         benchmarkOrShare: activePeriodId,
@@ -93,7 +95,7 @@ export const S1MarketStage: React.FC = () => {
       },
       {
         id: 'ax_unit',
-        label: '量纲与入表口径',
+        label: t(lang, 's1.ax_unit'),
         formula: 'five_axis_boundary.unit_basis',
         formattedValue: b.unit_basis,
         benchmarkOrShare: unitText,
@@ -101,7 +103,7 @@ export const S1MarketStage: React.FC = () => {
         sourceId: defaultSrc,
       },
     ];
-  }, [s1, meta.sources, activePeriodId, unitText]);
+  }, [s1, meta.sources, activePeriodId, unitText, lang]);
 
   return (
     <div data-testid="stage-S1">
@@ -118,7 +120,7 @@ export const S1MarketStage: React.FC = () => {
                   {item.stage.tier} · {conciseLabel || item.stage.label}
                 </div>
                 <div className="hero-kpi-value tabular-nums-mono">
-                  {formatMoneyInScale(item.value, monetaryScale, curr, item.value >= 1000 ? 0 : 2)}
+                  {formatMoneyInScale(item.value, monetaryScale, curr, item.value >= 1000 ? 0 : 2, false, lang)}
                 </div>
               </div>
             );
@@ -130,17 +132,17 @@ export const S1MarketStage: React.FC = () => {
       <div className="below-fold-plates">
         <AnatomyPlateCard
           plateId="s1-fermi-funnel"
-          title={`费米去水分四阶市场容量漏斗 (${activePeriodId} · 单位: ${unitText})`}
+          title={`${t(lang, 's1.funnel_title')} (${activePeriodId} · ${t(lang, 's1.unit_label')} ${unitText})`}
           primaryTag="industry"
           primarySourceId={s1.funnel_stages[0]?.source_id}
           tableRows={funnelRows}
         >
-          <FermiFunnelSvg items={funnelEvaluated} scale={monetaryScale} currency={curr} />
+          <FermiFunnelSvg items={funnelEvaluated} scale={monetaryScale} currency={curr} lang={lang} />
         </AnatomyPlateCard>
 
         <AnatomyPlateCard
           plateId="s1-five-axis-boundary"
-          title="五轴显式市场边界契约 (Market-Sizing Five-Axis Scope)"
+          title={t(lang, 's1.five_axis_title')}
           primaryTag="official"
           primarySourceId={s1.funnel_stages[0]?.source_id}
           tableRows={boundaryRows}
@@ -184,7 +186,8 @@ const FermiFunnelSvg: React.FC<{
   }>;
   readonly scale: number;
   readonly currency: string;
-}> = ({ items, scale, currency }) => {
+  readonly lang: UiLang;
+}> = ({ items, scale, currency, lang }) => {
   const w = 900;
   const rowH = 58;
   const h = items.length * rowH + 46;
@@ -245,7 +248,7 @@ const FermiFunnelSvg: React.FC<{
               fontSize={12}
               fontWeight={700}
             >
-              {it.stage.tier} · {formatMoneyInScale(it.value, scale, currency, it.value >= 500 ? 0 : 2)}
+              {it.stage.tier} · {formatMoneyInScale(it.value, scale, currency, it.value >= 500 ? 0 : 2, false, lang)}
             </text>
 
             <text
@@ -263,7 +266,7 @@ const FermiFunnelSvg: React.FC<{
               fill="var(--ink-muted)"
               fontSize={11}
             >
-              物理瓶颈：{it.stage.physical_bottleneck_note}
+              {t(lang, 's1.bottleneck_prefix')}{it.stage.physical_bottleneck_note}
             </text>
           </g>
         );

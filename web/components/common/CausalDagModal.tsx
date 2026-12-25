@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, GitBranch, Sliders, X } from 'lucide-react';
 import { STANDARD_LAYER_TITLES, StandardLayerId } from '../../../src/schema/meta.js';
+import { STANDARD_LAYER_TITLES_EN } from '../../i18n/packLocalizer.js';
+import { DAG_TARGET_OPTIONS_I18N, t } from '../../i18n/uiStrings.js';
 import { CausalDagNode } from '../../../src/engine/dag.js';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
 import { formatFiniteNumber } from '../../lib/formatters.js';
@@ -16,14 +18,6 @@ const LAYER_ORDER: readonly StandardLayerId[] = [
   'VALUATION',
 ];
 
-const TARGET_OUTPUT_OPTIONS: ReadonlyArray<{ readonly id: string; readonly label: string }> = [
-  { id: 'val_fair_value_per_share', label: '基线 SOTP 每股价值' },
-  { id: 'val_expected_fair_value_per_share', label: '联合情景期望 E[V]' },
-  { id: 'acct_consolidated_revenue', label: '合并营业总收入 (三表)' },
-  { id: 'acct_consolidated_ebit', label: '合并营业利润 EBIT (三表)' },
-  { id: 'acct_free_cash_flow', label: '自由现金流 FCF (三表)' },
-];
-
 export const CausalDagExplorerView: React.FC<{
   readonly initialValveId?: string | null;
   readonly initialTargetId?: string;
@@ -31,7 +25,10 @@ export const CausalDagExplorerView: React.FC<{
 }> = ({ initialValveId, initialTargetId = 'val_fair_value_per_share', inspectRowNodeId }) => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
+  const lang = useWorkbenchStore((s) => s.lang);
   const setRightSandboxCollapsed = useWorkbenchStore((s) => s.setRightSandboxCollapsed);
+  const layerTitleMap = lang === 'en' ? STANDARD_LAYER_TITLES_EN : STANDARD_LAYER_TITLES;
+  const targetOptions = DAG_TARGET_OPTIONS_I18N[lang];
 
   const valves = compiledPack.pack.model.drivers.valves;
   const [selectedValveId, setSelectedValveId] = useState<string>(
@@ -138,7 +135,7 @@ export const CausalDagExplorerView: React.FC<{
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontWeight: 600, fontSize: 12 }}>起点物理阀门：</span>
+          <span style={{ fontWeight: 600, fontSize: 12 }}>{t(lang, 'dag.source_valve')}</span>
           <select
             value={selectedValveId}
             onChange={(e) => {
@@ -164,7 +161,7 @@ export const CausalDagExplorerView: React.FC<{
 
           <ArrowRight size={14} strokeWidth={1.5} style={{ color: 'var(--ink-muted)' }} />
 
-          <span style={{ fontWeight: 600, fontSize: 12 }}>终局目标指标：</span>
+          <span style={{ fontWeight: 600, fontSize: 12 }}>{t(lang, 'dag.target_metric')}</span>
           <select
             value={targetNodeId}
             onChange={(e) => setTargetNodeId(e.target.value)}
@@ -178,7 +175,7 @@ export const CausalDagExplorerView: React.FC<{
               fontSize: 12,
             }}
           >
-            {TARGET_OUTPUT_OPTIONS.map((opt) => (
+            {targetOptions.map((opt) => (
               <option key={opt.id} value={opt.id}>
                 {opt.label}
               </option>
@@ -187,7 +184,7 @@ export const CausalDagExplorerView: React.FC<{
         </div>
 
         <div className="tabular-nums-mono" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
-          IR 编译总节点 {dag.nodes.length} · 有向边 {dag.edges.length} · 合理带终端振幅{' '}
+          {t(lang, 'dag.ir_nodes')} {dag.nodes.length} · {t(lang, 'dag.edges')} {dag.edges.length} · {t(lang, 'dag.swing')}{' '}
           <strong style={{ color: 'var(--prussian)' }}>
             {topSubgraph && topSubgraph.paths[0]
               ? formatFiniteNumber(topSubgraph.paths[0].terminalSwingAbs, 2)
@@ -212,7 +209,7 @@ export const CausalDagExplorerView: React.FC<{
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ fontWeight: 700, fontSize: 13 }}>
-              表行上下游直接依赖子图：{nodeById.get(focusedRowId)?.label ?? focusedRowId}
+              {t(lang, 'dag.row_inspector')}{nodeById.get(focusedRowId)?.label ?? focusedRowId}
               <span
                 className="tabular-nums-mono"
                 style={{ marginLeft: 8, fontSize: 11.5, color: 'var(--ink-secondary)' }}
@@ -226,20 +223,20 @@ export const CausalDagExplorerView: React.FC<{
               style={{ height: 24, padding: '0 8px' }}
               onClick={() => setFocusedRowId(null)}
             >
-              关闭行聚焦
+              {t(lang, 'dag.close_focus')}
             </button>
           </div>
 
           {nodeById.get(focusedRowId)?.formulaSummary && (
             <div className="tabular-nums-mono" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
-              编译公式: {nodeById.get(focusedRowId)?.formulaSummary}
+              {t(lang, 'dag.compiled_formula')} {nodeById.get(focusedRowId)?.formulaSummary}
             </div>
           )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, fontSize: 12 }}>
             <div>
               <div style={{ fontWeight: 600, color: 'var(--ink-secondary)', marginBottom: 4 }}>
-                直接上游输入 ({rowNeighbors.directUpstream.length + rowNeighbors.laggedUpstream.length})
+                {t(lang, 'dag.upstream')} ({rowNeighbors.directUpstream.length + rowNeighbors.laggedUpstream.length})
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                 {rowNeighbors.directUpstream.map((uid) => (
@@ -265,14 +262,14 @@ export const CausalDagExplorerView: React.FC<{
                   </button>
                 ))}
                 {rowNeighbors.directUpstream.length + rowNeighbors.laggedUpstream.length === 0 && (
-                  <span style={{ color: 'var(--ink-muted)' }}>叶子源头节点</span>
+                  <span style={{ color: 'var(--ink-muted)' }}>{t(lang, 'dag.leaf_source')}</span>
                 )}
               </div>
             </div>
 
             <div>
               <div style={{ fontWeight: 600, color: 'var(--ink-secondary)', marginBottom: 4 }}>
-                直接下游传导 ({rowNeighbors.directDownstream.length + rowNeighbors.laggedDownstream.length})
+                {t(lang, 'dag.downstream')} ({rowNeighbors.directDownstream.length + rowNeighbors.laggedDownstream.length})
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                 {[...rowNeighbors.directDownstream, ...rowNeighbors.laggedDownstream]
@@ -289,14 +286,14 @@ export const CausalDagExplorerView: React.FC<{
                     </button>
                   ))}
                 {rowNeighbors.directDownstream.length + rowNeighbors.laggedDownstream.length === 0 && (
-                  <span style={{ color: 'var(--ink-muted)' }}>终局输出节点</span>
+                  <span style={{ color: 'var(--ink-muted)' }}>{t(lang, 'dag.terminal_out')}</span>
                 )}
               </div>
             </div>
 
             <div>
               <div style={{ fontWeight: 600, color: 'var(--prussian)', marginBottom: 4 }}>
-                源头可控物理阀门 ({rowNeighbors.transitiveUpstreamValveIds.length})
+                {t(lang, 'dag.source_valves')} ({rowNeighbors.transitiveUpstreamValveIds.length})
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                 {rowNeighbors.transitiveUpstreamValveIds.slice(0, 6).map((vid) => {
@@ -431,7 +428,7 @@ export const CausalDagExplorerView: React.FC<{
                   fontSize={12}
                   fontWeight={700}
                 >
-                  {STANDARD_LAYER_TITLES[col.layer]}
+                  {layerTitleMap[col.layer]}
                 </text>
                 <line
                   x1={x}
@@ -535,6 +532,7 @@ export const CausalDagExplorerView: React.FC<{
 
 export const CausalDagModal: React.FC = () => {
   const causalModal = useWorkbenchStore((s) => s.causalModal);
+  const lang = useWorkbenchStore((s) => s.lang);
   const closeCausalModal = useWorkbenchStore((s) => s.closeCausalModal);
 
   if (!causalModal.open || typeof document === 'undefined') return null;
@@ -583,12 +581,12 @@ export const CausalDagModal: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <GitBranch size={16} strokeWidth={1.5} style={{ color: 'var(--prussian)' }} />
             <span style={{ fontWeight: 700, fontSize: 15, fontFamily: 'var(--font-heading)' }}>
-              编译后 IR 公式因果逻辑图 (Formula & Causal DAG · 按 Esc 返回)
+              {t(lang, 'dag.modal_title')}
             </span>
           </div>
           <button type="button" className="cmd-btn" onClick={closeCausalModal}>
             <X size={14} strokeWidth={1.5} />
-            <span>关闭</span>
+            <span>{t(lang, 'dag.close')}</span>
           </button>
         </div>
 

@@ -4,6 +4,7 @@ import { EvidenceTag } from '../../../src/schema/cell.js';
 import { TaggedCell } from '../../../src/engine/types.js';
 import { EvidenceBadge, CellStateBadge } from './EvidenceBadge.js';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
+import { t } from '../../i18n/uiStrings.js';
 
 export interface PlateLedgerRow {
   readonly id: string;
@@ -43,6 +44,7 @@ export const AnatomyPlateCard: React.FC<AnatomyPlateCardProps> = ({
   children,
 }) => {
   const globalViewMode = useWorkbenchStore((s) => s.viewMode);
+  const lang = useWorkbenchStore((s) => s.lang);
   const openCausalModalForRow = useWorkbenchStore((s) => s.openCausalModalForRow);
   const sources = useWorkbenchStore((s) => s.compiledPack.pack.meta.sources);
   const [localOverrideMode, setLocalOverrideMode] = useState<'stage' | 'table' | null>(null);
@@ -74,12 +76,12 @@ export const AnatomyPlateCard: React.FC<AnatomyPlateCardProps> = ({
             {isTable ? (
               <>
                 <Layers size={13} strokeWidth={1.5} />
-                <span>解剖图</span>
+                <span>{t(lang, 'plate.stage_btn')}</span>
               </>
             ) : (
               <>
                 <Table2 size={13} strokeWidth={1.5} />
-                <span>表与公式</span>
+                <span>{t(lang, 'plate.table_btn')}</span>
               </>
             )}
           </button>
@@ -94,11 +96,11 @@ export const AnatomyPlateCard: React.FC<AnatomyPlateCardProps> = ({
             <table className="ledger-table">
               <thead>
                 <tr>
-                  <th>指标 / 物理环节</th>
-                  <th>实时耦合公式 / 口径</th>
-                  <th className="num">当前数值</th>
-                  <th className="num">占比 / 基准对照</th>
-                  <th>四级证据与一手出处</th>
+                  <th>{t(lang, 'plate.col_metric')}</th>
+                  <th>{t(lang, 'plate.col_formula')}</th>
+                  <th className="num">{t(lang, 'plate.col_value')}</th>
+                  <th className="num">{t(lang, 'plate.col_share')}</th>
+                  <th>{t(lang, 'plate.col_evidence')}</th>
                 </tr>
               </thead>
               <tbody>
