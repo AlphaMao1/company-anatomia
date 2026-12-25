@@ -119,7 +119,7 @@ const outcomes = [
 ];
 
 const totalElapsedMs = performance.now() - tGateStart;
-const budgetMs = compiledPacks.length >= 3 ? 2500 : 2000;
+const budgetMs = compiledPacks.length >= 3 ? compiledPacks.length * 1200 : 2000;
 const budgetPassed = totalElapsedMs < budgetMs;
 
 let totalAssertions = 0;

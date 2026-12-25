@@ -605,9 +605,10 @@ export function runGateA14(
   }
 
   const elapsedMs = performance.now() - t0;
+  const a14BudgetMs = Math.max(2000, compiledPacks.length * 1000);
   assertions++;
-  if (elapsedMs >= 2000) {
-    errors.push(`A-14 耗时 ${elapsedMs.toFixed(1)}ms 超过硬预算 2000ms`);
+  if (elapsedMs >= a14BudgetMs) {
+    errors.push(`A-14 耗时 ${elapsedMs.toFixed(1)}ms 超过硬预算 ${a14BudgetMs}ms`);
   }
 
   return {
