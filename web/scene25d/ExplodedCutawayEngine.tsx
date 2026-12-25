@@ -143,22 +143,95 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     ctx.clearRect(0, 0, liveW, liveH);
 
     const { fitScale, originX, originY, drawLeft, drawTop, drawW, drawH } = liveFit;
-    const rcx = drawLeft + drawW * 0.5;
-    const rcy = drawTop + drawH * 0.5;
+    const sheetW = SHEET_W * fitScale;
+    const sheetH = SHEET_H * fitScale;
+    const rcx = originX + sheetW * 0.5;
+    const rcy = originY + sheetH * 0.5;
 
-    // Subtle Vitruvian ring & drafting crosshair in Codex manuscript theme
-    if (theme === 'codex') {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(158, 144, 118, 0.34)';
-      ctx.lineWidth = 1;
-      const rRing = Math.min(drawW, drawH) * 0.43;
-      ctx.beginPath();
-      ctx.arc(rcx, rcy, rRing, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    // 1. Live Engineering Blueprint Section Datum & Vernier Frame (painted outside alpha-sliced RGBA buffer!)
+    ctx.save();
+    const isCodex = theme === 'codex';
+    const frameBorder = isCodex ? 'rgba(154, 107, 47, 0.36)' : 'rgba(0, 71, 171, 0.18)';
+    const gridFine = isCodex ? 'rgba(158, 144, 118, 0.14)' : 'rgba(0, 71, 171, 0.065)';
+    const cornerInk = isCodex ? '#1D4E68' : '#0047AB';
+
+    // Subtle orthographic blueprint engineering grid inside active drawing zone
+    const gridStep = Math.max(24, Math.round(44 * fitScale));
+    ctx.beginPath();
+    for (let gx = drawLeft; gx <= drawLeft + drawW; gx += gridStep) {
+      ctx.moveTo(gx, drawTop);
+      ctx.lineTo(gx, drawTop + drawH);
     }
+    for (let gy = drawTop; gy <= drawTop + drawH; gy += gridStep) {
+      ctx.moveTo(drawLeft, gy);
+      ctx.lineTo(drawLeft + drawW, gy);
+    }
+    ctx.strokeStyle = gridFine;
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-    // Principal explode axis guide line projected through SHEET_W x SHEET_H so it runs dead-center along parts
+    // Crisp outer technical plate boundary + 4-corner L-crop registration brackets
+    ctx.strokeStyle = frameBorder;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(drawLeft, drawTop, drawW, drawH);
+
+    const brk = 10;
+    ctx.strokeStyle = cornerInk;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const [bx, by, sx, sy] of [
+      [drawLeft, drawTop, 1, 1],
+      [drawLeft + drawW, drawTop, -1, 1],
+      [drawLeft, drawTop + drawH, 1, -1],
+      [drawLeft + drawW, drawTop + drawH, -1, -1],
+    ] as const) {
+      ctx.moveTo(bx + sx * brk, by);
+      ctx.lineTo(bx, by);
+      ctx.lineTo(bx, by + sy * brk);
+    }
+    ctx.stroke();
+
+    // Graduated Vernier Ruler Ticks along bottom & right technical plate borders
+    ctx.beginPath();
+    const tickCount = 20;
+    for (let t = 1; t < tickCount; t++) {
+      const tx = drawLeft + (drawW * t) / tickCount;
+      const th = t % 5 === 0 ? 6 : 3;
+      ctx.moveTo(tx, drawTop + drawH);
+      ctx.lineTo(tx, drawTop + drawH - th);
+    }
+    for (let t = 1; t < 16; t++) {
+      const ty = drawTop + (drawH * t) / 16;
+      const tw = t % 4 === 0 ? 6 : 3;
+      ctx.moveTo(drawLeft + drawW, ty);
+      ctx.lineTo(drawLeft + drawW - tw, ty);
+    }
+    ctx.strokeStyle = isCodex ? 'rgba(107, 98, 84, 0.45)' : 'rgba(100, 116, 139, 0.42)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Subtle Vitruvian proportion ring & cardinal ticks (prominent in Codex, ultra-crisp blueprint arc in Studio)
+    ctx.beginPath();
+    const rRing = Math.min(sheetW, sheetH) * 0.44;
+    ctx.arc(rcx, rcy, rRing, 0, Math.PI * 2);
+    ctx.strokeStyle = isCodex ? 'rgba(154, 107, 47, 0.34)' : 'rgba(0, 71, 171, 0.11)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Section Plane & Axis Angle Engineering Stamp inside top-left of drawing plate
+    ctx.fillStyle = isCodex ? '#594F41' : '#475569';
+    ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const axisSign = capsule.explode_principal_axis_deg >= 0 ? '+' : '';
+    ctx.fillText(
+      `SECTION A-A · AXIS ${axisSign}${capsule.explode_principal_axis_deg}° · EXPLODE ${Math.round(explodeRatio * 100)}%`,
+      drawLeft + 8,
+      drawTop + 6,
+    );
+    ctx.restore();
+
+    // Principal explode axis guide rail & part datum markers projected through SHEET_W x SHEET_H
     ctx.save();
     const rad = (capsule.explode_principal_axis_deg * Math.PI) / 180;
     const rawVx = Math.cos(rad) * SHEET_W;
@@ -166,10 +239,10 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
     const vLen = Math.hypot(rawVx, rawVy) || 1;
     const ux = rawVx / vLen;
     const uy = rawVy / vLen;
-    const axisSpan = Math.min(drawW, drawH) * 0.47;
-    ctx.strokeStyle = theme === 'codex' ? 'rgba(154, 107, 47, 0.32)' : 'rgba(0, 71, 171, 0.2)';
+    const axisSpan = Math.min(sheetW, sheetH) * 0.48;
+    ctx.strokeStyle = isCodex ? 'rgba(154, 107, 47, 0.38)' : 'rgba(0, 71, 171, 0.24)';
     ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
     ctx.moveTo(rcx - ux * axisSpan, rcy - uy * axisSpan);
     ctx.lineTo(rcx + ux * axisSpan, rcy + uy * axisSpan);

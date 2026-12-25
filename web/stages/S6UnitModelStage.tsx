@@ -18,6 +18,33 @@ import {
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
 import { CellStateBadge } from '../components/common/EvidenceBadge.js';
 
+export type S6UnitCostSuffix = '$M' | '$B' | '元' | '万元';
+
+export function resolveS6CapsuleUnitSuffix(
+  firstSummaryUnitDisplay: string | undefined,
+  reportingCurrency: string,
+): S6UnitCostSuffix {
+  const u0 = firstSummaryUnitDisplay ?? '';
+  if (u0.includes('$B')) return '$B';
+  if (u0.includes('$M')) return '$M';
+  if (u0.includes('元/杯')) return '元';
+  if (reportingCurrency === 'CNY') return '万元';
+  return '$M';
+}
+
+export function formatS6PartCostLabel(
+  costVal: number | null | undefined,
+  unitSuffix: S6UnitCostSuffix,
+): string {
+  if (unitSuffix === '$B') {
+    return formatFiniteNumber(costVal, 2, { prefix: '$', suffix: 'B' });
+  }
+  if (unitSuffix === '$M') {
+    return formatFiniteNumber(costVal, 2, { prefix: '$', suffix: 'M' });
+  }
+  return formatFiniteNumber(costVal, 2, { suffix: ` ${unitSuffix}` });
+}
+
 export const S6UnitModelStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
@@ -89,22 +116,19 @@ export const S6UnitModelStage: React.FC = () => {
     }));
   }, [capsule, evaluation.modelEval, meta.calendar, activePeriodId, scale]);
 
-  const unitSuffix = useMemo(() => {
-    const u0 = capsule.summary_metrics[0]?.unit_display ?? '';
-    if (u0.includes('$M')) return '$M';
-    if (u0.includes('$B')) return '$B';
-    if (u0.includes('元/杯')) return '元';
-    if (meta.reporting_currency === 'CNY') return '万元';
-    return '$M';
-  }, [capsule, meta.reporting_currency]);
+  const unitSuffix = useMemo(
+    () =>
+      resolveS6CapsuleUnitSuffix(
+        capsule.summary_metrics[0]?.unit_display,
+        meta.reporting_currency,
+      ),
+    [capsule, meta.reporting_currency],
+  );
 
   const partCostLabelsById = useMemo(() => {
     const rec: Record<string, string> = {};
     for (const p of partsEvaluated) {
-      rec[p.part.part_id] =
-        unitSuffix === '$M' || unitSuffix === '$B'
-          ? `${unitSuffix.replace('M', '')}${formatFiniteNumber(p.costVal, 2)}${unitSuffix.slice(1)}`
-          : `${formatFiniteNumber(p.costVal, 2)} ${unitSuffix}`;
+      rec[p.part.part_id] = formatS6PartCostLabel(p.costVal, unitSuffix);
     }
     return rec;
   }, [partsEvaluated, unitSuffix]);
