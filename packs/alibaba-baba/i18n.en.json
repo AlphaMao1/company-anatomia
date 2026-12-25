@@ -864,6 +864,15 @@
       "integrated_company_label": "Alibaba Cloud Owned Green Liquid Campus + Apsara OS",
       "cost_saving_summary": "Owned Zhangbei/Heyuan liquid campuses + Apsara scheduling cut 100MW all-in annual cost to ~CNY 8.8B (~23% vertical cost savings)."
     },
+    "arena_labels": {
+      "ruler_badge_label": "AI Module m²",
+      "subject_model_heading": "Flagship Architecture / Module",
+      "ratio_kpi_heading": "Full-Stack Owned & Liquid Ratio",
+      "negative_benchmark_badge": "Heavy-Asset Low-GM",
+      "capacity_bar_label": "Active AI Grid Scale",
+      "unit_economics_bar_label": "Annual Rev / MW",
+      "ratio_short_label": "Full-Stack"
+    },
     "peers": {
       "peer_alibaba_baba": {
         "company_name": "Alibaba",
@@ -912,6 +921,7 @@
     "capsules": {
       "cap_ai_compute_cluster": {
         "title": "Alibaba Cloud 100MW Liquid AI Cluster 2.5D Exploded Cutaway",
+        "tab_label": "100MW AI Cluster",
         "subtitle": "Green power & PUE 1.18 cooling, GPU rack vintage D&A & Apsara MaaS optical fabric ledger",
         "cost_display_unit": "100M CNY",
         "parts": {
@@ -927,6 +937,7 @@
       },
       "cap_ecom_cmr_funnel": {
         "title": "Per-CNY 100 Taobao GMV -> CMR Monetization Funnel 2.5D Cutaway",
+        "tab_label": "¥100 GMV → CMR",
         "subtitle": "Splits CNY 4.25 ad & software take across compute/risk costs, quick-commerce subsidies & net retention",
         "cost_display_unit": "CNY",
         "parts": {

@@ -11,10 +11,11 @@ import { S1MarketSceneSchema } from '../../../src/schema/scene.js';
 import { ThemePalette } from '../../lib/colorTokens.js';
 import { DraftingMesh } from '../materials/DraftingMesh.js';
 import {
-  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  getSpatialDrilldownHint,
   StageDrilldownRequest,
   StageHoverTelemetry,
 } from '../interactionContract.js';
+import type { UiLang } from '../../i18n/uiStrings.js';
 
 type S1SceneSpec = z.infer<typeof S1MarketSceneSchema>;
 
@@ -22,6 +23,7 @@ export interface ComputeGridTopology3DProps {
   readonly spec: S1SceneSpec;
   readonly bindings: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
+  readonly lang?: UiLang;
   readonly hoveredId?: string | null;
   readonly onHoverTelemetry?: (telemetry: StageHoverTelemetry | null) => void;
   readonly onDrilldown?: (request: StageDrilldownRequest) => void;
@@ -419,6 +421,7 @@ export const ComputeGridTopology3D: React.FC<ComputeGridTopology3DProps> = ({
   spec,
   bindings,
   palette,
+  lang = 'zh',
   hoveredId = null,
   onHoverTelemetry,
   onDrilldown,
@@ -866,10 +869,13 @@ export const ComputeGridTopology3D: React.FC<ComputeGridTopology3DProps> = ({
       id: `s1_zone_${cl.id}`,
       title: cl.titleCn,
       subtitle: cl.subtitleCn,
-      metricText: `当前 ${formatClusterMetricNumber(cl.activeVal)} ${cl.unitLabel} / SAM 上限 ${formatClusterMetricNumber(cl.ceilingVal)} ${cl.unitLabel}`,
-      badgeText: `渗透率 ${penPct}%`,
+      metricText:
+        lang === 'en'
+          ? `Active ${formatClusterMetricNumber(cl.activeVal)} ${cl.unitLabel} / SAM Cap ${formatClusterMetricNumber(cl.ceilingVal)} ${cl.unitLabel}`
+          : `当前 ${formatClusterMetricNumber(cl.activeVal)} ${cl.unitLabel} / SAM 上限 ${formatClusterMetricNumber(cl.ceilingVal)} ${cl.unitLabel}`,
+      badgeText: lang === 'en' ? `Penetration ${penPct}%` : `渗透率 ${penPct}%`,
       targetLayer: 'S2',
-      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+      drilldownHint: getSpatialDrilldownHint('S1', lang),
       worldFocusPoint: [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))],
     });
   };

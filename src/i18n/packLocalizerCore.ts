@@ -196,6 +196,7 @@ export const PackTranslationSidecarSchema = z
             z
               .object({
                 name: z.string().min(1).optional(),
+                ticker_or_code: z.string().min(1).optional(),
                 country_or_region: z.string().min(1).optional(),
                 role_summary: z.string().min(1).optional(),
                 contract_or_share_detail: z.string().min(1).optional(),
@@ -210,6 +211,18 @@ export const PackTranslationSidecarSchema = z
             outsourced_benchmark_label: z.string().min(1).optional(),
             integrated_company_label: z.string().min(1).optional(),
             cost_saving_summary: z.string().min(1).optional(),
+          })
+          .strict()
+          .optional(),
+        arena_labels: z
+          .object({
+            ruler_badge_label: z.string().min(1).optional(),
+            subject_model_heading: z.string().min(1).optional(),
+            ratio_kpi_heading: z.string().min(1).optional(),
+            negative_benchmark_badge: z.string().min(1).optional(),
+            capacity_bar_label: z.string().min(1).optional(),
+            unit_economics_bar_label: z.string().min(1).optional(),
+            ratio_short_label: z.string().min(1).optional(),
           })
           .strict()
           .optional(),
@@ -243,6 +256,7 @@ export const PackTranslationSidecarSchema = z
             z
               .object({
                 title: z.string().min(1).optional(),
+                tab_label: z.string().min(1).optional(),
                 subtitle: z.string().min(1).optional(),
                 cost_display_unit: z.string().optional(),
                 parts: z.record(z.string(), z.string().min(1)).optional(),
@@ -290,9 +304,16 @@ const WATERFALL_STANDARD_LABELS_EN: Readonly<Record<string, string>> = {
   coupling_interaction: 'Multi-Factor Coupling Interaction',
   expected_total: 'Joint-Scenario Expected E[V]',
   intersegment_elim: 'Intersegment Eliminations',
+  intersegment_eliminations: 'Intersegment Eliminations',
   hq_unallocated_opex: 'HQ OpEx & Unallocated',
+  corporate_unallocated_amort_and_lease: 'Unallocated HQ Amort & Lease',
+  opex_selling_and_admin: 'SG&A & Admin Expenses',
+  opex_rd: 'R&D Expenses',
+  opex_impairment: 'Asset & Credit Impairment',
   other_operating_income: 'Other Operating Income / (Charges)',
+  other_operating_income_net: 'Other Operating Income (Net)',
   consolidated_ebit: 'Consolidated EBIT',
+  consolidated_operating_income: 'Consolidated Operating Income (EBIT)',
 };
 
 function localizeNode<T extends AnyModelNode>(
@@ -554,6 +575,7 @@ function localizeLoadedPack(
         return {
           ...e,
           name: tr.name ?? e.name,
+          ticker_or_code: tr.ticker_or_code ?? e.ticker_or_code,
           country_or_region: tr.country_or_region ?? e.country_or_region,
           role_summary: tr.role_summary ?? e.role_summary,
           contract_or_share_detail: tr.contract_or_share_detail ?? e.contract_or_share_detail,
@@ -580,6 +602,31 @@ function localizeLoadedPack(
     },
     s3_peer_arena: {
       ...scene.s3_peer_arena,
+      arena_labels: scene.s3_peer_arena.arena_labels
+        ? {
+            ruler_badge_label:
+              scScene?.arena_labels?.ruler_badge_label ??
+              scene.s3_peer_arena.arena_labels.ruler_badge_label,
+            subject_model_heading:
+              scScene?.arena_labels?.subject_model_heading ??
+              scene.s3_peer_arena.arena_labels.subject_model_heading,
+            ratio_kpi_heading:
+              scScene?.arena_labels?.ratio_kpi_heading ??
+              scene.s3_peer_arena.arena_labels.ratio_kpi_heading,
+            negative_benchmark_badge:
+              scScene?.arena_labels?.negative_benchmark_badge ??
+              scene.s3_peer_arena.arena_labels.negative_benchmark_badge,
+            capacity_bar_label:
+              scScene?.arena_labels?.capacity_bar_label ??
+              scene.s3_peer_arena.arena_labels.capacity_bar_label,
+            unit_economics_bar_label:
+              scScene?.arena_labels?.unit_economics_bar_label ??
+              scene.s3_peer_arena.arena_labels.unit_economics_bar_label,
+            ratio_short_label:
+              scScene?.arena_labels?.ratio_short_label ??
+              scene.s3_peer_arena.arena_labels.ratio_short_label,
+          }
+        : undefined,
       peers: scene.s3_peer_arena.peers.map((p) => {
         const tr = scScene?.peers?.[p.id];
         if (!tr) return p;
@@ -628,6 +675,7 @@ function localizeLoadedPack(
         return {
           ...cap,
           title: tr.title ?? cap.title,
+          tab_label: tr.tab_label ?? cap.tab_label,
           subtitle: tr.subtitle ?? cap.subtitle,
           cost_display_unit: tr.cost_display_unit || cap.cost_display_unit,
           parts: cap.parts.map((pt) => {
@@ -753,7 +801,11 @@ function localizeFullEvaluation(
       if (bar.kind === 'expected_total') {
         return { ...bar, label: WATERFALL_STANDARD_LABELS_EN.expected_total! };
       }
-      const fid = bar.id.startsWith('factor_') ? bar.id.slice(7) : bar.id;
+      const fid = bar.id.startsWith('marginal_')
+        ? bar.id.slice('marginal_'.length)
+        : bar.id.startsWith('factor_')
+          ? bar.id.slice('factor_'.length)
+          : bar.id;
       return {
         ...bar,
         label: factorLabel(fid, sidecar.strategic_factors?.[bar.id]?.label ?? bar.label),
@@ -768,6 +820,11 @@ function localizeFullEvaluation(
       segmentProfitWaterfall: layout.segmentProfitWaterfall.map((bar) => {
         const std = WATERFALL_STANDARD_LABELS_EN[bar.id];
         if (std) return { ...bar, label: std };
+        if (bar.id.startsWith('gp_')) {
+          const segId = bar.id.slice(3);
+          const segTr = sidecar.segments?.[segId] ?? sidecar.segments_sotp?.[segId];
+          return segTr ? { ...bar, label: `${segTr} GP` } : bar;
+        }
         const segId = bar.id.startsWith('seg_') ? bar.id.slice(4) : bar.id;
         const segTr = sidecar.segments?.[segId] ?? sidecar.segments_sotp?.[segId];
         return segTr ? { ...bar, label: segTr } : bar;

@@ -2,7 +2,11 @@
 
 **[简体中文 README →](README.md)** | **English** · **[Live Interactive Workbench →](https://alphamao1.github.io/company-anatomia/)** · **[Modeling Methodology →](docs/MODELING_METHODOLOGY.en.md)**
 
-> A cross-industry commercial anatomy and deterministic valuation engine inspired by Leonardo da Vinci's anatomical plates (**dissect, rather than explain**) and Charles & Ray Eames's *Powers of Ten* (**`S1 Market Space → S6 Unit Model + ∑ Valuation & 3-Statement`**). Pure client-side 60fps execution with zero backend dependencies, shipped with three heterogeneous flagship packs (**SpaceX**, **Mixue Group**, and **Alibaba Group**), dual visual themes (**Studio Light ⇄ Codex Manuscript**), and non-invasive **Chinese ⇄ English** switching.
+<p align="center">
+  <img src="./assets/hero_three_benchmarks.png" alt="Company Anatomia — SpaceX × Mixue × Alibaba" width="100%" />
+</p>
+
+> A cross-industry commercial anatomy and deterministic valuation engine inspired by Leonardo da Vinci's anatomical plates (**dissect, rather than explain**) and Charles & Ray Eames's *Powers of Ten* (**`01 Market Space → 06 Unit Model + ∑ Valuation & 3-Statement`**). Pure client-side 60fps execution with zero backend dependencies, shipped with three heterogeneous flagship packs (**SpaceX**, **Mixue Group**, and **Alibaba Group**), dual visual themes (**Studio Light ⇄ Codex Manuscript**), and non-invasive **Chinese ⇄ English** switching.
 
 ---
 
@@ -10,7 +14,7 @@
 
 Conventional equity research splits business intuition from financial mechanics into two disconnected artifacts: static slide diagrams and brittle multi-tab spreadsheets. Change a single physical operating assumption—booster refurbishment cost, daily cups per store, liquid-cooled AI rack utilization, or marketplace take rate—and the narrative slides immediately drift out of sync with the three-statement model.
 
-**Company Anatomia** fuses spatial engineering diagrams with a live financial compiler in a single interactive workbench:
+**Zoom vertically across six spatial layers (`01 Market Space → 06 Unit Model + ∑ Valuation & 3-Statements`), and span horizontally across time—locking audited actuals on the left while dialing physical leaf valves to project the next five years on the right. Hundreds of fragmented filing pages collapse into one zoomable, reconcilable spatial map: hand the grunt work of data extraction to AI, and keep judgment firmly in human hands.**
 
 - **Six-Layer Powers-of-Ten Spatial Scale**: Move continuously from `01 Market Space` (5-axis de-watered TAM/SAM/SOM envelope), `02 Value Chain` (directed material/bit flows and margin capture), `03 Peer Arena` (1:1 proportional architectural comparison), `04 Company Ledger` (zero-break conservation Sankey with off-statement isolation), and `05 Scaling Engine` (`vintage()` cohort depreciation/retention pools and payback flywheel), down into `06 Unit Model` (single-cut 100% exploded BOM dissection) and `∑ Valuation & 3-Statement`.
 - **Leaf-Only Physical Valve Sandbox**: Every slider in the right-hand sandbox binds strictly to an exogenous **leaf physical driver**—never directly overwriting derived accounting outputs such as gross margin or net income. Adjust any valve and all six spatial layers, the 3-statement consolidation, segment SOTP, and joint-scenario expectation recompute within **16ms**.
@@ -64,6 +68,14 @@ Instead, Company Anatomia embeds an executable **4-Law Business Physicalization 
 
 ## For AI Agents & Developers
 
+### Install the Bundled Agent Skill
+
+This repository bundles a portable, zero-machine-path Agent Skill under [`skills/company-anatomia/`](skills/company-anatomia/SKILL.md) covering dual-mode primary-filing extraction, the 4-Law intangible physicalization methodology, `scaffold_pack.py`, and the `validate_pack.py` verification pipeline:
+
+```bash
+npx skills add AlphaMao1/company-anatomia
+```
+
 ### Architecture: Engine vs. Declarative Pack Boundary
 
 ```text
@@ -80,6 +92,8 @@ company-anatomia/
 │   ├── spacex-spcx/     # SpaceX declarative pack + i18n.en.json
 │   ├── mixue-02097/     # Mixue Group declarative pack + i18n.en.json
 │   └── alibaba-baba/    # Alibaba Group declarative pack + i18n.en.json
+├── skills/
+│   └── company-anatomia/ # Portable Agent Skill (SKILL.md / references / scaffold & validate scripts)
 ├── tests/               # Node test suites (math, 3-statement, valuation, methodology, i18n parity, gates)
 ├── scripts/             # Stage 1 benchmark gate + 4 headless Chrome visual/spatial verification suites
 └── docs/                # Master architecture constitution & bilingual modeling methodology docs
@@ -121,8 +135,10 @@ To model any new company without modifying core engine logic:
 
 ---
 
-## Documentation & Licensing
+## Documentation, Licensing & Disclaimer
 
 - Master Architecture Specification: [docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md](docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md)
 - Modeling Methodology Reference: [中文版](docs/MODELING_METHODOLOGY.md) | [English](docs/MODELING_METHODOLOGY.en.md)
-- Licensing Notice: Intended for public release under a non-commercial license excluding Anthropic / Claude (governing terms to be published in root `LICENSE` and `NOTICE.md`). All financial figures and valuation models are provided solely for analytical research and educational demonstration, and do not constitute investment advice.
+- Bundled Agent Skill: [skills/company-anatomia/SKILL.md](skills/company-anatomia/SKILL.md)
+- Open-Source License & Attribution: Released under **[Apache License 2.0](LICENSE)**. Any redistribution, fork, or derivative work must preserve the root **[NOTICE](NOTICE)** file and credit `Company Anatomia by AlphaMao1` pursuant to Section 4(d).
+- Financial Disclaimer: All bundled company packs (including SpaceX, Mixue Group, and Alibaba Group), primary-filing extracts, physical driver calibrations, and SOTP / DCF valuation scenarios are provided strictly for commercial-model research and educational demonstration, and do not constitute investment advice.

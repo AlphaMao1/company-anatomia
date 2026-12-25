@@ -14,16 +14,18 @@ import {
   resolveS3ArenaLabels,
 } from '../../lib/s3ArenaLabels.js';
 import {
-  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
+  getSpatialDrilldownHint,
   StageDrilldownRequest,
   StageHoverTelemetry,
 } from '../interactionContract.js';
+import type { UiLang } from '../../i18n/uiStrings.js';
 
 type S3SceneSpec = z.infer<typeof S3PeerArenaSceneSchema>;
 
 export interface ComputeCampusArena3DProps {
   readonly spec: S3SceneSpec;
   readonly palette: ThemePalette;
+  readonly lang?: UiLang;
   readonly selectedPeerId: string | null;
   readonly onSelectPeer: (peerId: string | null) => void;
   readonly hoveredPeerId?: string | null;
@@ -529,6 +531,7 @@ interface ProjectedCampusPlaque {
 export const ComputeCampusArena3D: React.FC<ComputeCampusArena3DProps> = ({
   spec,
   palette,
+  lang = 'zh',
   selectedPeerId,
   onSelectPeer,
   hoveredPeerId: externalHoveredPeerId = null,
@@ -545,7 +548,7 @@ export const ComputeCampusArena3D: React.FC<ComputeCampusArena3DProps> = ({
   const [plaques, setPlaques] = useState<readonly ProjectedCampusPlaque[]>([]);
   const hoveredId = localHoveredId ?? externalHoveredPeerId;
 
-  const labels = useMemo(() => resolveS3ArenaLabels(spec), [spec]);
+  const labels = useMemo(() => resolveS3ArenaLabels(spec, lang), [spec, lang]);
 
   const stageHostEl = useMemo(() => {
     if (typeof document === 'undefined') return null;
@@ -713,16 +716,22 @@ export const ComputeCampusArena3D: React.FC<ComputeCampusArena3DProps> = ({
 
   const emitCampusHover = (pl: CampusPlacement) => {
     setLocalHoveredId(pl.peer.id);
-    const capText = formatPeerCapacityValueText(pl.peer, spec, false);
-    const econText = formatPeerUnitEconText(pl.peer);
+    const capText = formatPeerCapacityValueText(pl.peer, spec, false, lang);
+    const econText = formatPeerUnitEconText(pl.peer, lang);
     onHoverTelemetry?.({
       id: pl.peer.id,
       title: `${pl.peer.company_name} · ${pl.peer.product_or_format_name}`,
-      subtitle: `1:1 比例尺 ${pl.areaSqm}㎡ (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`,
+      subtitle:
+        lang === 'en'
+          ? `1:1 Scale ${pl.areaSqm}m² (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`
+          : `1:1 比例尺 ${pl.areaSqm}㎡ (${pl.widthM.toFixed(1)}m × ${pl.depthM.toFixed(1)}m)`,
       metricText: `${labels.capacityBarLabel} ${capText} · ${labels.unitEconomicsBarLabel} ${econText}`,
       badgeText: `${labels.ratioShortLabel} ${Math.round(pl.peer.reusable_or_self_owned_ratio * 100)}%`,
       targetLayer: 'S4',
-      drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
+      drilldownHint:
+        lang === 'en'
+          ? `${getSpatialDrilldownHint('S3', lang)} (Frozen Strip)`
+          : `${getSpatialDrilldownHint('S3', lang)}（冻结铭牌）`,
       worldFocusPoint: computeCampusWorldAnchor(pl),
     });
   };
@@ -763,7 +772,9 @@ export const ComputeCampusArena3D: React.FC<ComputeCampusArena3DProps> = ({
             borderRadius: 'var(--radius-pill)',
           }}
         >
-          SCMP 1:1 智算与设施平面比例尺 · 细格 1.0m × 1.0m · 粗格 5.0m × 5.0m
+          {lang === 'en'
+            ? 'SCMP 1:1 AI Compute & Facility Plan Scale · Minor 1.0m × 1.0m · Major 5.0m × 5.0m'
+            : 'SCMP 1:1 智算与设施平面比例尺 · 细格 1.0m × 1.0m · 粗格 5.0m × 5.0m'}
         </div>
 
         <svg
@@ -807,8 +818,8 @@ export const ComputeCampusArena3D: React.FC<ComputeCampusArena3DProps> = ({
               ? palette.danger
               : palette.profit;
           const isHi = selectedPeerId === sp.peerId || hoveredId === sp.peerId;
-          const capCompact = formatPeerCapacityValueText(peer, spec, true);
-          const econCompact = formatPeerUnitEconText(peer);
+          const capCompact = formatPeerCapacityValueText(peer, spec, true, lang);
+          const econCompact = formatPeerUnitEconText(peer, lang);
 
           return (
             <div
@@ -862,7 +873,8 @@ export const ComputeCampusArena3D: React.FC<ComputeCampusArena3DProps> = ({
                   className="tabular-nums-mono"
                   style={{ fontSize: 11, fontWeight: 700, color: accent, flexShrink: 0 }}
                 >
-                  {areaSqm}㎡
+                  {areaSqm}
+                  {lang === 'en' ? 'm²' : '㎡'}
                 </span>
               </div>
               <div
@@ -884,7 +896,7 @@ export const ComputeCampusArena3D: React.FC<ComputeCampusArena3DProps> = ({
               >
                 {isHeavyAssetNeg
                   ? `${capCompact} · ${labels.negativeBenchmarkBadge}`
-                  : `${capCompact} · ${labels.ratioShortLabel}${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`}
+                  : `${capCompact} · ${labels.ratioShortLabel}${lang === 'en' ? ' ' : ''}${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`}
               </div>
             </div>
           );

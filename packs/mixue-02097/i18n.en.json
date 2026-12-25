@@ -933,12 +933,14 @@
       },
       "ent_daka_six_bases": {
         "name": "Daka International 6 Smart Production Bases (HN/HI/YN/GX/AH/CQ)",
+        "ticker_or_code": "02097.HK (Wholly-Owned)",
         "country_or_region": "6 Regions in China",
         "role_summary": "100% in-house production of core syrups, fruit jams, tea, coffee & cups",
         "contract_or_share_detail": "All 6 bases active in H1 2026; ~65% blended self-production across all SKUs"
       },
       "ent_shangdao_cold_chain": {
         "name": "Shangdao Smart Logistics (31 Domestic + 9-Country Overseas Cold-Chain)",
+        "ticker_or_code": "02097.HK (Wholly-Owned)",
         "country_or_region": "China & 9 Overseas Countries",
         "role_summary": "Digital cold-chain network offering zero basic freight fees to domestic stores",
         "contract_or_share_detail": "31 domestic & 9-country overseas hubs enabling 'Fresh & Pure' fresh-milk delivery"
@@ -1014,6 +1016,7 @@
     "capsules": {
       "cap_mixue_store_comparison": {
         "title": "28m² Lower-Tier Standard Store vs. Tier-1 High-Rent 2.5D Cutaway",
+        "tab_label": "28m² Store Economics",
         "subtitle": "CNY 350K initial store CapEx & how CNY 33K vs. 58K monthly fixed costs split payback",
         "cost_display_unit": "10K CNY",
         "parts": {
@@ -1028,6 +1031,7 @@
       },
       "cap_mixue_single_cup": {
         "title": "CNY 6.4 Single Cup Physical & Value-Chain Exploded Cutaway",
+        "tab_label": "¥6.4 Single Cup",
         "subtitle": "How every CNY 6.4 retail cup splits cleanly across franchisee margin, store fixed cost & MIXUE B2B supply",
         "cost_display_unit": "CNY",
         "parts": {

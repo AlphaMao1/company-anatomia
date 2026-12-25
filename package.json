@@ -1,6 +1,7 @@
 {
   "name": "company-anatomia",
   "version": "2.2.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "Company Anatomia v2.2 — Interactive 3D/2.5D Commercial Anatomy, Deterministic Multi-Period Accounting & Joint-Scenario Valuation Engine",

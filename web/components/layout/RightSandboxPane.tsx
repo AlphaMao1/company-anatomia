@@ -732,7 +732,11 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
               fontWeight: 700,
             }}
           >
-            <span>{report.overrideBadgeText}</span>
+            <span>
+              {lang === 'en'
+                ? `${report.overriddenYearCount} yr${report.overriddenYearCount > 1 ? 's' : ''} overridden`
+                : report.overrideBadgeText}
+            </span>
             <button
               type="button"
               onClick={() => onClearTableOverride(valve.target_driver_id)}
@@ -806,7 +810,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
           inputMode="decimal"
           className="tabular-nums-mono"
           data-testid={`valve-input-${valve.id}`}
-          aria-label={`${valve.label} 数值直输`}
+          aria-label={lang === 'en' ? `${valve.label} direct input` : `${valve.label} 数值直输`}
           value={draftText !== null ? draftText : String(Number(currentSliderValue.toFixed(4)))}
           onFocus={(e) => {
             skipNextBlurCommitRef.current = false;
@@ -871,7 +875,7 @@ const ValveSliderCard: React.FC<ValveSliderCardProps> = ({
       >
         <span>{valve.min}</span>
         <span style={{ color: 'var(--prussian)', fontWeight: 600 }}>
-          {formatValveValue(currentSliderValue, valve.unit, valve.currency, valve.scale)}
+          {formatValveValue(currentSliderValue, valve.unit, valve.currency, valve.scale, lang)}
         </span>
         <span>{valve.max}</span>
       </div>

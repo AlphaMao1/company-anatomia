@@ -1075,6 +1075,7 @@
     "capsules": {
       "cap_falcon_starship": {
         "title": "Falcon 9 / Starship Single-Launch 2.5D Exploded Cutaway",
+        "tab_label": "Falcon / Starship",
         "subtitle": "34x booster reuse amortization vs. expendable Stage 2 against $74M external list price",
         "cost_display_unit": "$M",
         "parts": {
@@ -1090,6 +1091,7 @@
       },
       "cap_starlink_sat": {
         "title": "Starlink V2/V3 Satellite Lifecycle Cutaway",
+        "tab_label": "Starlink Sat",
         "subtitle": "Phased-array silicon, laser ISL, Hall thrusters & 5-year orbital payback ledger",
         "cost_display_unit": "$M",
         "parts": {
@@ -1104,6 +1106,7 @@
       },
       "cap_raptor_engine": {
         "title": "Raptor 3 Full-Flow Staged-Combustion Engine Cutaway",
+        "tab_label": "Raptor 3",
         "subtitle": "3D-printed internal cooling channels driving unit cost toward $0.5M (×39 multiplier)",
         "cost_display_unit": "$M",
         "parts": {
@@ -1118,6 +1121,7 @@
       },
       "cap_ai_1gw_cluster": {
         "title": "1 GW Supercompute / Orbital AI1 Module Cutaway",
+        "tab_label": "1GW Compute",
         "subtitle": "GB200/GB300 liquid racks, Megapack power buffering & 4-year D&A unit economics",
         "cost_display_unit": "$B",
         "parts": {

@@ -1,7 +1,119 @@
 import type { UiLang } from '../../src/i18n/packLocalizerCore.js';
 import type { EvidenceTag } from '../../src/schema/cell.js';
+import type {
+  ConstraintBoundKind,
+  NaReasonCode,
+  ReasonCode,
+  TaggedCell,
+} from '../../src/engine/types.js';
 
 export type { UiLang };
+
+export const REASON_CODE_UI_EN: Readonly<
+  Record<ReasonCode | NaReasonCode, { readonly badge: string; readonly description: string }>
+> = {
+  zero_denominator: {
+    badge: 'Zero Denom',
+    description: 'Denominator is 0; ratio or unit metric is mathematically undefined under current inputs',
+  },
+  never_payback: {
+    badge: 'Never Payback',
+    description: 'Unit periodic cash profit <= 0; upfront CapEx cannot be recovered under current assumptions',
+  },
+  period_gap: {
+    badge: 'Period Gap',
+    description: 'Lag step crosses before the opening fiscal period boundary',
+  },
+  negative_fractional_power: {
+    badge: 'Invalid Power',
+    description: 'Negative base raised to non-integer exponent is undefined over reals',
+  },
+  numeric_overflow: {
+    badge: 'Overflow',
+    description: 'Extreme parameter combination exceeds finite double-precision range',
+  },
+  invalid_clamp_bounds: {
+    badge: 'Invalid Bounds',
+    description: 'Named constraint lower bound exceeds upper bound',
+  },
+  terminal_fcf_non_positive: {
+    badge: 'Terminal UFCF <= 0',
+    description: 'Final explicit/fade UFCF <= 0; Gordon Growth terminal value disabled automatically',
+  },
+  invalid_wacc_g_spread: {
+    badge: 'g > WACC - 1pp',
+    description: 'Perpetual growth must satisfy g <= WACC - 1.0pp; safety spread clamp triggered',
+  },
+  empty_input: {
+    badge: 'Missing Input',
+    description: 'Cell input is empty with no statutory non-disclosure reason',
+  },
+  undisclosed: {
+    badge: 'Undisclosed',
+    description: 'Primary statutory filing does not disclose this historical item (never zero-filled)',
+  },
+  not_applicable: {
+    badge: 'N/A',
+    description: 'Item or ratio is not applicable under this period or accounting standard profile',
+  },
+};
+
+export const CONSTRAINT_BOUND_UI_EN: Readonly<
+  Record<ConstraintBoundKind, { readonly badge: string; readonly description: string }>
+> = {
+  min: {
+    badge: 'Floor Hit',
+    description: 'Lower physical or commercial bound constraint triggered',
+  },
+  max: {
+    badge: 'Cap Hit',
+    description: 'Capacity, demand, or physical ceiling constraint triggered',
+  },
+  funding_gap: {
+    badge: 'Funding Gap',
+    description: 'Closing cash fell below zero; external funding gap accrues penalty overdraft next period',
+  },
+  wacc_spread: {
+    badge: 'g Capped (WACC-1pp)',
+    description: 'Perpetual growth rate g is clamped to WACC - 1.0pp ceiling',
+  },
+  constellation_capacity_cap: {
+    badge: 'Orbit Cap Hit',
+    description: 'Active subscribers hit in-orbit constellation bandwidth ceiling',
+  },
+  wacc_floor: {
+    badge: 'WACC Floor',
+    description: 'Discount rate clamped to positive no-arbitrage floor',
+  },
+  tax_rate_cap: {
+    badge: 'Tax Bound',
+    description: 'Effective tax rate clamped to statutory guardrail interval',
+  },
+  valve_bounds: {
+    badge: 'Valve Clamped',
+    description: 'Override input exceeded declared [min, max] wide domain and was clamped',
+  },
+  probability_sum_cap: {
+    badge: 'Prob Normalized',
+    description: 'Mutually exclusive scenario probabilities exceeded 100%; residual set to 0 and normalized',
+  },
+};
+
+export function localizeTaggedCellUi(
+  cell: TaggedCell,
+  lang: UiLang,
+): { readonly badge: string; readonly description: string } {
+  if (cell.status === 'ok') {
+    return { badge: '', description: '' };
+  }
+  if (lang === 'zh') {
+    return cell.ui;
+  }
+  if (cell.status === 'constrained') {
+    return CONSTRAINT_BOUND_UI_EN[cell.bound] ?? cell.ui;
+  }
+  return REASON_CODE_UI_EN[cell.reason] ?? cell.ui;
+}
 
 /**
  * Complete Workbench UI String Registry (`zh` default verbatim + institutional `en`).
@@ -475,7 +587,7 @@ export const SANKEY_NODE_LABELS_I18N: Readonly<Record<UiLang, Readonly<Record<st
     cogs_sink: 'Cost of Revenue',
     rd_node: 'R&D (Ex-SBC)',
     sga_node: 'SG&A (Ex-SBC)',
-    sbc_node: 'Stock Comp (SBC)',
+    sbc_node: 'SBC Expense',
     impairment_node: 'Impairment',
     restructuring_and_other_op_node: 'Restructuring & Other OpEx',
     other_op_income_source: 'Other Operating Income',

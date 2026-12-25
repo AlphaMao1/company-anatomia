@@ -11,22 +11,28 @@ import {
 
 export const S3PeerArenaStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
+  const lang = useWorkbenchStore((s) => s.lang);
   const s3 = compiledPack.pack.scene.s3_peer_arena;
-  const labels = useMemo(() => resolveS3ArenaLabels(s3), [s3]);
+  const labels = useMemo(() => resolveS3ArenaLabels(s3, lang), [s3, lang]);
+  const rulerUnit =
+    lang === 'en' && s3.metric_ruler_unit === 'sqm' ? 'm²' : s3.metric_ruler_unit;
 
   const subjectPeers = s3.peers.filter((p) => p.is_subject_company);
   const externalPeers = s3.peers.filter((p) => !p.is_subject_company);
-  const conciseSubject = formatSubjectModelConcise(subjectPeers[0], s3);
+  const conciseSubject = formatSubjectModelConcise(subjectPeers[0], s3, lang);
 
   const peerRows: PlateLedgerRow[] = useMemo(
     () =>
       s3.peers.map((p) => {
-        const capText = formatPeerCapacityValueText(p, s3, false);
-        const unitText = formatPeerUnitEconText(p);
+        const capText = formatPeerCapacityValueText(p, s3, false, lang);
+        const unitText = formatPeerUnitEconText(p, lang);
         return {
           id: p.id,
           label: `${p.company_name} · ${p.product_or_format_name}`,
-          formula: `1:1 尺寸 ${p.physical_height_or_area_m}${s3.metric_ruler_unit} × 宽 ${p.physical_width_or_diameter_m}m`,
+          formula:
+            lang === 'en'
+              ? `1:1 Scale ${p.physical_height_or_area_m}${rulerUnit} × Width ${p.physical_width_or_diameter_m}m`
+              : `1:1 尺寸 ${p.physical_height_or_area_m}${rulerUnit} × 宽 ${p.physical_width_or_diameter_m}m`,
           formattedValue: `${capText} · ${unitText}`,
           benchmarkOrShare: `${labels.ratioShareLabel} ${Math.round(
             p.reusable_or_self_owned_ratio * 100,
@@ -35,7 +41,7 @@ export const S3PeerArenaStage: React.FC = () => {
           sourceId: p.capacity_metric_value.source_id,
         };
       }),
-    [s3, labels],
+    [s3, labels, lang, rulerUnit],
   );
 
   return (
@@ -44,9 +50,13 @@ export const S3PeerArenaStage: React.FC = () => {
       <div className="hero-stage-shell" style={{ background: 'transparent' }}>
         <div className="hero-kpis-overlay">
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">1:1 真实物理比例尺基准</div>
+            <div className="hero-kpi-label">
+              {lang === 'en' ? '1:1 True Physical Scale Baseline' : '1:1 真实物理比例尺基准'}
+            </div>
             <div className="hero-kpi-value tabular-nums-mono">
-              <span style={{ whiteSpace: 'nowrap' }}>{s3.peers.length} 强同台</span>{' '}
+              <span style={{ whiteSpace: 'nowrap' }}>
+                {lang === 'en' ? `${s3.peers.length} Peers 1:1` : `${s3.peers.length} 强同台`}
+              </span>{' '}
               <span style={{ whiteSpace: 'nowrap', fontSize: '0.82em', fontWeight: 600 }}>
                 ({labels.rulerBadgeLabel})
               </span>
@@ -68,7 +78,7 @@ export const S3PeerArenaStage: React.FC = () => {
               <span>{conciseSubject}</span>{' '}
               <span style={{ whiteSpace: 'nowrap', fontSize: '0.84em' }}>
                 ({subjectPeers[0]?.physical_height_or_area_m}
-                {s3.metric_ruler_unit})
+                {rulerUnit})
               </span>
             </div>
           </div>
@@ -76,12 +86,17 @@ export const S3PeerArenaStage: React.FC = () => {
             <div className="hero-kpi-label">{labels.ratioKpiHeading}</div>
             <div className="hero-kpi-value tabular-nums-mono" style={{ color: 'var(--verdigris)' }}>
               <span style={{ whiteSpace: 'nowrap' }}>
-                +{Math.round((subjectPeers[0]?.reusable_or_self_owned_ratio ?? 0) * 100)}% 实心编码
+                +{Math.round((subjectPeers[0]?.reusable_or_self_owned_ratio ?? 0) * 100)}%{' '}
+                {lang === 'en' ? 'Solid Fill' : '实心编码'}
               </span>
             </div>
           </div>
           <div className="hero-kpi-buoy">
-            <div className="hero-kpi-label">对手反例对照 ({externalPeers.length} 家竞品)</div>
+            <div className="hero-kpi-label">
+              {lang === 'en'
+                ? `Peer Counter-Examples (${externalPeers.length} Rivals)`
+                : `对手反例对照 (${externalPeers.length} 家竞品)`}
+            </div>
             <div
               className="hero-kpi-value tabular-nums-mono"
               style={{
@@ -90,7 +105,9 @@ export const S3PeerArenaStage: React.FC = () => {
                 lineHeight: 1.24,
               }}
             >
-              <span style={{ whiteSpace: 'nowrap' }}>45°斜纹</span>{' '}
+              <span style={{ whiteSpace: 'nowrap' }}>
+                {lang === 'en' ? '45° Hatch' : '45°斜纹'}
+              </span>{' '}
               <span style={{ whiteSpace: 'nowrap', fontSize: '0.84em' }}>
                 {labels.negativeBenchmarkBadge}
               </span>
@@ -103,7 +120,11 @@ export const S3PeerArenaStage: React.FC = () => {
       <div className="below-fold-plates">
         <AnatomyPlateCard
           plateId="s3-peer-tri-arena"
-          title={`同业三联竞技台：物理供给结构 × 单位成本/价格带 × 规模护城河 (${s3.peers.length} 强同口径对照)`}
+          title={
+            lang === 'en'
+              ? `Peer Tri-Arena Matrix: Physical Supply × Unit Cost / Price × Scale Moat (${s3.peers.length} Peers)`
+              : `同业三联竞技台：物理供给结构 × 单位成本/价格带 × 规模护城河 (${s3.peers.length} 强同口径对照)`
+          }
           primaryTag="industry"
           primarySourceId={s3.peers[0]?.capacity_metric_value.source_id}
           tableRows={peerRows}
@@ -121,8 +142,8 @@ export const S3PeerArenaStage: React.FC = () => {
               const capVal = peer.capacity_metric_value.value ?? 0;
               const priceVal = peer.unit_price_or_cost_value.value ?? 0;
               const isNegExample = isNegativeBenchmarkPeer(peer, s3);
-              const capDisplay = formatPeerCapacityValueText(peer, s3, false);
-              const unitDisplay = formatPeerUnitEconText(peer);
+              const capDisplay = formatPeerCapacityValueText(peer, s3, false, lang);
+              const unitDisplay = formatPeerUnitEconText(peer, lang);
 
               return (
                 <div
@@ -147,8 +168,8 @@ export const S3PeerArenaStage: React.FC = () => {
                       {peer.company_name} · {peer.product_or_format_name}
                     </div>
                     <div className="tabular-nums-mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                      尺寸 {peer.physical_height_or_area_m}
-                      {s3.metric_ruler_unit} · {labels.ratioShortLabel}{' '}
+                      {lang === 'en' ? 'Scale' : '尺寸'} {peer.physical_height_or_area_m}
+                      {rulerUnit} · {labels.ratioShortLabel}{' '}
                       {Math.round(peer.reusable_or_self_owned_ratio * 100)}%
                     </div>
                   </div>

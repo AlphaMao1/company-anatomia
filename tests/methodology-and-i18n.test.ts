@@ -205,6 +205,29 @@ describe('Deliverable 2: Non-Invasive Bilingual Stack (zh strict identity & en b
       assert.equal(cpEn1.pack.meta.layer_titles.S1, '01 Market Space');
       assert.equal(cpEn1.pack.meta.layer_titles.VALUATION, '∑ Valuation & 3-Stmts');
 
+      // Confirm Stream 1 arena_labels & S6 capsule tab_label localize cleanly in en while zh stays untouched
+      if (sidecar.scene?.arena_labels) {
+        const enArena = cpEn1.pack.scene.s3_peer_arena.arena_labels;
+        assert.ok(enArena, `${fc.slug}: expected localized arena_labels in en`);
+        for (const [k, v] of Object.entries(sidecar.scene.arena_labels)) {
+          assert.equal(
+            (enArena as Record<string, string | undefined>)[k],
+            v,
+            `${fc.slug}: arena_labels.${k} should match i18n.en.json`,
+          );
+        }
+      }
+      for (const cap of cpEn1.pack.scene.s6_unit_economics.capsules) {
+        const capI18n = sidecar.scene?.capsules?.[cap.capsule_id];
+        if (capI18n?.tab_label) {
+          assert.equal(
+            cap.tab_label,
+            capI18n.tab_label,
+            `${fc.slug}: capsule ${cap.capsule_id} tab_label should match i18n.en.json`,
+          );
+        }
+      }
+
       // 3. Bit-exact numerical valuation & accounting parity across zh and en
       const evalZh = cpZh.evaluateFull({});
       const evalEn = cpEn1.evaluateFull({});

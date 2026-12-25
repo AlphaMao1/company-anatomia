@@ -8,7 +8,7 @@
 
 ## 一、自动化基线与零回归核验
 
-所有命令在仓库根目录 `D:\Project\company-anatomia` 实测通过（0 错误、0 阻断告警）：
+所有命令在仓库根目录 `./company-anatomia` 实测通过（0 错误、0 阻断告警）：
 
 | 检查项 | 命令 | 实测结果 | 预算 / 要求 |
 |---|---|---|---|
@@ -111,4 +111,4 @@ npx vite preview --host 127.0.0.1 --port 4173
 ```
 
 - 源码核心新增/重构目录：`src/stage2/`、`src/schema/`、`web/`、`tests/stage2-pipeline.test.ts`、`scripts/verify-s6-firstframe.mjs`、`scripts/verify-spatial-drilldown.mjs`、`scripts/verify-visual-craft.mjs`、`scripts/verify-company3-generalization.mjs`
-- 独立红队 v5 复核与截屏目录（仓库外）：`D:\Project\_dev_relay\20261225_anatomia_v2_stage2\_opus_probes_v5_recheck\`
+- 独立红队 v5 复核与截屏目录（仓库外本地归档）：`<external-audit-dir>/v5_recheck/`

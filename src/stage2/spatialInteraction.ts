@@ -46,6 +46,25 @@ export const SPATIAL_DRILLDOWN_HINT_BY_LAYER: Readonly<
   S5: '点击钻取 → 06 单点模型',
 };
 
+export const SPATIAL_DRILLDOWN_HINT_BY_LAYER_EN: Readonly<
+  Record<'S1' | 'S2' | 'S3' | 'S4' | 'S5', string>
+> = {
+  S1: 'Click to drill -> 02 Value Chain',
+  S2: 'Click to drill -> 03 Peer Arena',
+  S3: 'Click to drill -> 04 Financial Ledger',
+  S4: 'Click to drill -> 05 Scaling & Pools',
+  S5: 'Click to drill -> 06 Unit Model',
+};
+
+export function getSpatialDrilldownHint(
+  layer: 'S1' | 'S2' | 'S3' | 'S4' | 'S5',
+  lang: 'zh' | 'en' = 'zh',
+): string {
+  return lang === 'en'
+    ? SPATIAL_DRILLDOWN_HINT_BY_LAYER_EN[layer]
+    : SPATIAL_DRILLDOWN_HINT_BY_LAYER[layer];
+}
+
 export interface StageHoverTelemetry {
   readonly id: string;
   readonly title: string;

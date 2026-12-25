@@ -33,16 +33,17 @@ import {
 import {
   clampTurntableAngles,
   computeTurntableCameraPosition,
+  getSpatialDrilldownHint,
   interpolateOpticalPushIn,
   isPointerTravelDrag,
   isTurntableRotated,
   POST_LAYER_SWITCH_CLICK_COOLDOWN_MS,
   resolveNearestS5Hotspot,
-  SPATIAL_DRILLDOWN_HINT_BY_LAYER,
   StageDrilldownRequest,
   StageHoverTelemetry,
   TURNTABLE_S3_LINEUP_MAX_AZIMUTH_RAD,
 } from './interactionContract.js';
+import type { UiLang } from '../i18n/uiStrings.js';
 
 /**
  * Single Persistent `<Canvas>` Host, Spatial Drilldown & Orthographic Turntable Rig
@@ -177,6 +178,7 @@ export const PersistentCanvasHost: React.FC = () => {
   const activeLayer = useWorkbenchStore((s) => s.activeLayer);
   const activePeriodId = useWorkbenchStore((s) => s.activePeriodId);
   const theme = useWorkbenchStore((s) => s.theme);
+  const lang = useWorkbenchStore((s) => s.lang);
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);
   const evaluation = useWorkbenchStore((s) => s.evaluation);
   const isDraggingSlider = useWorkbenchStore((s) => s.isDraggingSlider);
@@ -667,11 +669,11 @@ export const PersistentCanvasHost: React.FC = () => {
           ent.evidence_confidence.score * 100,
         )}%`,
         targetLayer: 'S3',
-        drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S2,
+        drilldownHint: getSpatialDrilldownHint('S2', lang),
         worldFocusPoint: s2LocalToWorld(xCoord, yBase, zCoord),
       });
     },
-    [compiledPack],
+    [compiledPack, lang],
   );
 
   const handleS2LeaderClick = useCallback(
@@ -738,8 +740,8 @@ export const PersistentCanvasHost: React.FC = () => {
       { packMonetaryScale: scale },
     );
     if (res.value === null) return somStage.label;
-    return `SOM ${formatMoneyInScale(res.value, scale, curr, res.value >= 1000 ? 0 : 2)}`;
-  }, [compiledPack, evaluation.modelEval, activePeriodId]);
+    return `SOM ${formatMoneyInScale(res.value, scale, curr, res.value >= 1000 ? 0 : 2, false, lang)}`;
+  }, [compiledPack, evaluation.modelEval, activePeriodId, lang]);
 
   const handleHostDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -819,7 +821,9 @@ export const PersistentCanvasHost: React.FC = () => {
             zIndex: 30,
           }}
         >
-          WebGL 图形上下文已安全挂起，正在自动恢复正交制图画布…
+          {lang === 'en'
+            ? 'WebGL context suspended safely — restoring orthographic drafting canvas...'
+            : 'WebGL 图形上下文已安全挂起，正在自动恢复正交制图画布…'}
         </div>
       )}
 
@@ -914,6 +918,7 @@ export const PersistentCanvasHost: React.FC = () => {
         {activeLayer === 'S1' && (
           <SceneRaycastCatchAll
             layer="S1"
+            lang={lang}
             layerTitle={compiledPack.pack.meta.layer_titles.S1}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S1}
             s1Spec={compiledPack.pack.scene.s1_market_space}
@@ -928,6 +933,7 @@ export const PersistentCanvasHost: React.FC = () => {
               spec={compiledPack.pack.scene.s1_market_space}
               bindings={visualBindings}
               palette={palette}
+              lang={lang}
               animateIdle={activeFrameloop === 'always' && !prefersReducedMotion}
               hoveredId={hoverTelemetry?.id ?? null}
               onHoverTelemetry={setHoverTelemetry}
@@ -940,6 +946,7 @@ export const PersistentCanvasHost: React.FC = () => {
         {activeLayer === 'S2' && (
           <SceneRaycastCatchAll
             layer="S2"
+            lang={lang}
             layerTitle={compiledPack.pack.meta.layer_titles.S2}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S2}
             s2Entities={compiledPack.pack.scene.s2_value_chain.entities}
@@ -952,6 +959,7 @@ export const PersistentCanvasHost: React.FC = () => {
               spec={compiledPack.pack.scene.s2_value_chain}
               bindings={visualBindings}
               palette={palette}
+              lang={lang}
               hoveredEntityId={hoveredEntityId}
               onHoverEntity={setHoveredEntityId}
               onProjectedCallouts={setS2Callouts}
@@ -966,6 +974,7 @@ export const PersistentCanvasHost: React.FC = () => {
         {activeLayer === 'S3' && (
           <SceneRaycastCatchAll
             layer="S3"
+            lang={lang}
             layerTitle={compiledPack.pack.meta.layer_titles.S3}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S3}
             s3Spec={compiledPack.pack.scene.s3_peer_arena}
@@ -976,6 +985,7 @@ export const PersistentCanvasHost: React.FC = () => {
             <S3PeerArena3D
               spec={compiledPack.pack.scene.s3_peer_arena}
               palette={palette}
+              lang={lang}
               selectedPeerId={selectedPeerId}
               onSelectPeer={handleS3SelectPeerBridge}
               hoveredPeerId={hoverTelemetry?.id ?? null}
@@ -991,6 +1001,7 @@ export const PersistentCanvasHost: React.FC = () => {
           morphState.phase === 'blueprint_grid') && (
           <SceneRaycastCatchAll
             layer="S5"
+            lang={lang}
             layerTitle={compiledPack.pack.meta.layer_titles.S5}
             layerSubtitle={compiledPack.pack.meta.layer_subtitles.S5}
             s5Hotspots={compiledPack.pack.scene.s5_scaling_bridge.drilldown_hotspots}
@@ -1005,6 +1016,7 @@ export const PersistentCanvasHost: React.FC = () => {
               spec={compiledPack.pack.scene.s5_scaling_bridge}
               bindings={visualBindings}
               palette={palette}
+              lang={lang}
               animateIdle={activeFrameloop === 'always' && !prefersReducedMotion}
               hoveredHotspotId={hoveredHotspotId}
               onHoverHotspot={setHoveredHotspotId}
@@ -1056,12 +1068,18 @@ export const PersistentCanvasHost: React.FC = () => {
                   setHoverTelemetry({
                     id: hs.hotspotId,
                     title: hs.label,
-                    subtitle: '单点爆炸剖面配准热区',
-                    metricText: '反向配准误差 < 0.5px · 0ms 预缓存切入',
+                    subtitle:
+                      lang === 'en'
+                        ? 'Single-Unit Exploded Cutaway Reticle'
+                        : '单点爆炸剖面配准热区',
+                    metricText:
+                      lang === 'en'
+                        ? 'Inverse Registration Err < 0.5px · 0ms Pre-Cached Morph'
+                        : '反向配准误差 < 0.5px · 0ms 预缓存切入',
                     badgeText: '450ms Blueprint Morph',
                     targetLayer: 'S6',
                     targetCapsuleId: hs.targetCapsuleId,
-                    drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S5} (${hs.label})`,
+                    drilldownHint: `${getSpatialDrilldownHint('S5', lang)} (${hs.label})`,
                     worldFocusPoint: worldP,
                   });
                 }}
@@ -1259,6 +1277,7 @@ function buildS2EntityWorldAnchors(
  */
 const SceneRaycastCatchAll: React.FC<{
   readonly layer: 'S1' | 'S2' | 'S3' | 'S5';
+  readonly lang: UiLang;
   readonly layerTitle: string;
   readonly layerSubtitle: string;
   readonly s1Spec?: CompiledPackShape['scene']['s1_market_space'];
@@ -1277,6 +1296,7 @@ const SceneRaycastCatchAll: React.FC<{
   readonly children: React.ReactNode;
 }> = ({
   layer,
+  lang,
   layerTitle,
   layerSubtitle,
   s1Spec,
@@ -1412,10 +1432,13 @@ const SceneRaycastCatchAll: React.FC<{
             id: `s1_zone_${matchedZone.zone_id}`,
             title: matchedZone.title,
             subtitle: matchedZone.subtitle,
-            metricText: `当前 ${fmtNum(activeVal)} ${unitLbl} / SAM 上限 ${fmtNum(ceilingVal)} ${unitLbl}`,
-            badgeText: `渗透率 ${penPct}%`,
+            metricText:
+              lang === 'en'
+                ? `Active ${fmtNum(activeVal)} ${unitLbl} / SAM Cap ${fmtNum(ceilingVal)} ${unitLbl}`
+                : `当前 ${fmtNum(activeVal)} ${unitLbl} / SAM 上限 ${fmtNum(ceilingVal)} ${unitLbl}`,
+            badgeText: lang === 'en' ? `Penetration ${penPct}%` : `渗透率 ${penPct}%`,
             targetLayer: 'S2',
-            drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+            drilldownHint: getSpatialDrilldownHint('S1', lang),
             worldFocusPoint: pt,
           });
           return;
@@ -1471,7 +1494,7 @@ const SceneRaycastCatchAll: React.FC<{
         metricText: metricSummary || s1Spec.five_axis_boundary.product_scope,
         badgeText: s1Spec.funnel_stages[s1Spec.funnel_stages.length - 1]?.tier ?? 'S1',
         targetLayer: 'S2',
-        drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S1,
+        drilldownHint: getSpatialDrilldownHint('S1', lang),
         worldFocusPoint: pt,
       });
       return;
@@ -1490,7 +1513,7 @@ const SceneRaycastCatchAll: React.FC<{
             ent.evidence_confidence.score * 100,
           )}%`,
           targetLayer: 'S3',
-          drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S2,
+          drilldownHint: getSpatialDrilldownHint('S2', lang),
           worldFocusPoint: pt,
         });
         return;
@@ -1500,18 +1523,26 @@ const SceneRaycastCatchAll: React.FC<{
     if (layer === 'S3' && s3Spec && s3Spec.peers.length > 0) {
       const peer = resolveS3Nearest(pt, e.object);
       if (peer) {
-        const s3Labels = resolveS3ArenaLabels(s3Spec);
-        const capText = formatPeerCapacityValueText(peer, s3Spec, false);
-        const priceText = formatPeerUnitEconText(peer);
+        const s3Labels = resolveS3ArenaLabels(s3Spec, lang);
+        const capText = formatPeerCapacityValueText(peer, s3Spec, false, lang);
+        const priceText = formatPeerUnitEconText(peer, lang);
+        const rulerU =
+          lang === 'en' && s3Spec.metric_ruler_unit === 'sqm' ? 'm²' : s3Spec.metric_ruler_unit;
 
         onHoverTelemetry({
           id: peer.id,
           title: `${peer.company_name} · ${peer.product_or_format_name}`,
-          subtitle: `1:1 比例尺 ${peer.physical_height_or_area_m}${s3Spec.metric_ruler_unit} × ${peer.physical_width_or_diameter_m}m`,
+          subtitle:
+            lang === 'en'
+              ? `1:1 Scale ${peer.physical_height_or_area_m}${rulerU} × ${peer.physical_width_or_diameter_m}m`
+              : `1:1 比例尺 ${peer.physical_height_or_area_m}${s3Spec.metric_ruler_unit} × ${peer.physical_width_or_diameter_m}m`,
           metricText: `${s3Labels.capacityBarLabel} ${capText} · ${s3Labels.unitEconomicsBarLabel} ${priceText}`,
           badgeText: `${s3Labels.ratioShortLabel} ${Math.round(peer.reusable_or_self_owned_ratio * 100)}%`,
           targetLayer: 'S4',
-          drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S3}（冻结铭牌）`,
+          drilldownHint:
+            lang === 'en'
+              ? `${getSpatialDrilldownHint('S3', lang)} (Frozen Strip)`
+              : `${getSpatialDrilldownHint('S3', lang)}（冻结铭牌）`,
           worldFocusPoint: pt,
         });
         return;
@@ -1531,7 +1562,9 @@ const SceneRaycastCatchAll: React.FC<{
         const liveMetric =
           bind && typeof bVal === 'number' && Number.isFinite(bVal)
             ? `${bLabel}: ${formatFiniteNumber(bVal, bVal >= 200 ? 0 : 2)} ${bind.unit_display ?? ''}`.trim()
-            : '450ms 相机反向配准切入单点爆炸剖面';
+            : lang === 'en'
+              ? '450ms inverse-registered morph into exploded unit cutaway'
+              : '450ms 相机反向配准切入单点爆炸剖面';
 
         onHoverTelemetry({
           id: hs.hotspot_id,
@@ -1541,7 +1574,7 @@ const SceneRaycastCatchAll: React.FC<{
           badgeText: 'Blueprint Morph',
           targetLayer: 'S6',
           targetCapsuleId: hs.target_s6_capsule_id,
-          drilldownHint: `${SPATIAL_DRILLDOWN_HINT_BY_LAYER.S5} (${hs.label})`,
+          drilldownHint: `${getSpatialDrilldownHint('S5', lang)} (${hs.label})`,
           worldFocusPoint: pt,
         });
         return;
@@ -1554,7 +1587,7 @@ const SceneRaycastCatchAll: React.FC<{
       subtitle: layerSubtitle,
       metricText: layerSubtitle,
       targetLayer: targetLayerMap[layer],
-      drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER[layer],
+      drilldownHint: getSpatialDrilldownHint(layer, lang),
       worldFocusPoint: pt,
     });
   };

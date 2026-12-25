@@ -17,9 +17,12 @@ import {
   LeaderLineOverlay,
 } from '../components/common/LeaderLineOverlay.js';
 
+import type { UiLang } from '../i18n/uiStrings.js';
+
 export interface ExplodedCutawayEngineProps {
   readonly capsule: S6UnitCapsule;
   readonly theme: ThemeId;
+  readonly lang?: UiLang;
   readonly explodeRatio: number;
   readonly selectedPartId: string | null;
   readonly hoveredPartId: string | null;
@@ -71,6 +74,7 @@ function computeStageFitTransform(boxW: number, boxH: number): {
 export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
   capsule,
   theme,
+  lang = 'zh',
   explodeRatio,
   selectedPartId,
   hoveredPartId,
@@ -512,8 +516,12 @@ export const ExplodedCutawayEngine: React.FC<ExplodedCutawayEngineProps> = ({
       >
         <span className="tabular-nums-mono">
           {isFallbackMode
-            ? `双图热区降级态 (${bundle?.sliceResult.detectedComponentCount ?? 0}/${capsule.expected_connected_components} · 程序化双母图+热区就绪)`
-            : `连通域切件 ${bundle?.sliceResult.detectedComponentCount ?? capsule.expected_connected_components}/${capsule.expected_connected_components} · OffscreenCanvas 缓存就绪`}
+            ? lang === 'en'
+              ? `Dual-Sheet Hotspot Fallback (${bundle?.sliceResult.detectedComponentCount ?? 0}/${capsule.expected_connected_components} · Procedural Dual-Sheet Ready)`
+              : `双图热区降级态 (${bundle?.sliceResult.detectedComponentCount ?? 0}/${capsule.expected_connected_components} · 程序化双母图+热区就绪)`
+            : lang === 'en'
+              ? `Connected Components ${bundle?.sliceResult.detectedComponentCount ?? capsule.expected_connected_components}/${capsule.expected_connected_components} · OffscreenCanvas Ready`
+              : `连通域切件 ${bundle?.sliceResult.detectedComponentCount ?? capsule.expected_connected_components}/${capsule.expected_connected_components} · OffscreenCanvas 缓存就绪`}
         </span>
       </div>
 

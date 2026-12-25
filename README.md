@@ -2,7 +2,11 @@
 
 **简体中文** | **[English README →](README.en.md)** · **[在线交互沙盘（GitHub Pages） →](https://alphamao1.github.io/company-anatomia/)** · **[建模方法论白皮书 →](docs/MODELING_METHODOLOGY.md)**
 
-> 以达·芬奇《解剖手稿》（**剖开而非解释**）× 伊姆斯《十的次方》（**`S1 市场空间 → S6 单点模型 + ∑ 估值与三表`**）构建的跨行业企业商业物理与估值交互引擎。零后端、纯前端 60fps 确定性计算，自带 **SpaceX、蜜雪冰城、阿里巴巴** 三大异质行业标杆包，支持 **现代蓝白 Studio ⇄ 典籍手稿 Codex** 双皮肤与 **中文 ⇄ EN** 零回归双语切换。
+<p align="center">
+  <img src="./assets/hero_three_benchmarks.png" alt="Company Anatomia — SpaceX × Mixue × Alibaba" width="100%" />
+</p>
+
+> 以达·芬奇《解剖手稿》（**剖开而非解释**）× 伊姆斯《十的次方》（**`01 市场空间 → 06 单点模型 + ∑ 估值与三表`**）构建的跨行业企业商业物理与估值交互引擎。零后端、纯前端 60fps 确定性计算，自带 **SpaceX、蜜雪冰城、阿里巴巴** 三大异质行业标杆包，支持 **现代蓝白 Studio ⇄ 典籍手稿 Codex** 双皮肤与 **中文 ⇄ EN** 零回归双语切换。
 
 ---
 
@@ -10,7 +14,7 @@
 
 传统研究把“理解生意”与“做表估值”割裂成两个世界：PPT 里是静态示意图，Excel 里是几百行难以追踪因果的公式。只要底层物理假设（火箭发射成本、单店出杯、AI 智算机柜上架率、电商货币化率）变一个数字，图谱就和三表脱节。
 
-**Company Anatomia** 把一家公司压缩成一个可旋转、可爆炸剖切、可实时拨动物理阀门的**精密解剖工作台**：
+**空间纵轴看六层（`01 市场空间 → 06 单点模型 + ∑ 估值与三表`），时间横轴左锁过去审计真账、右拧叶子物理阀门推演未来五年——把几百页分散的财报与研报收成一张能缩放、能验算的立体地图，把查资料的苦活交给 AI，把判断权留给自己。**
 
 - **六层空间连续缩放**：从 `01 市场空间`（五轴去水分 TAM/SAM/SOM 沙盘）、`02 产业链条`（定向流网与价值截留）、`03 同业对比`（1:1 比例尺架构竞技场）、`04 公司财务`（零断裂流量守恒桑基）、`05 规模运转`（多批次存量折旧与回本飞轮），一镜钻入 `06 单点模型`（100% 爆炸剖面与单元 BOM 账本），并实时闭环到 `∑ 估值与三表`。
 - **单向物理阀门联动**：右侧常驻沙盘里的每一个滑块都严格绑定到模型的**叶子物理驱动变量**，绝不允许直接篡改净利润或毛利率等中间派生项；拨动任意阀门，6 层空间几何、三表合并报表、SOTP 分部价值与联合情景期望在 **16ms 内全链路同频刷新**。
@@ -25,7 +29,7 @@
 | 标的公司 | 商业形态 | 一手信源锚点 | 关键解剖机制 | 基准 SOTP / 联合期望 E[V] |
 | :--- | :--- | :--- | :--- | :--- |
 | **SpaceX** (`spacex-spcx`) | 硬科技重资产 × 商业航天 × 星链 × 轨/地智算 | SEC 424B4 / 10-Q / 行业公开口径 | 可回收火箭发射单次 BOM、星链终端/在轨卫星 `vintage()` 折旧池、xAI 智算分部剥离开关 | `$129.73` / `$184.97`（USD） |
-| **蜜雪冰城** (`mixue-02097`) | 六万店加盟连锁 × 极简工业供应链 | HKEX 02097.HK 2025 年报 | 一二线/下沉/海外三维地形渗透、单店冰鲜供应链 BOM、单杯毛利与 12–15 个月回本飞轮、IFRS 16 租赁会计 | `415.31` / `416.72`（HKD） |
+| **蜜雪冰城** (`mixue-02097`) | 六万店加盟连锁 × 极简工业供应链 | HKEX 02097.HK 2025 年报 | 一二线/下沉/海外三维地形渗透、单店冰鲜供应链 BOM、单杯毛利与 12–15 个月回本飞轮、IFRS 16 租赁会计 | `HK$415.31` / `HK$416.72`（HKD） |
 | **阿里巴巴** (`alibaba-baba`) | 无形双边平台 × 履约物流 × AI 云基础设施 | SEC 20-F / 6-K & HKEX FF301 | 8.15 万亿生态 GMV 严格表外隔离、百元 GMV 货币化漏斗、100MW 液冷智算集群百万 Token 账本、3,800 亿 AI CapEx 6 年服务器 `vintage()` 折旧池、CNY→HKD 汇率桥 | `HK$126.63` / `HK$132.09`（HKD） |
 
 ---
@@ -64,6 +68,14 @@ Company Anatomia 在引擎内核 `src/methodology/` 中内置了可执行的 **�
 
 ## For AI Agents & Developers
 
+### 一键安装配套 Agent Skill（为任意企业生成合规 Pack）
+
+本仓库已内置可直接分发的跨平台 Agent Skill（位于 [`skills/company-anatomia/`](skills/company-anatomia/SKILL.md)），涵盖双模式一手取数（含/不含 FIN API）、4 定律无形商业物理具象化指南、`scaffold_pack.py` 脚手架与 `validate_pack.py` 一站式门禁：
+
+```bash
+npx skills add AlphaMao1/company-anatomia
+```
+
 ### 仓库架构：核心引擎与公司数据包强抽象隔离
 
 ```text
@@ -80,6 +92,8 @@ company-anatomia/
 │   ├── spacex-spcx/     # SpaceX 声明式包 + i18n.en.json
 │   ├── mixue-02097/     # 蜜雪冰城 02097.HK 声明式包 + i18n.en.json
 │   └── alibaba-baba/    # 阿里巴巴 09988.HK / BABA 声明式包 + i18n.en.json
+├── skills/
+│   └── company-anatomia/ # 可移植 Agent Skill（SKILL.md / references / scaffold & validate 脚本）
 ├── tests/               # Node 原生测试套件（数理、三表、估值、方法论、双语恒等、Stage 2 静态门禁）
 ├── scripts/             # Stage 1 门禁脚本 + 4 套件 Headless Chrome 实机验收脚本
 └── docs/                # 总控架构宪法与商业物理建模方法论白皮书（中/英）
@@ -121,8 +135,10 @@ URL 查询参数支持零配置分享当前视图状态，例如：
 
 ---
 
-## 文档与授权
+## 文档、开源协议与免责声明
 
 - 架构总控规格：[docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md](docs/MASTER_SPEC_AND_AUDIT_CHECKLIST.md)
 - 建模方法论白皮书：[中文版](docs/MODELING_METHODOLOGY.md) | [English](docs/MODELING_METHODOLOGY.en.md)
-- 授权说明：计划公开发布时采用非商用及排除 Anthropic / Claude 的开源协议（具体条款以仓库根目录 `LICENSE` 与 `NOTICE.md` 最终发布文件为准）。本项目所有财务数据与估值测算仅作商业逻辑研究与教学演示，不构成任何投资建议。
+- 配套 Agent Skill：[skills/company-anatomia/SKILL.md](skills/company-anatomia/SKILL.md)
+- 开源协议与署名要求：本项目基于 **[Apache License 2.0](LICENSE)** 开源发布。任何分发、Fork 或衍生作品均须遵守 Apache-2.0 第 4 条保留根目录 **[NOTICE](NOTICE)** 署名声明（`Company Anatomia by AlphaMao1`）。
+- 投研免责声明：本仓库内置的全部公司数据包（包括 SpaceX、蜜雪冰城、阿里巴巴）、一手财报摘录、物理驱动校准与 SOTP / DCF 估值情景仅用于商业模式研究与教学演示，不构成任何投资建议。

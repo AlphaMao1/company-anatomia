@@ -11,6 +11,8 @@ import {
   compileS2ArchitecturalBoard,
 } from './s2/conduitRouter.js';
 import { createS2BlueprintDeckTexture } from './s2/blueprintDeckTexture.js';
+import { getSpatialDrilldownHint } from '../interactionContract.js';
+import type { UiLang } from '../../i18n/uiStrings.js';
 
 type S2SceneSpec = z.infer<typeof S2ValueChainSceneSchema>;
 
@@ -36,6 +38,7 @@ export interface S2ValueChain3DProps {
   readonly spec: S2SceneSpec;
   readonly bindings?: Readonly<Record<string, number>>;
   readonly palette: ThemePalette;
+  readonly lang?: UiLang;
   readonly hoveredEntityId: string | null;
   readonly onHoverEntity: (id: string | null) => void;
   readonly onProjectedCallouts: (items: readonly LeaderCalloutItem[]) => void;
@@ -80,6 +83,7 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
   spec,
   bindings = {},
   palette,
+  lang = 'zh',
   hoveredEntityId,
   onHoverEntity,
   onProjectedCallouts,
@@ -142,8 +146,8 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
 
   // High-res 2048×1280 FT Blueprint Site-Plan Ground Deck Texture (dual-skin Studio/Codex + Pack stage_band_labels, MIN-7)
   const blueprintDeckTex = useMemo(
-    () => createS2BlueprintDeckTexture(palette, spec.stage_band_labels),
-    [palette, spec.stage_band_labels],
+    () => createS2BlueprintDeckTexture(palette, spec.stage_band_labels, lang),
+    [palette, spec.stage_band_labels, lang],
   );
 
   useEffect(() => {
@@ -324,11 +328,11 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
           ent.evidence_confidence.score * 100,
         )}%`,
         targetLayer: 'S3',
-        drilldownHint: '点击钻取 → 03 同业对比',
+        drilldownHint: getSpatialDrilldownHint('S2', lang),
         worldFocusPoint: computeSiteWorldFocus(site),
       });
     },
-    [onHoverEntity, onHoverTelemetry, computeSiteWorldFocus],
+    [onHoverEntity, onHoverTelemetry, computeSiteWorldFocus, lang],
   );
 
   const handleSitePointerOut = useCallback(

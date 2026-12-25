@@ -252,8 +252,11 @@ export const S4CompanyLedgerStage: React.FC = () => {
           >
             {(() => {
               const s3Spec = compiledPack.pack.scene.s3_peer_arena;
-              const s3Labels = resolveS3ArenaLabels(s3Spec);
-              const s3Unit = s3Spec.metric_ruler_unit;
+              const s3Labels = resolveS3ArenaLabels(s3Spec, lang);
+              const s3Unit =
+                lang === 'en' && s3Spec.metric_ruler_unit === 'sqm'
+                  ? 'm²'
+                  : s3Spec.metric_ruler_unit;
               return s3Spec.peers.map((peer) => {
                 const ratioPct = Math.round(peer.reusable_or_self_owned_ratio * 100);
                 const isNeg = isNegativeBenchmarkPeer(peer, s3Spec);
@@ -326,7 +329,7 @@ export const S4CompanyLedgerStage: React.FC = () => {
                 <span key={k}>
                   <strong>{k}:</strong>{' '}
                   {cell.currency
-                    ? formatMoneyInScale(cell.value, cell.scale, cell.currency, 2)
+                    ? formatMoneyInScale(cell.value, cell.scale, cell.currency, 2, false, lang)
                     : formatFiniteNumber(cell.value, 2)}
                 </span>
               ))}
@@ -638,12 +641,13 @@ function prettySankeyNodeName(
   return SANKEY_NODE_LABELS_I18N[lang][rawId] ?? rawId;
 }
 
-function estimateSvgLabelWidth(text: string, fontSize: number): number {
+function estimateSvgLabelWidth(text: string, fontSize: number, lang: UiLang = 'zh'): number {
   let w = 0;
+  const latinFactor = lang === 'en' ? 0.7 : 0.62;
   for (let i = 0; i < text.length; i++) {
-    w += text.charCodeAt(i) > 0x2e80 ? fontSize * 1.04 : fontSize * 0.62;
+    w += text.charCodeAt(i) > 0x2e80 ? fontSize * 1.04 : fontSize * latinFactor;
   }
-  return Math.ceil(w);
+  return Math.ceil(w + (lang === 'en' ? 8 : 0));
 }
 
 const DeterministicBalancedSankeySvg: React.FC<{
@@ -709,12 +713,12 @@ const DeterministicBalancedSankeySvg: React.FC<{
     },
     operating_balance_hub: {
       x: hub2X,
-      yTop: 152,
+      yTop: lang === 'en' ? 176 : 152,
       totalH: Math.max(8, layout.hubs[1]!.totalInflow * renderPxPerUnit),
     },
     net_income_balance_hub: {
       x: hub3X,
-      yTop: 184,
+      yTop: lang === 'en' ? 278 : 184,
       totalH: Math.max(8, layout.hubs[2]!.totalInflow * renderPxPerUnit),
     },
   };
@@ -732,7 +736,7 @@ const DeterministicBalancedSankeySvg: React.FC<{
 
   let leftSourceY = 66;
   let midSinkCol2Y = 30;
-  let midSinkCol3Y = 26;
+  let midSinkCol3Y = lang === 'en' ? 14 : 26;
   let rightSinkCol4Y = 42;
   const subInflowCursor: Record<string, number> = {
     gross_balance_hub: hubPos.gross_balance_hub!.yTop + hubPos.gross_balance_hub!.totalH + 34,
@@ -915,12 +919,12 @@ const DeterministicBalancedSankeySvg: React.FC<{
   }
 
   const wrapLabelLines = (text: string, maxPx: number, fs: number): string[] => {
-    if (estimateSvgLabelWidth(text, fs) <= maxPx) return [text];
+    if (estimateSvgLabelWidth(text, fs, lang) <= maxPx) return [text];
     const parenIdx = text.search(/[（(]/);
-    if (parenIdx > 2 && estimateSvgLabelWidth(text.slice(0, parenIdx).trim(), fs) <= maxPx) {
+    if (parenIdx > 2 && estimateSvgLabelWidth(text.slice(0, parenIdx).trim(), fs, lang) <= maxPx) {
       const part1 = text.slice(0, parenIdx).trim();
       const part2 = text.slice(parenIdx).trim();
-      if (estimateSvgLabelWidth(part2, fs) <= maxPx * 1.15) {
+      if (estimateSvgLabelWidth(part2, fs, lang) <= maxPx * 1.15) {
         return [part1, part2];
       }
     }
@@ -937,7 +941,11 @@ const DeterministicBalancedSankeySvg: React.FC<{
       box.encoding === 'deficit_red_hatched_up' || box.encoding === 'cost_slate_right'
         ? '−'
         : '+';
-    const valText = `${isHub ? '' : signPrefix}${formatMoneyInScale(box.amount, scale, currency, 2, false, lang)}`;
+    // Card header explicitly states "Unit: 100M CNY"; omit repeated "(100M)" inside compact EN SVG labels for crisp legibility
+    const rawMoneyText = formatMoneyInScale(box.amount, scale, currency, 2, false, lang);
+    const compactMoneyText =
+      lang === 'en' ? rawMoneyText.replace(/\s*\((?:100M|10K)\)$/, '') : rawMoneyText;
+    const valText = `${isHub ? '' : signPrefix}${compactMoneyText}`;
     const fontSize = isHub ? hubFontSize : labelFontSize;
 
     const maxLabelColW =
@@ -945,19 +953,21 @@ const DeterministicBalancedSankeySvg: React.FC<{
         ? Math.max(105, hub1X - (leftBarX + barNodeW + 10))
         : box.colGroup === 'col4'
           ? Math.max(82, W - (col4X + barNodeW + 10))
-          : 155;
+          : box.colGroup === 'col3' && lang === 'en'
+            ? Math.min(155, Math.max(82, col4X - (col3X + barNodeW + 14)))
+            : 155;
 
-    const singleW = estimateSvgLabelWidth(`${box.label} ${valText}`, fontSize);
+    const singleW = estimateSvgLabelWidth(`${box.label} ${valText}`, fontSize, lang);
     const inlineSingleLine = !compactMode && !isHub && box.colGroup !== 'col4' && singleW <= maxLabelColW;
     const lines = inlineSingleLine ? [box.label] : wrapLabelLines(box.label, maxLabelColW, fontSize);
     const estW = inlineSingleLine
       ? singleW
       : Math.max(
-          ...lines.map((ln) => estimateSvgLabelWidth(ln, fontSize)),
-          estimateSvgLabelWidth(valText, fontSize),
+          ...lines.map((ln) => estimateSvgLabelWidth(ln, fontSize, lang)),
+          estimateSvgLabelWidth(valText, fontSize, lang),
         );
     const totalLines = inlineSingleLine ? 1 : lines.length + 1;
-    const bboxH = Math.ceil(fontSize + (totalLines - 1) * lineGapPx + 5);
+    const bboxH = Math.ceil(fontSize + (totalLines - 1) * lineGapPx + (lang === 'en' ? 9 : 5));
 
     let x: number;
     let anchor: 'start' | 'middle' | 'end';
@@ -1022,29 +1032,36 @@ const DeterministicBalancedSankeySvg: React.FC<{
   }
 
   // Multi-pass pairwise AABB vertical de-overlap solver (respecting hub maxYTop ceiling so hubs stay clear of their bars!)
+  const maxPasses = lang === 'en' ? 18 : 10;
+  const oxThreshold = lang === 'en' ? -12 : -4;
+  const gapNeeded = lang === 'en' ? 6 : 4;
   placedLabels.sort((a, b) => a.yTop - b.yTop);
-  for (let pass = 0; pass < 10; pass++) {
+  for (let pass = 0; pass < maxPasses; pass++) {
+    if (lang === 'en') placedLabels.sort((a, b) => a.yTop - b.yTop);
     let moved = false;
     for (let i = 0; i < placedLabels.length; i++) {
       for (let j = i + 1; j < placedLabels.length; j++) {
         const a = placedLabels[i]!;
         const b = placedLabels[j]!;
         const ox = Math.min(a.bboxX1, b.bboxX1) - Math.max(a.bboxX0, b.bboxX0);
-        if (ox <= -4) continue;
-        const gapNeeded = 4;
+        if (ox <= oxThreshold) continue;
         const overlapY = a.yTop + a.bboxH + gapNeeded - b.yTop;
         if (overlapY > 0) {
           if (b.maxYTop !== undefined && b.yTop + overlapY > b.maxYTop) {
-            // b is a hub locked above its bar: move a upward instead!
-            a.yTop = Math.max(4, a.yTop - overlapY);
+            const nextA = Math.max(4, a.yTop - overlapY);
+            if (nextA < a.yTop) {
+              a.yTop = nextA;
+              moved = true;
+            }
           } else if (a.maxYTop !== undefined && a.yTop - Math.ceil(overlapY * 0.5) >= 4) {
             const up = Math.ceil(overlapY * 0.5);
             a.yTop -= up;
             b.yTop += overlapY - up;
+            moved = true;
           } else {
             b.yTop += overlapY;
+            moved = true;
           }
-          moved = true;
         }
       }
     }

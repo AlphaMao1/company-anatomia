@@ -10,7 +10,7 @@ import {
 import { EvidenceTag } from '../../../src/schema/cell.js';
 import { TaggedCell } from '../../../src/engine/types.js';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
-import { EVIDENCE_TAG_LABELS_I18N } from '../../i18n/uiStrings.js';
+import { EVIDENCE_TAG_LABELS_I18N, localizeTaggedCellUi } from '../../i18n/uiStrings.js';
 
 export const EvidenceBadge: React.FC<{
   readonly tag: EvidenceTag;
@@ -76,13 +76,15 @@ export const EvidenceBadge: React.FC<{
 export const CellStateBadge: React.FC<{
   readonly cell: TaggedCell;
 }> = ({ cell }) => {
+  const lang = useWorkbenchStore((s) => s.lang);
   if (cell.status === 'ok') return null;
+  const ui = localizeTaggedCellUi(cell, lang);
 
   if (cell.status === 'constrained') {
     const isFundingGap = cell.bound === 'funding_gap';
     return (
       <span
-        title={cell.ui.description}
+        title={ui.description}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -102,7 +104,7 @@ export const CellStateBadge: React.FC<{
         ) : (
           <AlertTriangle size={11} strokeWidth={1.5} />
         )}
-        <span>{cell.ui.badge}</span>
+        <span>{ui.badge}</span>
       </span>
     );
   }
@@ -111,7 +113,7 @@ export const CellStateBadge: React.FC<{
   const isUndisclosed = cell.status === 'na';
   return (
     <span
-      title={cell.ui.description}
+      title={ui.description}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -127,7 +129,7 @@ export const CellStateBadge: React.FC<{
       }}
     >
       <AlertTriangle size={11} strokeWidth={1.5} />
-      <span>{cell.ui.badge}</span>
+      <span>{ui.badge}</span>
     </span>
   );
 };
