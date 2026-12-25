@@ -32,3 +32,4 @@ export * from './stage2/s5Anchors.js';
 export * from './stage2/connectedComponents.js';
 export * from './stage2/urlStateCodec.js';
 export * from './stage2/spatialInteraction.js';
+export * from './stage2/s6UnitFormat.js';

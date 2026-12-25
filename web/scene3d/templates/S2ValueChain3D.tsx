@@ -49,6 +49,23 @@ export interface S2ValueChain3DProps {
 const BOARD_YAW_RAD = -0.34;
 const BOARD_SCALE = 1.02;
 const BOARD_ORIGIN: readonly [number, number, number] = [0, -0.78, 0.24];
+const S2_Y_AXIS = new THREE.Vector3(0, 1, 0);
+
+export function s2LocalToWorld(
+  lx: number,
+  ly: number,
+  lz: number,
+): readonly [number, number, number] {
+  const v = new THREE.Vector3(lx * BOARD_SCALE, ly * BOARD_SCALE, lz * BOARD_SCALE).applyAxisAngle(
+    S2_Y_AXIS,
+    BOARD_YAW_RAD,
+  );
+  return [
+    Number((v.x + BOARD_ORIGIN[0]).toFixed(3)),
+    Number((v.y + BOARD_ORIGIN[1]).toFixed(3)),
+    Number((v.z + BOARD_ORIGIN[2]).toFixed(3)),
+  ];
+}
 
 /**
  * FT Visual Journalism-grade Isometric Supply-Chain & Architectural Cutaway System (`ft_isometric_supply_chain_3d`, B-02, B-01):
@@ -190,78 +207,6 @@ export const S2ValueChain3D: React.FC<S2ValueChain3DProps> = ({
         })),
       ),
     [board.conduits],
-  );
-
-  const buildEntityTelemetry = useCallback(
-    (ent: S2SceneSpec['entities'][number]): StageHoverTelemetry | null => {
-      const pos = entityPositions.get(ent.id);
-      if (!pos) return null;
-      const centerY = ent.stage === 'midstream_core' ? pos[1] + 0.78 * coreHeightScale : pos[1] + 0.52;
-      const stageLabel =
-        ent.stage === 'upstream'
-          ? '上游具名供应商'
-          : ent.stage === 'midstream_core'
-            ? '中游垂直整合核心'
-            : '下游战略买方客群';
-      return {
-        id: ent.id,
-        title: ent.ticker_or_code ? `${ent.name} (${ent.ticker_or_code})` : ent.name,
-        subtitle: `${stageLabel} · ${ent.country_or_region}`,
-        metricText: ent.contract_or_share_detail,
-        badgeText: `${ent.evidence_confidence.level.toUpperCase()} ${Math.round(
-          ent.evidence_confidence.score * 100,
-        )}%`,
-        targetLayer: 'S3',
-        drilldownHint: SPATIAL_DRILLDOWN_HINT_BY_LAYER.S2,
-        worldFocusPoint: s2LocalToWorld(pos[0], centerY, pos[2]),
-      };
-    },
-    [entityPositions, coreHeightScale],
-  );
-
-  const handleEntityPointerOver = useCallback(
-    (e: ThreeEvent<PointerEvent>, ent: S2SceneSpec['entities'][number]) => {
-      e.stopPropagation();
-      onHoverEntity(ent.id);
-      const t = buildEntityTelemetry(ent);
-      if (t) onHoverTelemetry?.(t);
-    },
-    [onHoverEntity, buildEntityTelemetry, onHoverTelemetry],
-  );
-
-  const handleEntityPointerOut = useCallback(
-    (e: ThreeEvent<PointerEvent>) => {
-      e.stopPropagation();
-      onHoverEntity(null);
-      onHoverTelemetry?.(null);
-    },
-    [onHoverEntity, onHoverTelemetry],
-  );
-
-  const handleEntityClick = useCallback(
-    (e: ThreeEvent<MouseEvent>, ent: S2SceneSpec['entities'][number]) => {
-      e.stopPropagation();
-      if (shouldSuppressClick?.()) return;
-      const pos = entityPositions.get(ent.id);
-      const focus = pos
-        ? s2LocalToWorld(
-            pos[0],
-            ent.stage === 'midstream_core' ? pos[1] + 0.78 * coreHeightScale : pos[1] + 0.52,
-            pos[2],
-          )
-        : ([
-            Number(e.point.x.toFixed(3)),
-            Number(e.point.y.toFixed(3)),
-            Number(e.point.z.toFixed(3)),
-          ] as const);
-      onDrilldown?.({
-        sourceLayer: 'S2',
-        targetLayer: 'S3',
-        worldFocusPoint: focus,
-        entityId: ent.id,
-      });
-    },
-    [shouldSuppressClick, entityPositions, coreHeightScale, onDrilldown],
   );
 
   useFrame((_, delta) => {

@@ -18,6 +18,7 @@ import {
   evaluateMatchCutRegistration,
   evaluateSceneDslExpression,
   ExplodedPartSpec,
+  formatS6PartCostLabel,
   GenericSerializableWorkbenchState,
   getEscapeStepBackLayer,
   getNextDrilldownLayer,
@@ -32,6 +33,7 @@ import {
   multiplyBlendHex,
   parseGenericWorkbenchQuery,
   resolveNearestS5Hotspot,
+  resolveS6CapsuleUnitSuffix,
   runGateA15,
   runGateA16,
   S6_BOM_LEDGER_WIDTH_PX,
@@ -704,6 +706,55 @@ describe('Stage 2 Unified Pipeline: Browser Loader, Match-Cut Solver, 2.5D Slice
         assert.equal(resolved?.hotspot_id, hs.hotspot_id);
         assert.equal(resolved?.target_s6_capsule_id, hs.target_s6_capsule_id);
       });
+    }
+  });
+
+  it('prevents S6 $B10.44B double-unit regression across $B, $M, 元, and 万元 part cost labels (#8 / #17)', () => {
+    assert.equal(resolveS6CapsuleUnitSuffix('$B (1GW 初始资本开支)', 'USD'), '$B');
+    assert.equal(resolveS6CapsuleUnitSuffix('$M (单发全部成本)', 'USD'), '$M');
+    assert.equal(resolveS6CapsuleUnitSuffix('元/杯 (总部B2B收入)', 'CNY'), '元');
+    assert.equal(resolveS6CapsuleUnitSuffix('个月 (下沉标准店)', 'CNY'), '万元');
+    assert.equal(resolveS6CapsuleUnitSuffix(undefined, 'USD'), '$M');
+
+    assert.equal(formatS6PartCostLabel(10.44, '$B'), '$10.44B');
+    assert.equal(formatS6PartCostLabel(1234.5, '$B'), '$1,234.50B');
+    assert.equal(formatS6PartCostLabel(15.2, '$M'), '$15.20M');
+    assert.equal(formatS6PartCostLabel(1.94, '元'), '1.94 元');
+    assert.equal(formatS6PartCostLabel(14.0, '万元'), '14.00 万元');
+    assert.equal(formatS6PartCostLabel(-2.32, '$B'), '−$2.32B');
+    assert.equal(formatS6PartCostLabel(Number.NaN, '$B'), '—');
+    assert.equal(formatS6PartCostLabel(null, '$M'), '—');
+
+    // Verify across EVERY live capsule & part in SpaceX and Mixue packs
+    for (const slug of ['spacex-spcx', 'mixue-02097']) {
+      const pack = loadCompanyPackFromBundle(loadRawBundleFromDisk(join(repoRoot, 'packs', slug)));
+      const compiled = compileCompanyPack(pack);
+      const evaluated = compiled.evaluateCore();
+      const periodId = pack.meta.calendar.stub_period?.period_id ?? 'FY26E';
+      const scale = pack.model.accounting.monetary_scale;
+
+      for (const cap of pack.scene.s6_unit_economics.capsules) {
+        const suffix = resolveS6CapsuleUnitSuffix(
+          cap.summary_metrics[0]?.unit_display,
+          pack.meta.reporting_currency,
+        );
+        for (const part of cap.parts) {
+          const val =
+            evaluateSceneDslExpression(
+              part.bom_cost_dsl_expression,
+              evaluated.modelEval,
+              pack.meta.calendar,
+              periodId,
+              { unitDisplay: cap.summary_metrics[0]?.unit_display, packMonetaryScale: scale },
+            ).value ?? 0;
+          const label = formatS6PartCostLabel(val, suffix);
+          assert.equal(
+            /\$[BM]\d/.test(label),
+            false,
+            `Malformed double-unit label "${label}" on ${slug}/${cap.capsule_id}/${part.part_id}`,
+          );
+        }
+      }
     }
   });
 });

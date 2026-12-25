@@ -17,33 +17,14 @@ import {
 } from '../../src/stage2/s5Anchors.js';
 import { AnatomyPlateCard, PlateLedgerRow } from '../components/common/AnatomyPlateCard.js';
 import { CellStateBadge } from '../components/common/EvidenceBadge.js';
+import {
+  formatS6PartCostLabel,
+  resolveS6CapsuleUnitSuffix,
+  S6UnitCostSuffix,
+} from '../../src/stage2/s6UnitFormat.js';
 
-export type S6UnitCostSuffix = '$M' | '$B' | '元' | '万元';
-
-export function resolveS6CapsuleUnitSuffix(
-  firstSummaryUnitDisplay: string | undefined,
-  reportingCurrency: string,
-): S6UnitCostSuffix {
-  const u0 = firstSummaryUnitDisplay ?? '';
-  if (u0.includes('$B')) return '$B';
-  if (u0.includes('$M')) return '$M';
-  if (u0.includes('元/杯')) return '元';
-  if (reportingCurrency === 'CNY') return '万元';
-  return '$M';
-}
-
-export function formatS6PartCostLabel(
-  costVal: number | null | undefined,
-  unitSuffix: S6UnitCostSuffix,
-): string {
-  if (unitSuffix === '$B') {
-    return formatFiniteNumber(costVal, 2, { prefix: '$', suffix: 'B' });
-  }
-  if (unitSuffix === '$M') {
-    return formatFiniteNumber(costVal, 2, { prefix: '$', suffix: 'M' });
-  }
-  return formatFiniteNumber(costVal, 2, { suffix: ` ${unitSuffix}` });
-}
+export { formatS6PartCostLabel, resolveS6CapsuleUnitSuffix };
+export type { S6UnitCostSuffix };
 
 export const S6UnitModelStage: React.FC = () => {
   const compiledPack = useWorkbenchStore((s) => s.compiledPack);

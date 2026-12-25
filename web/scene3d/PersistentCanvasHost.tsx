@@ -675,7 +675,7 @@ export const PersistentCanvasHost: React.FC = () => {
               bindings={visualBindings}
               palette={palette}
               hoveredEntityId={hoveredEntityId}
-              onHoverEntity={handleS2LeaderHover}
+              onHoverEntity={setHoveredEntityId}
               onProjectedCallouts={setS2Callouts}
               animateIdle={!prefersReducedMotion}
               onHoverTelemetry={setHoverTelemetry}
@@ -744,7 +744,7 @@ export const PersistentCanvasHost: React.FC = () => {
           widthPx={hostSize.w}
           heightPx={hostSize.h}
           topSafeInsetPx={84}
-          bottomSafeInsetPx={46}
+          bottomSafeInsetPx={42}
           onHoverItem={handleS2LeaderHover}
           onClickItem={handleS2LeaderClick}
         />

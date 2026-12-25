@@ -479,7 +479,34 @@ async function main() {
       logs.push(`  [${slug}] S1 -> S2 3D Click Drilldown PASS`);
       await sleep(160);
 
-      // 3. Click S2 3D model -> Optical Push-In -> S3
+      // 3. Verify S2 4-side LeaderLineOverlay card hover+click -> S3, Escape back -> S2, then 3D complex click -> S3
+      const s2CardTarget = await cdp.eval(`(() => {
+        const card = document.querySelector('[data-testid^="leader-callout-"]');
+        if (!card) return null;
+        const r = card.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: card.getAttribute('data-testid') };
+      })()`);
+      if (!s2CardTarget) {
+        failures.push(`[${slug}] S2: no 4-side LeaderLineOverlay callout card mounted`);
+        continue;
+      }
+      await cdp.moveMouse(s2CardTarget.x, s2CardTarget.y);
+      await sleep(80);
+      await cdp.clickMouse(s2CardTarget.x, s2CardTarget.y);
+      const layerAfterS2Card = await waitForActiveLayer(cdp, 'S3');
+      if (layerAfterS2Card !== 'S3') {
+        failures.push(`[${slug}] S2 LeaderLineOverlay card click -> S3 failed (layer=${layerAfterS2Card})`);
+        continue;
+      }
+      logs.push(`  [${slug}] S2 4-Side LeaderLineOverlay Card Click -> S3 PASS (${s2CardTarget.id})`);
+      await cdp.pressEscape();
+      const backToS2 = await waitForActiveLayer(cdp, 'S2');
+      if (backToS2 !== 'S2') {
+        failures.push(`[${slug}] Escape S3 -> S2 before 3D complex click failed (layer=${backToS2})`);
+        continue;
+      }
+      await sleep(160);
+
       const s2Hit = await findLive3DCanvasHitPoint(cdp);
       if (!s2Hit) {
         failures.push(`[${slug}] S2: failed to raycast-hit any 3D entity on <canvas>`);
@@ -492,7 +519,7 @@ async function main() {
         failures.push(`[${slug}] S2 -> S3 3D click drilldown failed (layer=${layerAfterS2})`);
         continue;
       }
-      logs.push(`  [${slug}] S2 -> S3 3D Click Drilldown PASS`);
+      logs.push(`  [${slug}] S2 -> S3 3D Cutaway Complex Click Drilldown PASS`);
       await sleep(180);
 
       // 4. Hover S3 3D Rocket / Store (capture 1440x900 full-window screenshot if requested!) -> Click -> S4 (with frozen strip!)

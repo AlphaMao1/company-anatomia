@@ -374,6 +374,7 @@ export const LeaderLineOverlay: React.FC<LeaderLineOverlayProps> = ({
           <div
             key={p.item.id}
             data-testid={`leader-callout-${p.item.id}`}
+            data-overlay-interactive="true"
             onMouseEnter={() => onHoverItem?.(p.item.id)}
             onMouseLeave={() => onHoverItem?.(null)}
             onClick={() => onClickItem?.(p.item.id)}
