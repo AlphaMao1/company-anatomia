@@ -877,6 +877,8 @@ const OrbitalGlobeShellsScene: React.FC<{
   );
 };
 
+import { MixueUrbanTerrain3D } from './mixueUrbanAndRetail3D.js';
+
 const CityTierDensityTerrainScene: React.FC<{
   readonly spec: S1SceneSpec;
   readonly bindings: Readonly<Record<string, number>>;
