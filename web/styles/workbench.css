@@ -148,7 +148,7 @@
   }
 }
 
-@media (max-width: 1360px) {
+@media (max-width: 1560px) {
   .top-command-bar {
     padding: 0 8px;
     gap: 5px;
@@ -185,7 +185,9 @@
     font-size: 9.5px;
     padding: 0 3px;
   }
+}
 
+@media (max-width: 1360px) {
   /* Keep narrow 1280px S3 store/campus plaques zero-truncated without touching template files (A-21) */
   [data-testid^="mixue-s3-plaque-"],
   [data-testid^="compute-s3-plaque-"] {
