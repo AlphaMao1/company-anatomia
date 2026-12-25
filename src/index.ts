@@ -33,3 +33,8 @@ export * from './stage2/connectedComponents.js';
 export * from './stage2/urlStateCodec.js';
 export * from './stage2/spatialInteraction.js';
 export * from './stage2/s6UnitFormat.js';
+
+export * from './methodology/composableCadSpec.js';
+export * from './methodology/composableAssemblyCore.js';
+export * from './methodology/physicalizationEngine.js';
+export * from './i18n/packLocalizerCore.js';

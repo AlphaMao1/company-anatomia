@@ -7,13 +7,16 @@ import {
   Lock,
   ShieldAlert,
 } from 'lucide-react';
-import { EVIDENCE_TAG_LABELS, EvidenceTag } from '../../../src/schema/cell.js';
+import { EvidenceTag } from '../../../src/schema/cell.js';
 import { TaggedCell } from '../../../src/engine/types.js';
+import { useWorkbenchStore } from '../../store/useWorkbenchStore.js';
+import { EVIDENCE_TAG_LABELS_I18N } from '../../i18n/uiStrings.js';
 
 export const EvidenceBadge: React.FC<{
   readonly tag: EvidenceTag;
   readonly sourceId?: string;
 }> = ({ tag, sourceId }) => {
+  const lang = useWorkbenchStore((s) => s.lang);
   const stylesByTag: Record<
     EvidenceTag,
     { bg: string; border: string; color: string; Icon: typeof FileCheck2 }
@@ -49,7 +52,7 @@ export const EvidenceBadge: React.FC<{
 
   return (
     <span
-      title={sourceId ? `来源卡: ${sourceId}` : undefined}
+      title={sourceId ? `${lang === 'en' ? 'Source:' : '来源卡:'} ${sourceId}` : undefined}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -65,7 +68,7 @@ export const EvidenceBadge: React.FC<{
       }}
     >
       <IconComp size={11} strokeWidth={1.5} />
-      <span>{EVIDENCE_TAG_LABELS[tag]}</span>
+      <span>{EVIDENCE_TAG_LABELS_I18N[lang][tag]}</span>
     </span>
   );
 };

@@ -1,0 +1,966 @@
+{
+  "locale": "en",
+  "company_name": "Alibaba",
+  "debt_status_statement": "As of the 2026-03-31 audited anchor, unrestricted cash & short-term investments totaled CNY 2,868.40 100M (cash 1,315.30 + ST investments 1,553.10; excl. 420.38 restricted cash), alongside CNY 6,567.45 100M of non-current equity securities & equity-method investments (incl. 33% Ant Group); interest-bearing debt totaled CNY 2,599.96 100M (bank borrowings 756.74 + senior notes 1,174.85 + convertibles 558.61 + exchangeables 109.76), operating lease liabilities 217.26, NCI & mezzanine equity 653.84; FY26 annual dividend of ~CNY 168.26 100M (US$1.05/ADS) declared post-anchor on 2026-05-13.",
+  "layer_titles": {
+    "S1": "01 Market Space",
+    "S2": "02 Value Chain",
+    "S3": "03 Peer Arena",
+    "S4": "04 Financial Ledger",
+    "S5": "05 Scaling & Pools",
+    "S6": "06 Unit Model",
+    "VALUATION": "∑ Valuation & 3-Stmts"
+  },
+  "layer_subtitles": {
+    "S1": "Alibaba Cloud AI Power Ceiling × China Online Retail × Cross-Border Matrix",
+    "S2": "GPUs/Optics/Green Grid -> Cloud Qwen & Taobao Dual Core -> Cainiao & Merchants",
+    "S3": "China Top-5 Internet & AI Cloud 1:1 Compute & Fulfillment Arena",
+    "S4": "4-Segment Consolidation & CNY 89.6B Eliminations (CNY 8.15T GMV Off-Statement)",
+    "S5": "CNY 380B AI CapEx Wave, 6-Yr Server vintage() Pool & Payback Flywheel",
+    "S6": "100MW Liquid Compute Per-Million-Token Ledger & Per-100 GMV CMR Funnel",
+    "VALUATION": "US GAAP 3-Stmts + 4-Segment SOTP + CNY→HKD FX Bridge + Joint Scenarios"
+  },
+  "snapshots": {
+    "FY26A_AUDITED": "FY26A Audited Annual Baseline (Ended 2026-03-31)",
+    "H1_FY27_INTERIM": "H1 FY27 Form 6-K Interim Actuals (Ended 2026-09-30)"
+  },
+  "off_statement_metrics": {
+    "off_bs_china_gmv": {
+      "label": "Off-Statement Taobao & Tmall Ecosystem Annual GMV (~CNY 8.15T)",
+      "boundary_warning": "Off-statement bilateral marketplace Gross Merchandise Value (GMV) is NOT GAAP revenue; statutory revenue recognizes ~4.22% Customer Management Revenue (CMR: CNY 343.87B) strictly inside the S4 GAAP border."
+    }
+  },
+  "sources": {
+    "SRC-BABA-SEC-20F-FY26": {
+      "title": "Alibaba Group Holding Limited Form 20-F (FY2024–FY2026 Audited Annual Report)",
+      "provider": "SEC EDGAR Official Filing (PwC Zhong Tian LLP Audited)"
+    },
+    "SRC-BABA-SEC-6K-H1FY27": {
+      "title": "Alibaba Group Form 6-K Exhibit 99.1 — September Quarter 2026 & H1 FY2027 Results",
+      "provider": "SEC EDGAR Official Filing"
+    },
+    "SRC-BABA-HKEX-FF301-202611": {
+      "title": "Alibaba Group HKEX Monthly Return (FF301) as of 30 November 2026",
+      "provider": "HKEX / SEC Form 6-K Official Filing"
+    },
+    "SRC-BABA-HKEX-QUOTE-202612": {
+      "title": "HKEX 09988.HK & NYSE BABA Market Closing Quote (2026-12-24)",
+      "provider": "HKEX / NYSE Official Market Data"
+    },
+    "SRC-BABA-INDUSTRY-PEERS-2026": {
+      "title": "China Public Cloud, AI MaaS & E-commerce Competitive Benchmarks (2026)",
+      "provider": "IDC / Omdia / Peer Regulatory Filings Synthesis"
+    },
+    "SRC-BABA-MODEL-CALIBRATION": {
+      "title": "Alibaba Group Dual-Engine Physics & SOTP DCF Calibration",
+      "provider": "Company Anatomia Quantitative Modeling Framework"
+    }
+  },
+  "nodes": {
+    "d_cloud_target_mw": {
+      "label": "FY31E Alibaba Cloud Active Compute Grid Target (MW)",
+      "mechanism": "Ramps from ~1,380 MW active FY26A power toward FY31E target, bounded by c_cloud_active_mw grid ceiling."
+    },
+    "d_cloud_min_mw": {
+      "label": "Alibaba Cloud Baseline Compute Floor (MW)",
+      "mechanism": "Minimum active capacity supporting Taobao core and enterprise public cloud workloads."
+    },
+    "d_cloud_power_ceiling_mw": {
+      "label": "Alibaba Cloud Green-Power & Grid Interconnection Ceiling (MW)",
+      "mechanism": "Medium-term substation & power-quota cap across Zhangbei, Ulanqab, Heyuan & overseas regions (5,200 MW)."
+    },
+    "d_cloud_rev_per_mw": {
+      "label": "Alibaba Cloud Annualized Revenue Density per MW (100M CNY/MW)",
+      "mechanism": "Liquid-cooled GPU density and Qwen MaaS inference lift revenue per MW (H1 FY27 AI Cloud +49% YoY)."
+    },
+    "d_qwen_agent_inflection_year": {
+      "label": "Qwen Enterprise Agent Commercial Inflection Year",
+      "mechanism": "Milestone year triggering +12% high-margin MaaS & QwenWork monetization uplift."
+    },
+    "d_qwen_maas_uplift_pct": {
+      "label": "Qwen MaaS Commercial Inflection Revenue Uplift (%)",
+      "mechanism": "Incremental software/API yield layered on top of physical MW output post-inflection."
+    },
+    "d_gpu_capex_per_mw": {
+      "label": "Liquid-Cooled Compute Initial CapEx per MW (100M CNY/MW)",
+      "mechanism": "All-in CapEx per incremental MW (~CNY 92M/MW or CNY 9.2B per 100MW cluster incl. GPUs, optics & civil)."
+    },
+    "d_cloud_power_opex_per_mw": {
+      "label": "Annual Green Power & Cooling OpEx per MW (100M CNY/MW)",
+      "mechanism": "PUE 1.18 immersion liquid-cooled power and thermal maintenance spend."
+    },
+    "d_cloud_network_ops_pct": {
+      "label": "Cloud Bandwidth, Colocation & Delivery Cash Cost Ratio (%)",
+      "mechanism": "Direct network bandwidth, colocation & enterprise cloud delivery cash cost excluding power & D&A."
+    },
+    "d_tokens_trillion_per_100mw": {
+      "label": "100MW Cluster Annual Effective Inference Throughput (Trillion Tokens)",
+      "mechanism": "~80k accelerators running MoE FP8 at 45% load yield ~2,250T tokens/yr (~CNY 2.19/1M tokens)."
+    },
+    "d_gpu_useful_life_years": {
+      "label": "AI Server & GPU Cluster Accounting Useful Life (Years)",
+      "mechanism": "Drives ai_cloud_servers unified vintage() depreciation pool (5–6 yr hyperscaler standard)."
+    },
+    "d_dc_building_life_years": {
+      "label": "Datacenter Campus Buildings & MEP Useful Life (Years)",
+      "mechanism": "Drives datacenter_buildings vintage() depreciation pool."
+    },
+    "d_commerce_asset_life_years": {
+      "label": "Commerce Fulfillment & General Equipment Useful Life (Years)",
+      "mechanism": "Drives commerce_fulfillment_assets vintage() depreciation pool."
+    },
+    "d_china_gmv_target_trillion": {
+      "label": "FY31E Taobao & Tmall Annual Ecosystem GMV Target (CNY Trillion)",
+      "mechanism": "Off-statement China retail & quick-commerce GMV converted to statutory CMR solely via Take Rate."
+    },
+    "d_china_gmv_ceiling_trillion": {
+      "label": "Taobao & Tmall Addressable Online GMV Ceiling (CNY Trillion)",
+      "mechanism": "Medium-term domestic online retail total envelope cap (CNY 13.5T)."
+    },
+    "d_china_gmv_floor_trillion": {
+      "label": "Taobao & Tmall Ecosystem GMV Floor (CNY Trillion)",
+      "mechanism": "Lower-bound physical floor for China commerce GMV."
+    },
+    "d_order_gmv_unit_cny": {
+      "label": "S6 Standardized E-Commerce Order GMV Base (CNY 100)",
+      "mechanism": "CNY 100 unit order anchor for the S6 monetization funnel cutaway."
+    },
+    "d_cmr_take_rate_pct": {
+      "label": "Taobao & Tmall Blended CMR Take Rate (%)",
+      "mechanism": "Combines Quanzhantui site-wide ad monetization with the 0.6% software service fee."
+    },
+    "d_quick_commerce_growth_pct": {
+      "label": "China 1P Direct, Quick Commerce & 1688 Annual Growth (%)",
+      "mechanism": "Compound growth rate of Taobao Instant Commerce, Tmall Supermarket 1P & 1688 wholesale."
+    },
+    "d_quick_commerce_subsidy_pct": {
+      "label": "Quick-Commerce Subsidy & 88VIP Marketing Intensity (% of CMR)",
+      "mechanism": "Models subsidy normalization from FY26 peak war toward 22% steady state (H1 FY27 EBITA +53% YoY)."
+    },
+    "d_aidc_target_revenue": {
+      "label": "FY31E International Digital Commerce (AIDC) Revenue Target (100M CNY)",
+      "mechanism": "Ramp target across AliExpress Choice, Trendyol, Lazada & Alibaba.com B2B."
+    },
+    "d_aidc_ceiling_revenue": {
+      "label": "AIDC Cross-Border Medium-Term Capacity Ceiling (100M CNY)",
+      "mechanism": "Cross-border tariff compliance and local fulfillment capacity cap."
+    },
+    "d_aidc_cash_opex_ratio_pct": {
+      "label": "AIDC Cash Operating Cost & Expense Ratio (%)",
+      "mechanism": "Narrowed to -1.4% EBITA margin in FY26A; improves to +5.5% cash margin as Choice scales."
+    },
+    "d_others_growth_pct": {
+      "label": "All Others (Cainiao / Freshippo / Amap / DME) Annual Growth (%)",
+      "mechanism": "Organic growth of retained ecosystem assets post Sun Art & Intime divestitures."
+    },
+    "d_others_cash_opex_ratio_pct": {
+      "label": "All Others Cash Cost & OpEx Ratio (Incl. Qwen Consumer AI Lab %)",
+      "mechanism": "Captures heavy H1 FY27 Qwen AI lab spend alongside Cainiao & Amap loss narrowing."
+    },
+    "d_sbc_pct": {
+      "label": "Group Share-Based Compensation (SBC) % of Revenue",
+      "mechanism": "Anchored to FY26A CNY 11.18B (1.09% of rev); strictly deducted once in DCF UFCF."
+    },
+    "d_dso_days": {
+      "label": "Days Sales Outstanding (DSO)",
+      "mechanism": "Anchored to ~CNY 58B FY26A receivables (~21 days)."
+    },
+    "d_dio_days": {
+      "label": "Days Inventory Outstanding (DIO)",
+      "mechanism": "Reflects Tmall Supermarket & Freshippo 1P inventory (~CNY 24B)."
+    },
+    "d_dpo_days": {
+      "label": "Days Payable Outstanding (DPO)",
+      "mechanism": "Reflects 1P retail and cloud hardware supplier payables (~CNY 145B)."
+    },
+    "d_effective_tax_rate_pct": {
+      "label": "Group Effective Corporate Tax Rate (%)",
+      "mechanism": "Anchored to FY24–FY26 audited 22.2%–23.2% rate incl. HNTE incentives & dividend withholding tax."
+    },
+    "d_cash_yield_rate_pct": {
+      "label": "Cash & Short-Term Investment Yield (%)",
+      "mechanism": "Blended annualized yield on onshore RMB and offshore USD deposits."
+    },
+    "d_debt_interest_rate_pct": {
+      "label": "Blended Interest-Bearing Debt Cost (%)",
+      "mechanism": "FY26A interest expense CNY 9.79B / CNY 260B debt ≈ 3.77% aided by low-coupon convertibles."
+    },
+    "d_penalty_overdraft_rate_pct": {
+      "label": "Extreme-Stress Overdraft Penalty Rate (%)",
+      "mechanism": "Protective penalty rate triggered only if extreme CapEx exhausts cash liquidity."
+    },
+    "d_anchor_ppe_cloud_servers": {
+      "label": "Anchor AI & Cloud Server Equipment PP&E NBV (100M CNY)",
+      "mechanism": "Allocates CNY 1,568.00 100M of 2026-03-31 audited PP&E net (2,826.99) per 20-F Note R101."
+    },
+    "d_anchor_ppe_dc_buildings": {
+      "label": "Anchor Datacenter Campus Buildings PP&E NBV (100M CNY)",
+      "mechanism": "Allocates CNY 924.00 100M of audited PP&E net to datacenter structures & CIP."
+    },
+    "d_anchor_ppe_commerce_assets": {
+      "label": "Anchor Commerce Fulfillment Equipment PP&E NBV (100M CNY)",
+      "mechanism": "Exact residual CNY 334.99 100M ensuring exact 3-pool sum = CNY 2,826.99 100M audited PP&E."
+    },
+    "d_anchor_rem_factor_servers": {
+      "label": "Anchor Server Pool Remaining-Life Factor",
+      "mechanism": "Fresh FY25–FY26 GPU server cohort carries ~65% weighted remaining useful life."
+    },
+    "d_anchor_rem_factor_buildings": {
+      "label": "Anchor Datacenter Campus Remaining-Life Factor",
+      "mechanism": "Weighted remaining life factor 0.72 for existing datacenter buildings."
+    },
+    "d_anchor_rem_factor_commerce": {
+      "label": "Anchor Commerce Equipment Remaining-Life Factor",
+      "mechanism": "Weighted remaining life factor 0.55 for fulfillment & general equipment."
+    },
+    "d_wacc_pct": {
+      "label": "Consolidated Baseline WACC (%)",
+      "mechanism": "11.25% core China/HK platform discount rate adjusted by segment risk spreads."
+    },
+    "d_terminal_growth_pct": {
+      "label": "Perpetual Terminal Growth Rate g (%)",
+      "mechanism": "Long-term nominal GDP & cloud penetration rate strictly below WACC."
+    },
+    "d_fade_years": {
+      "label": "SOTP Transparent Fade Horizon (Years)",
+      "mechanism": "Explicit fade years beyond FY31E toward steady-state margins and ROIC."
+    },
+    "d_fx_cny_to_hkd": {
+      "label": "CNY to HKD Exchange Rate (via AST fx())",
+      "mechanism": "Translates CNY per-share value via whitelisted fx() to 09988.HK HKD spot (~1.168)."
+    },
+    "d_ecom_steady_margin_pct": {
+      "label": "China Commerce Steady-State EBIT Margin (%)",
+      "mechanism": "Blended high-margin CMR and lower-margin 1P/quick-commerce long-run EBIT margin."
+    },
+    "d_ecom_steady_capex_pct": {
+      "label": "China Commerce Steady CapEx / Revenue (%)",
+      "mechanism": "Asset-light marketplace blended with quick-commerce fulfillment CapEx."
+    },
+    "d_cloud_steady_margin_pct": {
+      "label": "Alibaba Cloud & AI Steady-State EBIT Margin (%)",
+      "mechanism": "Software-levered public cloud & MaaS steady margin (H1 FY27 Q2 EBITA margin 14.5%)."
+    },
+    "d_cloud_steady_capex_pct": {
+      "label": "Alibaba Cloud Steady CapEx / Revenue (%)",
+      "mechanism": "Normalized GPU refresh CapEx intensity after the CNY 380B buildout wave."
+    },
+    "d_aidc_steady_margin_pct": {
+      "label": "AIDC International Steady-State EBIT Margin (%)",
+      "mechanism": "Mature cross-border retail & B2B marketplace EBIT margin."
+    },
+    "d_aidc_steady_capex_pct": {
+      "label": "AIDC International Steady CapEx / Revenue (%)",
+      "mechanism": "Asset-light cross-border platform maintenance CapEx."
+    },
+    "d_others_steady_margin_pct": {
+      "label": "All Others Steady-State EBIT Margin (%)",
+      "mechanism": "Cainiao, Freshippo, Amap & consumer AI converging near breakeven."
+    },
+    "d_others_steady_capex_pct": {
+      "label": "All Others Steady CapEx / Revenue (%)",
+      "mechanism": "Logistics sorting & consumer hardware maintenance CapEx."
+    },
+    "d_prob_ai_supercycle": {
+      "label": "[Joint P1] Alibaba Cloud AI Inference Supercycle Probability",
+      "mechanism": "Factor 1 upside probability (baseline steady expansion takes residual 1 - p)."
+    },
+    "d_prob_ecom_price_war": {
+      "label": "[Joint P2] Prolonged China E-Commerce & Quick-Commerce Price War",
+      "mechanism": "Factor 2 left-tail downside probability."
+    },
+    "d_prob_capex_overbuild": {
+      "label": "[Joint P3] AI Compute Price War & Shortened GPU Life Risk",
+      "mechanism": "Factor 3 left-tail depreciation stress probability."
+    },
+    "c_cloud_active_mw": {
+      "label": "Constrained Active Cloud Compute Power (MW)",
+      "mechanism": "Lights hard constraint badge when compute expansion hits the 5,200 MW green-grid cap."
+    },
+    "c_china_ecom_gmv": {
+      "label": "Constrained Taobao & Tmall Annual GMV (CNY Trillion)",
+      "mechanism": "Clamped by the CNY 13.5T domestic online retail envelope cap."
+    },
+    "q_ai_chip_supply_geopolitics": {
+      "label": "Advanced AI Chip Export Controls & T-Head Silicon Substitution",
+      "mechanism": "Tighter GPU export curbs without seamless domestic accelerator parity could slow cloud ramp and inference economics.",
+      "open_question": "Can T-Head in-house silicon and domestic accelerators handle >50% of Qwen inference load by 2027–2028?"
+    },
+    "q_quick_commerce_competition": {
+      "label": "Recurring Quick-Commerce & Live-Stream E-Commerce Subsidy Wars",
+      "mechanism": "FY26 S&M jumped to CNY 245B during instant-commerce battles; renewed Meituan/JD/Douyin subsidies could delay margin recovery.",
+      "open_question": "Will H1 FY27 unit-loss narrowing hold through Singles' Day 2027 without subsidy re-escalation?"
+    },
+    "q_ant_equity_and_governance": {
+      "label": "Ant Group Stake & Non-Consolidated Investment Valuation Volatility",
+      "mechanism": "CNY 656.7B equity investments included at 60% haircut (40% holdco discount = CNY 394.0B) in EV bridge, while mark-to-market swings GAAP net income.",
+      "open_question": "Can non-core asset disposals and buybacks/dividends outpace CNY 380B AI CapEx cash absorption?"
+    },
+    "cluster_100mw_capex": {
+      "label": "100MW Liquid AI Cluster Initial Total CapEx (100M CNY)",
+      "mechanism": "Upfront CapEx per 100MW cluster (~68% GPU racks, ~32% substation & liquid-cooled civil)."
+    },
+    "cluster_100mw_annual_rev": {
+      "label": "100MW AI Cluster Annualized Cloud & MaaS Revenue (100M CNY)",
+      "mechanism": "Full-load annual revenue including post-inflection Qwen API uplift."
+    },
+    "cluster_100mw_power_cost": {
+      "label": "100MW Cluster Annual Green Power & Cooling Cost (100M CNY)",
+      "mechanism": "Zhangbei/Ulanqab green electricity & PUE 1.18 immersion cooling OpEx."
+    },
+    "cluster_100mw_silicon_depr": {
+      "label": "100MW Cluster Annual GPU & Server Depreciation (100M CNY)",
+      "mechanism": "Annual straight-line hardware depreciation across the server useful life."
+    },
+    "cluster_100mw_network_ops": {
+      "label": "100MW Cluster Annual Optical Network & Delivery Ops (100M CNY)",
+      "mechanism": "High-speed optical interconnect, orchestration & enterprise support cash cost."
+    },
+    "cluster_100mw_total_cost": {
+      "label": "100MW Cluster Fully Loaded Annual Cost (Incl. D&A, 100M CNY)",
+      "mechanism": "Feeds S2 vertical integration vs. third-party leased compute benchmark."
+    },
+    "cluster_100mw_cash_gp": {
+      "label": "100MW Cluster Annual Cash Gross Profit (Pre-D&A, 100M CNY)",
+      "mechanism": "Annual cash contribution after green power and network delivery ops."
+    },
+    "cluster_100mw_cash_margin_pct": {
+      "label": "100MW Cluster Cash Gross Margin (%)",
+      "mechanism": "Cash gross profit as a percentage of 100MW cluster revenue."
+    },
+    "cloud_cluster_payback_years": {
+      "label": "100MW Liquid AI Cluster Static Cash Payback (Years)",
+      "mechanism": "Initial CapEx / Annual Cash GP; returns explicit fail('never_payback') if cash GP <= 0."
+    },
+    "token_cost_per_million_cny": {
+      "label": "Qwen Inference Compute & Power Cost per 1M Tokens (CNY)",
+      "mechanism": "100MW power + silicon D&A divided by 2,250T annual tokens (~CNY 2.19 per million tokens)."
+    },
+    "order_100_cmr_rev": {
+      "label": "CMR Platform Revenue per CNY 100 Taobao GMV (CNY)",
+      "mechanism": "Site-wide ad take + 0.6% software service fee per CNY 100 GMV (CNY 4.25 baseline)."
+    },
+    "order_100_tech_infra_cost": {
+      "label": "Search, AI Rec Compute & Payment Risk Cost per CNY 100 GMV (CNY)",
+      "mechanism": "Direct compute amortization and fraud/clearing risk cost per standardized order."
+    },
+    "order_100_subsidy_cost": {
+      "label": "88VIP & Quick-Commerce Subsidy per CNY 100 GMV (CNY)",
+      "mechanism": "Coupled directly to the subsidy intensity valve to expose margin drag."
+    },
+    "order_100_net_contrib": {
+      "label": "Net Platform Contribution Profit per CNY 100 GMV (CNY)",
+      "mechanism": "CMR minus tech infra and user subsidies (~CNY 2.63 baseline; ~62% net retention)."
+    },
+    "cloud_payback_feedback_mult": {
+      "label": "Lagged AI Cluster Payback Expansion Multiplier",
+      "mechanism": "Breaks algebraic loop via lag(..., 1): accelerates MW expansion when prior payback < 2 yrs, slows otherwise."
+    },
+    "cloud_desired_mw": {
+      "label": "Alibaba Cloud Unconstrained Target Capacity (MW)",
+      "mechanism": "Target MW adjusted by lagged payback feedback before entering c_cloud_active_mw ceiling clamp."
+    },
+    "china_desired_gmv_trillion": {
+      "label": "Taobao & Tmall Unconstrained Target Annual GMV (CNY Trillion)",
+      "mechanism": "Linear ramp from FY26A CNY 8.15T toward FY31E target subject to CNY 13.5T cap."
+    },
+    "cloud_net_mw_additions": {
+      "label": "Alibaba Cloud Annual Net Incremental Grid Additions (MW)",
+      "mechanism": "Annual new energized MW driving GPU server and datacenter expansion CapEx."
+    },
+    "china_cmr_revenue": {
+      "label": "Taobao & Tmall Customer Management Revenue — CMR (100M CNY)",
+      "mechanism": "Constrained GMV (Trillions) × blended Take Rate, unit-converted automatically to 100M CNY."
+    },
+    "china_non_cmr_revenue": {
+      "label": "China 1P Direct, Quick Commerce & 1688 Revenue (100M CNY)",
+      "mechanism": "Compounds Tmall Supermarket 1P, Taobao Instant Commerce & 1688 wholesale."
+    },
+    "rev_china_ecommerce": {
+      "label": "China E-Commerce Group Revenue (100M CNY)",
+      "mechanism": "Sum of CMR and 1P/Quick-Commerce/1688 revenue aligned to Form 20-F segment reporting."
+    },
+    "rev_cloud_intelligence": {
+      "label": "Alibaba Cloud Intelligence & Qwen AI Revenue (100M CNY)",
+      "mechanism": "Constrained active MW × revenue/MW × Qwen Agent inflection multiplier."
+    },
+    "rev_aidc": {
+      "label": "Alibaba International Digital Commerce (AIDC) Revenue (100M CNY)",
+      "mechanism": "Linear ramp across AliExpress, Trendyol, Lazada & Alibaba.com."
+    },
+    "rev_all_others": {
+      "label": "All Others Ecosystem Revenue (Cainiao / Freshippo / Amap / DME, 100M CNY)",
+      "mechanism": "Retained ecosystem organic growth following Sun Art & Intime divestitures."
+    },
+    "intersegment_elim_revenue": {
+      "label": "Intersegment Revenue Eliminations (Cloud & Cainiao Internal, 100M CNY)",
+      "mechanism": "Eliminates internal cloud compute and logistics billing to prevent double-counting."
+    },
+    "intersegment_elim_cogs": {
+      "label": "Intersegment Cost Eliminations (100M CNY)",
+      "mechanism": "Offsets 97% of internal revenue preserving 3% intersegment profit elimination."
+    },
+    "consolidated_revenue": {
+      "label": "Consolidated Group Revenue (100M CNY)",
+      "mechanism": "Four operating segments summed net of intersegment eliminations."
+    },
+    "china_ecom_cash_cogs": {
+      "label": "China E-Commerce Cash COGS (100M CNY)",
+      "mechanism": "~86% gross margin on CMR software/ads blended with ~78% direct cost on 1P/quick commerce."
+    },
+    "china_ecom_cash_rd": {
+      "label": "China E-Commerce Cash R&D (100M CNY)",
+      "mechanism": "Recommendation algorithms, Quanzhantui ad engine & merchant SaaS tools."
+    },
+    "china_ecom_cash_sga": {
+      "label": "China E-Commerce Cash SG&A (Incl. Quick-Commerce Subsidies, 100M CNY)",
+      "mechanism": "Coupled directly to the quick-commerce & 88VIP subsidy intensity valve."
+    },
+    "china_ecom_sbc": {
+      "label": "China E-Commerce Stock-Based Compensation (100M CNY)",
+      "mechanism": "Revenue-proportional allocation of group equity-settled SBC."
+    },
+    "cloud_cash_cogs": {
+      "label": "Alibaba Cloud Cash COGS (Power, Bandwidth & Delivery, 100M CNY)",
+      "mechanism": "Physically identical to S6 100MW power & network cost basis (excl. vintage D&A)."
+    },
+    "cloud_cash_rd": {
+      "label": "Alibaba Cloud & Qwen Foundation Cash R&D (100M CNY)",
+      "mechanism": "Apsara Cloud OS, Qwen foundation models & T-Head in-house silicon engineering."
+    },
+    "cloud_cash_sga": {
+      "label": "Alibaba Cloud Enterprise Ecosystem & Sales OpEx (100M CNY)",
+      "mechanism": "Enterprise cloud go-to-market and solutions architecture teams."
+    },
+    "cloud_sbc": {
+      "label": "Alibaba Cloud Stock-Based Compensation (100M CNY)",
+      "mechanism": "Higher AI researcher & cloud engineer equity grant intensity."
+    },
+    "aidc_cash_cogs": {
+      "label": "AIDC Cross-Border Fulfillment & Sourcing Cash COGS (100M CNY)",
+      "mechanism": "AliExpress Choice managed logistics and overseas fulfillment cost."
+    },
+    "aidc_cash_rd": {
+      "label": "AIDC Cross-Border Platform Cash R&D (100M CNY)",
+      "mechanism": "Multilingual AI translation and localized marketplace engineering."
+    },
+    "aidc_cash_sga": {
+      "label": "AIDC International Marketing & Operations SG&A (100M CNY)",
+      "mechanism": "Customer acquisition across Europe, Middle East & Southeast Asia."
+    },
+    "aidc_sbc": {
+      "label": "AIDC Stock-Based Compensation (100M CNY)",
+      "mechanism": "International digital commerce employee equity awards."
+    },
+    "others_cash_cogs": {
+      "label": "All Others Ecosystem Cash COGS (100M CNY)",
+      "mechanism": "Cainiao linehaul, Freshippo merchandise & DME content production costs."
+    },
+    "others_cash_rd": {
+      "label": "All Others Cash R&D (Incl. Qwen Consumer Apps & Amap, 100M CNY)",
+      "mechanism": "Amap spatial intelligence, Qwen consumer apps & digital health R&D."
+    },
+    "others_cash_sga": {
+      "label": "All Others SG&A & Unallocated Corporate OpEx (100M CNY)",
+      "mechanism": "Ecosystem marketing and unallocated group headquarters administration."
+    },
+    "others_sbc": {
+      "label": "All Others Stock-Based Compensation (100M CNY)",
+      "mechanism": "Subsidiary employee share-based awards."
+    },
+    "capex_cloud_servers": {
+      "label": "Alibaba Cloud GPU & Server Hardware CapEx (100M CNY)",
+      "mechanism": "Incremental MW GPU procurement + 4-yr refresh cycle aligned to CNY 380B AI plan."
+    },
+    "capex_dc_buildings": {
+      "label": "Datacenter Campus & Liquid MEP CapEx (100M CNY)",
+      "mechanism": "Substations, liquid-cooling loops & campus shells paired with new energized MW."
+    },
+    "capex_commerce_assets": {
+      "label": "Commerce Fulfillment & General Equipment CapEx (100M CNY)",
+      "mechanism": "Cainiao/Taobao automated sorting & corporate maintenance CapEx."
+    },
+    "vintage_da_cloud_servers": {
+      "label": "AI Server Pool Unified vintage() Depreciation (100M CNY)",
+      "mechanism": "5-arg pure-identifier vintage() bound to the 6-yr GPU useful-life slider (S5 === 3-Stmts)."
+    },
+    "vintage_da_dc_buildings": {
+      "label": "Datacenter Buildings Unified vintage() Depreciation (100M CNY)",
+      "mechanism": "Tracks 20-year campus infrastructure depreciation cohorts."
+    },
+    "vintage_da_commerce_assets": {
+      "label": "Commerce Fulfillment Equipment vintage() Depreciation (100M CNY)",
+      "mechanism": "Tracks 8-year commerce & logistics automation depreciation cohorts."
+    },
+    "total_vintage_da": {
+      "label": "Consolidated 3-Pool PP&E Vintage Depreciation (100M CNY)",
+      "mechanism": "Aggregates all three asset pools to surface the lagged depreciation wave of CNY 380B AI CapEx."
+    }
+  },
+  "valves": {
+    "v_cloud_target_mw": {
+      "label": "FY31E Alibaba Cloud Active Grid Capacity (MW)",
+      "group_label": "1 · Alibaba Cloud & Qwen AI Engine",
+      "doc": {
+        "meaning": "Target energized AI datacenter power capacity by FY31E (MW).",
+        "calibration": "FY26A ~1,380 MW; CNY 380B AI CapEx plan scales medium-term capacity toward 3,600 MW.",
+        "formula": "c_cloud_active_mw = clamp(cloud_desired_mw, min_mw, power_ceiling_mw)",
+        "transmission": "Drives Cloud revenue, GPU CapEx & 6-yr server vintage() depreciation pool"
+      }
+    },
+    "v_cloud_rev_per_mw": {
+      "label": "Cloud Annualized Revenue per MW (100M CNY/MW)",
+      "group_label": "1 · Alibaba Cloud & Qwen AI Engine",
+      "doc": {
+        "meaning": "Annualized public cloud & AI inference revenue generated per active MW.",
+        "calibration": "FY26A ~CNY 115M/MW rising toward CNY 138M/MW via high-density GPUs & Qwen MaaS.",
+        "formula": "rev_cloud = c_cloud_active_mw × rev_per_mw × maas_uplift",
+        "transmission": "Lifts S6 100MW cluster GP, shortens payback & expands Cloud SOTP EV"
+      }
+    },
+    "v_gpu_capex_per_mw": {
+      "label": "Compute CapEx per Incremental MW (100M CNY/MW)",
+      "group_label": "1 · Alibaba Cloud & Qwen AI Engine",
+      "doc": {
+        "meaning": "All-in CapEx per newly energized liquid-cooled MW incl. silicon, optics & civil.",
+        "calibration": "~CNY 92M/MW (CNY 9.2B per 100MW cluster), aligned to the 3-year CNY 380B plan.",
+        "formula": "cluster_100mw_capex = 100 × d_gpu_capex_per_mw",
+        "transmission": "Raises cluster upfront CapEx, annual cash outflow & 6-yr depreciation burden"
+      }
+    },
+    "v_gpu_useful_life_years": {
+      "label": "AI Server & GPU Useful Life (Years)",
+      "group_label": "1 · Alibaba Cloud & Qwen AI Engine",
+      "doc": {
+        "meaning": "Straight-line accounting depreciation life for cloud servers & AI accelerators.",
+        "calibration": "6-yr baseline; faster obsolescence (4.5 yrs) squeezes near-term EBIT while lifting tax shields.",
+        "formula": "vintage(capex_cloud_servers, Life, 12, anchor_nbv, rem_factor)",
+        "transmission": "Couples S5 depreciation queue, Cloud EBIT & 3-statement Net Income"
+      }
+    },
+    "v_qwen_agent_inflection_year": {
+      "label": "Qwen Enterprise Agent Inflection Year (Milestone)",
+      "group_label": "1 · Alibaba Cloud & Qwen AI Engine",
+      "doc": {
+        "meaning": "Milestone year when Qwen MaaS & QwenWork enterprise agents trigger +12% revenue uplift.",
+        "calibration": "2028 baseline; AI product revenue has posted 13 straight triple-digit YoY quarters.",
+        "formula": "where(period_year >= Inflection Year, 1 + uplift%, 1)",
+        "transmission": "Pulling forward to 2027 front-loads high-margin Cloud cash flow & SOTP PV"
+      }
+    },
+    "v_china_gmv_target_trillion": {
+      "label": "FY31E Taobao & Tmall Ecosystem GMV (CNY Trillion)",
+      "group_label": "2 · Taobao E-Commerce & Cross-Border AIDC",
+      "doc": {
+        "meaning": "Target FY31E off-statement China commerce annual GMV (CNY Trillion).",
+        "calibration": "Compounds steadily from ~CNY 8.15T (FY26A) at ~4.6% CAGR toward CNY 10.20T.",
+        "formula": "china_cmr_revenue = c_china_ecom_gmv × 10000 × cmr_take_rate",
+        "transmission": "Anchors Taobao's high-margin CMR advertising & software fee cash cow"
+      }
+    },
+    "v_cmr_take_rate_pct": {
+      "label": "Taobao Blended CMR Take Rate (%)",
+      "group_label": "2 · Taobao E-Commerce & Cross-Border AIDC",
+      "doc": {
+        "meaning": "Customer Management Revenue (ads + 0.6% software fee) as % of ecosystem GMV.",
+        "calibration": "FY26A ~4.22%, stabilizing at 4.25% aided by Quanzhantui site-wide promotion.",
+        "formula": "china_cmr_revenue = c_china_ecom_gmv × 10000 × cmr_take_rate",
+        "transmission": "Every 10 bps moves ~CNY 8.5B–10B of high-margin CMR & consolidated EBIT"
+      }
+    },
+    "v_quick_commerce_subsidy_pct": {
+      "label": "Quick-Commerce & 88VIP Subsidy Intensity (% of CMR)",
+      "group_label": "2 · Taobao E-Commerce & Cross-Border AIDC",
+      "doc": {
+        "meaning": "Taobao Instant Commerce subsidies and 88VIP incentives as % of CMR.",
+        "calibration": "Spiked >27% during FY26 instant-retail battle; normalizing to 22% as H1 FY27 losses narrow.",
+        "formula": "china_ecom_cash_sga = rev × 12% + cmr × subsidy% × 0.85",
+        "transmission": "Each 5pp reduction unlocks >CNY 16B in pre-tax operating cash flow"
+      }
+    },
+    "v_aidc_target_revenue": {
+      "label": "FY31E International AIDC Revenue (100M CNY)",
+      "group_label": "2 · Taobao E-Commerce & Cross-Border AIDC",
+      "doc": {
+        "meaning": "FY31E annual revenue target for AliExpress, Trendyol, Lazada & Alibaba.com B2B.",
+        "calibration": "CNY 144.17B in FY26A (~11.2% 5-year CAGR to target).",
+        "formula": "rev_aidc = ramp(1441.70 -> d_aidc_target_revenue)",
+        "transmission": "Drives overseas operating leverage and cross-border SOTP contribution"
+      }
+    },
+    "v_wacc_pct": {
+      "label": "Baseline Discount Rate WACC (%)",
+      "group_label": "3 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Group baseline WACC (Taobao -30 bps, AIDC +120 bps risk spread).",
+        "calibration": "9.5%–11.5% core Hong Kong China-internet valuation range (11.25% base).",
+        "formula": "EV_sotp = sum(PV(UFCF_seg, WACC + delta_bps))",
+        "transmission": "Every -50 bps WACC adds ~HK$6–8 per 09988.HK share"
+      }
+    },
+    "v_fx_cny_to_hkd": {
+      "label": "CNY → HKD Exchange Rate (via AST fx())",
+      "group_label": "3 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Translates CNY per-share intrinsic value into HKEX 09988.HK HKD quote.",
+        "calibration": "Dec 2026 spot ~1.168 HKD/CNY.",
+        "formula": "fx(fair_value_per_share_reporting, d_fx_cny_to_hkd, \"HKD\")",
+        "transmission": "Linearly maps HK$ target price and upside vs. HK$83.75 spot"
+      }
+    },
+    "v_prob_ai_supercycle": {
+      "label": "[Scenario Prob] Alibaba Cloud AI Inference Supercycle (%)",
+      "group_label": "3 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Probability of upside Cloud supercycle (4,800 MW, CNY 162M/MW yield, 2027 Agent inflection).",
+        "calibration": "45% prior reflecting H1 FY27 +49% AI Cloud acceleration.",
+        "formula": "P(Base) = 100% - P(AI Supercycle)",
+        "transmission": "Lifts 8-state Cartesian joint expected fair value E[V]"
+      }
+    },
+    "v_prob_ecom_price_war": {
+      "label": "[Scenario Prob] Prolonged E-Commerce & Quick-Commerce Price War (%)",
+      "group_label": "3 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Left-tail probability that Take Rate drops to 3.80% and subsidies stay stuck at 30%.",
+        "calibration": "35% weight capturing PDD/Douyin/Meituan multi-front competition.",
+        "formula": "P(Base) = 100% - P(Price War)",
+        "transmission": "Quantifies left-tail downside and margin of safety"
+      }
+    },
+    "v_prob_capex_overbuild": {
+      "label": "[Scenario Prob] Shortened GPU Life & CapEx Overbuild Risk (%)",
+      "group_label": "3 · FX Bridge, SOTP & Joint-Scenario Probabilities",
+      "doc": {
+        "meaning": "Left-tail probability that GPU economic life shrinks to 4.5 yrs and CapEx/MW rises to CNY 112M.",
+        "calibration": "Stress-tests return discipline on the CNY 380B AI infrastructure wave.",
+        "formula": "P(Base) = 100% - P(CapEx Overbuild)",
+        "transmission": "Couples non-linearly with Factor 1 AI supercycle in E[V] waterfall"
+      }
+    }
+  },
+  "scenarios": {
+    "base": {
+      "label": "Base: Cloud Ramp + Subsidy Taper",
+      "description": "Anchored to FY26A & H1 FY27: Cloud reaches 3,600 MW, Taobao Take Rate holds 4.25% & subsidies ease to 22%."
+    },
+    "bear": {
+      "label": "Bear: Price War + GPU D&A Squeeze",
+      "description": "Take Rate slides to 3.75%, subsidies stay 32%, GPU life shrinks to 4.5 yrs & WACC rises to 12.0%."
+    },
+    "bull": {
+      "label": "Bull: Qwen AI Breakout + Taobao Rebound",
+      "description": "2027 Agent inflection, Cloud hits 4,900 MW at CNY 165M/MW, subsidies drop to 17% & WACC falls to 9.25%."
+    }
+  },
+  "segments": {
+    "china_ecommerce": "Taobao & China E-Commerce Group",
+    "cloud_intelligence": "Alibaba Cloud & Qwen AI",
+    "aidc_intl": "Alibaba International (AIDC)",
+    "all_others": "All Others (Cainiao / Freshippo / Amap)"
+  },
+  "segments_sotp": {
+    "china_ecommerce": "Taobao & China E-Commerce Group",
+    "cloud_intelligence": "Alibaba Cloud & Qwen AI",
+    "aidc_intl": "Alibaba International Digital Commerce (AIDC)",
+    "all_others": "All Others (Cainiao / Freshippo / Amap / DME)"
+  },
+  "asset_classes": {
+    "ai_cloud_servers": "Alibaba Cloud GPU & Server Compute Pool",
+    "datacenter_buildings": "AI Datacenter Campus & Liquid MEP Pool",
+    "commerce_fulfillment_assets": "Commerce Fulfillment & General Equipment Pool"
+  },
+  "bridge_items": {
+    "intangibles_goodwill": [
+      "2026-03-31 Goodwill CNY 247.38B + Intangibles 16.98B = CNY 264.36B carried flat across forecast."
+    ],
+    "deferred_revenue": [
+      "2026-03-31 Deferred revenue & customer advances CNY 82.30B (8.04% of rev) rolling proportionally."
+    ],
+    "lease_rou_and_liab": [
+      "Strict US GAAP ASC 842: operating lease cash outflow in OCF; 4.90% discount rate, 7.3-yr remaining term (Note 19)."
+    ],
+    "sbc": [
+      "Allocated per 20-F Note R90 (13.7% COGS / 40.6% R&D / 45.8% SG&A); strictly deducted once in DCF UFCF."
+    ],
+    "financing_and_dividends": [
+      "Opening CNY 260.00B debt accrues at 3.8% blended coupon; cash acts as unique balance-sheet balancing plug."
+    ],
+    "other_buckets": [
+      "Includes CNY 206.80B Ant Group equity-method stake & CNY 449.94B non-current equity securities with zero hidden plugs."
+    ]
+  },
+  "ev_to_equity_bridge": {
+    "bridge_cash_and_st_inv": "Add: Unrestricted Cash & Short-Term Investments (2,868.40 100M CNY)",
+    "bridge_unconsolidated_investments": "Add: Ant Group & Strategic Investments (60% Valuation / 40% Discount, 3,940.47 100M CNY)",
+    "bridge_notes_and_bank_debt": "Less: Bank Debt, Senior Notes, Convertibles & Exchangeables (2,599.96 100M CNY)",
+    "bridge_lease_liabilities": "Less: On-Balance-Sheet Operating Lease Liabilities (217.26 100M CNY)",
+    "bridge_nci_and_mezzanine": "Less: Non-Controlling Interests & Mezzanine Equity (653.84 100M CNY)",
+    "bridge_post_anchor_dividend": "Less: Post-Anchor Declared FY26 Annual Dividend (168.26 100M CNY)"
+  },
+  "strategic_factors": {
+    "sf_ai_cloud_inflection": {
+      "label": "Alibaba Cloud AI Inference Breakout & Qwen MaaS Acceleration",
+      "mechanism": "2027 Qwen Agent inflection + 4,800 MW grid expansion delivers dual revenue and margin uplift.",
+      "outcomes": {
+        "cloud_base": {
+          "label": "Steady Compute Expansion (Base)",
+          "description": "3,600 MW target at CNY 138M/MW annualized revenue density."
+        },
+        "cloud_ai_supercycle": {
+          "label": "AI Inference Supercycle Breakout",
+          "description": "4,800 MW energized, CNY 162M/MW density & 2027 Agent inflection."
+        }
+      }
+    },
+    "sf_china_ecom_competition": {
+      "label": "China E-Commerce Competition & Taobao Take Rate Defense",
+      "mechanism": "Tests cash-cow resilience if instant-retail and live-stream competition reignite subsidies.",
+      "outcomes": {
+        "ecom_stable_base": {
+          "label": "Take Rate Holds · Subsidies Taper (Base)",
+          "description": "4.25% Take Rate and 22% normalized subsidy intensity."
+        },
+        "ecom_price_war": {
+          "label": "Prolonged E-Commerce & Quick-Commerce Price War",
+          "description": "Take Rate falls to 3.80% with subsidies stuck at 30%."
+        }
+      }
+    },
+    "sf_capex_roi_discipline": {
+      "label": "CNY 380B AI CapEx ROI & GPU Economic Life Discipline",
+      "mechanism": "Models left-tail depreciation hit if chip obsolescence cuts GPU useful life to 4.5 years.",
+      "outcomes": {
+        "capex_normal_base": {
+          "label": "6-Yr Server Life & Disciplined ROI (Base)",
+          "description": "CNY 92M/MW CapEx intensity with 6-yr GPU depreciation life."
+        },
+        "capex_overbuild_stress": {
+          "label": "4.5-Yr GPU Life & Higher CapEx/MW",
+          "description": "GPU life falls to 4.5 yrs & CapEx/MW climbs to CNY 112M, elongating payback."
+        }
+      }
+    }
+  },
+  "scene": {
+    "s1_primary_scale_label": "10^6 m Alibaba Cloud Grid × China E-Commerce GMV × Cross-Border Matrix",
+    "five_axis_boundary": {
+      "product_scope": "China core e-commerce matching & quick commerce, public cloud IaaS/Qwen MaaS & cross-border digital commerce",
+      "geography": "Mainland China all tiers + SE Asia, Turkey, Europe & Middle East cross-border/cloud regions",
+      "customer_segment": "10M+ brand merchants, 88VIP high-frequency shoppers & enterprise/developer AI compute tenants",
+      "time_basis": "Single-year consolidated statutory revenue & physical capacity flow (FY24A–FY31E)",
+      "unit_basis": "CNY 100M / yr · Compute Power (MW) · Ecosystem GMV (CNY Trillions)"
+    },
+    "funnel_stages": {
+      "tam_narrative": {
+        "label": "Broad China Digital Commerce & Global AI Cloud Narrative (CNY 18T)",
+        "physical_bottleneck_note": "Includes offline retail gross receipts and overseas hyperscalers; must de-water by platform take rate"
+      },
+      "tam_audited": {
+        "label": "De-Watered Platform Monetization & China Cloud TAM (CNY 3.2T)",
+        "physical_bottleneck_note": "Strips out gross merchandise principal, keeping ad/commission fees, 1P margin & public cloud services"
+      },
+      "sam_serviceable": {
+        "label": "Power-Grid & Online GMV Ceiling Serviceable Market (SAM)",
+        "physical_bottleneck_note": "Double-clamped by 5,200 MW East-Data-West-Compute power quota & CNY 13.5T domestic GMV cap"
+      },
+      "som_captured": {
+        "label": "Alibaba Live Sandbox Captured Consolidated Revenue (SOM)",
+        "physical_bottleneck_note": "Dynamically links Taobao Take Rate, Cloud MW ramp & AIDC net of intersegment eliminations"
+      }
+    },
+    "s1_visual_bindings": {
+      "cloud_mw_active": "MW",
+      "cloud_mw_ceiling": "MW",
+      "china_gmv_active": "100B GMV",
+      "china_gmv_ceiling": "100B GMV",
+      "aidc_rev_active": "100M CNY",
+      "aidc_rev_ceiling": "100M CNY"
+    },
+    "terrain_zones": {
+      "zone_ai_cloud_grid": {
+        "title": "Alibaba Cloud & Qwen MaaS",
+        "subtitle": "CNY 380B AI grid & liquid compute",
+        "unit_label": "MW"
+      },
+      "zone_china_ecom": {
+        "title": "Taobao Core & Quick Commerce",
+        "subtitle": "CNY 8.15T GMV × Quanzhantui ads",
+        "unit_label": "100B GMV"
+      },
+      "zone_global_aidc": {
+        "title": "AIDC Cross-Border Commerce",
+        "subtitle": "Choice · Trendyol · Lazada",
+        "unit_label": "100M CNY"
+      }
+    },
+    "stage_band_labels": {
+      "upstream": "Upstream AI Silicon, Optics & Green Power Grid",
+      "midstream": "Alibaba Cloud Qwen & Taobao Bilateral Core",
+      "downstream": "Cainiao Fulfillment, Brands & Enterprise AI Tenants"
+    },
+    "entities": {
+      "ent_baba_up_silicon": {
+        "name": "NVIDIA / TSMC (AI Accelerators & Leading-Edge Foundry)",
+        "country_or_region": "United States / Taiwan",
+        "role_summary": "AI training/inference accelerators & advanced foundry for in-house T-Head silicon",
+        "contract_or_share_detail": "Compute silicon represents ~68% of upfront 100MW AI cluster CapEx"
+      },
+      "ent_baba_up_optical": {
+        "name": "Innolight / Inspur (800G Optics & Liquid-Cooled Racks)",
+        "country_or_region": "Shandong / Suzhou, China",
+        "role_summary": "800G/1.6T optical transceivers, RDMA switches & immersion liquid server racks",
+        "contract_or_share_detail": "Enables 10,000-GPU fabrics and PUE 1.18 ultra-low-energy liquid cooling"
+      },
+      "ent_baba_up_grid": {
+        "name": "State Grid — Zhangbei & Ulanqab Green Power Hubs",
+        "country_or_region": "Hebei / Inner Mongolia",
+        "role_summary": "Wind/solar direct green power & high-reliability 220kV substation feed",
+        "contract_or_share_detail": "Free cooling + green power cuts annual power cost to ~CNY 34M/MW"
+      },
+      "ent_baba_mid_cloud": {
+        "name": "Alibaba Cloud · Qwen Foundation & T-Head Full-Stack Core",
+        "country_or_region": "Hangzhou / Zhangbei / Heyuan",
+        "role_summary": "Apsara Cloud OS + open/closed Qwen models + proprietary compute silicon",
+        "contract_or_share_detail": "FY26 Rev CNY 158.1B (+34%); H1 FY27 accelerated to CNY 109.4B (+49%, Q2 EBITA 14.5%)"
+      },
+      "ent_baba_mid_ecom": {
+        "name": "Taobao Core Commerce & AIDC Global Matching Hub",
+        "country_or_region": "Xixi Campus, Hangzhou",
+        "role_summary": "Quanzhantui ad engine, Taobao Instant Commerce & global bilateral marketplace",
+        "contract_or_share_detail": "FY26 China E-Commerce CNY 554.2B (CMR 343.9B) + AIDC CNY 144.2B"
+      },
+      "ent_baba_down_cainiao": {
+        "name": "Cainiao Global Cross-Border & Instant Fulfillment Network",
+        "country_or_region": "China / Hong Kong / Liege",
+        "role_summary": "Global 5-day cross-border linehaul, bonded hubs & quick-commerce delivery",
+        "contract_or_share_detail": "Powers AliExpress Choice & Tmall Supermarket; CNY 89.56B internal ecosystem eliminations"
+      },
+      "ent_baba_down_merchants": {
+        "name": "Tmall Brand Flagships & 88VIP High-Frequency Shoppers",
+        "country_or_region": "All Mainland China Tiers",
+        "role_summary": "Generates ~CNY 8.15T off-statement GMV & CNY 343.9B high-margin CMR fees",
+        "contract_or_share_detail": "88VIP loyalty locks core retention and underpins Quanzhantui ad monetization"
+      },
+      "ent_baba_down_maas": {
+        "name": "Enterprise Cloud Tenants & Global Qwen MaaS Developers",
+        "country_or_region": "China / SE Asia / Europe",
+        "role_summary": "Finance, auto, manufacturing & SaaS enterprise AI inference & private cloud",
+        "contract_or_share_detail": "13 straight quarters of triple-digit AI revenue growth; top global open-weight Qwen adoption"
+      }
+    },
+    "edges": {
+      "edge_baba_sil_cloud": "AI Training & Inference Silicon",
+      "edge_baba_opt_cloud": "800G Optical & Liquid Racks",
+      "edge_baba_grid_cloud": "Green Wind/Solar Grid Power",
+      "edge_baba_cloud_ecom": "Internal AI & Search Compute",
+      "edge_baba_ecom_cainiao": "Cross-Border & Quick Fulfillment",
+      "edge_baba_ecom_merchants": "CMR Ads & Software Fees",
+      "edge_baba_cloud_maas": "Public Cloud & Qwen MaaS APIs"
+    },
+    "margin_capture_comparison": {
+      "title": "Third-Party Leased Compute vs. Alibaba Cloud Owned 100MW Liquid Cluster Annual Cost",
+      "outsourced_benchmark_label": "Mid-Tier Cloud Leasing Third-Party IDC & GPU Racks",
+      "integrated_company_label": "Alibaba Cloud Owned Green Liquid Campus + Apsara OS",
+      "cost_saving_summary": "Owned Zhangbei/Heyuan liquid campuses + Apsara scheduling cut 100MW all-in annual cost to ~CNY 8.8B (~23% vertical cost savings)."
+    },
+    "peers": {
+      "peer_alibaba_baba": {
+        "company_name": "Alibaba",
+        "product_or_format_name": "Liquid AI Cloud Module + Taobao Core",
+        "annual_volume_note": "FY26A Rev CNY 1,023.7B; #1 China public cloud IaaS (~36% share); H1 FY27 AI Cloud +49%",
+        "moat_differentiation_note": "Only Chinese platform pairing an CNY 8T+ commerce cash cow with full-stack AI Cloud & open Qwen"
+      },
+      "peer_tencent_00700": {
+        "company_name": "Tencent",
+        "product_or_format_name": "Tencent Cloud AI + WeChat Ecosystem",
+        "annual_volume_note": "Industry-leading gaming/ad margins; Cloud focused on PaaS & internal Hunyuan (~10% IaaS share)",
+        "moat_differentiation_note": "Unmatched social moat, but smaller external public cloud & enterprise AI MaaS footprint"
+      },
+      "peer_volcano_bytedance": {
+        "company_name": "ByteDance Volcano",
+        "product_or_format_name": "Doubao MaaS Compute + Douyin Commerce",
+        "annual_volume_note": "Rapid Doubao API & live-stream GMV expansion competing head-to-head with Alibaba Cloud MaaS",
+        "moat_differentiation_note": "Strong content & inference velocity, but lighter enterprise IaaS base and search-shelf repeat mindshare"
+      },
+      "peer_pdd_holdings": {
+        "company_name": "PDD Holdings",
+        "product_or_format_name": "Ultra-Asset-Light Marketplace + Temu",
+        "annual_volume_note": "Minimal headcount & pure ad/commission take rate above Taobao, without an independent public cloud leg",
+        "moat_differentiation_note": "Superior pure-play e-commerce efficiency, lacking Alibaba Cloud's AI infrastructure option"
+      },
+      "peer_jd_09618": {
+        "company_name": "JD.com",
+        "product_or_format_name": "Heavy 1P Fulfillment Warehouses + JD Cloud",
+        "annual_volume_note": "Trillion-RMB 1P gross revenue with structurally lower gross/net margins than 3P matching & cloud",
+        "moat_differentiation_note": "Heavy-asset 1P warehouse counter-example highlighting Alibaba's asset-light matching + compute mix"
+      }
+    },
+    "carveout_toggle_labels": {
+      "consolidated_label": "Consolidated 4-Segment Group Basis",
+      "carveout_label": "Core Dual Engines (Taobao China + Alibaba Cloud AI)"
+    },
+    "drilldown_hotspots": {
+      "hs_baba_ai_cluster": "100MW Liquid AI Cluster & Per-1M Token Cutaway",
+      "hs_baba_ecom_cmr": "Per-100 GMV -> CMR Monetization Funnel"
+    },
+    "s5_visual_bindings": {
+      "active_cloud_mw": "MW",
+      "server_vintage_da": "100M CNY/yr",
+      "total_vintage_da": "100M CNY/yr"
+    },
+    "capsules": {
+      "cap_ai_compute_cluster": {
+        "title": "Alibaba Cloud 100MW Liquid AI Cluster 2.5D Exploded Cutaway",
+        "subtitle": "Green power & PUE 1.18 cooling, GPU rack vintage D&A & Apsara MaaS optical fabric ledger",
+        "cost_display_unit": "100M CNY",
+        "parts": {
+          "part_power_substation": "Green Power Substation & PUE 1.18 Liquid Cooling OpEx",
+          "part_gpu_liquid_rack": "High-Density Liquid GPU & T-Head Server Annual D&A",
+          "part_thermal_gateway": "Apsara OS Orchestration, 800G Optics & Delivery Ops"
+        },
+        "summary_metrics": {
+          "cluster_100mw_annual_rev": "100M CNY/yr",
+          "cloud_cluster_payback_years": "yr Payback",
+          "token_cost_per_million_cny": "CNY/1M Tokens"
+        }
+      },
+      "cap_ecom_cmr_funnel": {
+        "title": "Per-CNY 100 Taobao GMV -> CMR Monetization Funnel 2.5D Cutaway",
+        "subtitle": "Splits CNY 4.25 ad & software take across compute/risk costs, quick-commerce subsidies & net retention",
+        "cost_display_unit": "CNY",
+        "parts": {
+          "part_ecom_subsidy": "88VIP Benefits & Quick-Commerce Subsidy Allocation",
+          "part_ecom_cmr_core": "Net Platform Contribution Retained (Quanzhantui + 0.6% Fee)",
+          "part_ecom_tech_infra": "Search/AI Recommendation Compute & Risk Clearing Cost"
+        },
+        "summary_metrics": {
+          "order_100_cmr_rev": "CNY/100 GMV",
+          "order_100_net_contrib": "CNY Net Contrib"
+        }
+      }
+    },
+    "due_diligence_prompts": {
+      "dd_baba_ai_capex_roi": {
+        "title": "CNY 380B AI CapEx: Durable Moat or Depreciation Black Hole?",
+        "risk_summary": "CapEx jumped to CNY 126.1B in FY26 and CNY 118.1B in H1 FY27 alone; cut GPU useful life to 4.5 yrs and lift CapEx/MW to stress-test Cloud EBIT & FCF."
+      },
+      "dd_baba_cmr_take_rate": {
+        "title": "Can Quanzhantui Hold Taobao CMR Take Rate at 4.25%?",
+        "risk_summary": "Stress-test CMR Take Rate down to 3.75% under live-stream and value-platform pressure to gauge core cash-cow sensitivity."
+      },
+      "dd_baba_quick_commerce_turnaround": {
+        "title": "Is Quick-Commerce Loss Narrowing Structurally Sustainable?",
+        "risk_summary": "FY26 S&M jumped CNY 101B dragging GAAP EBIT to CNY 50.15B; sweep subsidy intensity across 17%–32% to quantify EBIT recovery."
+      },
+      "dd_baba_cloud_power_ceiling": {
+        "title": "Could AI Inference Hypergrowth Hit the 5,200 MW Green-Grid Cap?",
+        "risk_summary": "Dial FY31E compute target past 6,000 MW to observe the named c_cloud_active_mw ceiling badge and 2027 Qwen Agent SOTP uplift."
+      },
+      "dd_baba_bridge_and_fx": {
+        "title": "Net Cash + Ant Equity Cushion & CNY→HKD FX Re-Rating",
+        "risk_summary": "Audit CNY 286.8B cash & CNY 394.0B discounted investments net of CNY 260.0B debt and CNY 65.4B NCI into 09988.HK per-share fair value."
+      }
+    }
+  }
+}
